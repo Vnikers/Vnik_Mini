@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VNIK TANK DEFENSE 2.0</title>
+<style>
+  * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; }
+  body {
+    background-color: #07090d;
+    color: #e0f2fe;
+    font-family: 'Courier New', Courier, monospace;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  #hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px;
+    background: rgba(13, 18, 28, 0.9);
+    border-bottom: 1px solid #1e293b;
+    font-size: 15px;
+    z-index: 10;
+  }
+  .stat-group { display: flex; gap: 20px; align-items: center; }
+  .stat-val { font-weight: bold; color: #38bdf8; }
+  .stat-gold { color: #fbbf24; font-weight: bold; }
+  .stat-hp { color: #4ade80; font-weight: bold; }
+  button.ctrl-btn {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    border-radius: 4px;
+    transition: 0.15s;
+  }
+  button.ctrl-btn:hover { background: #334155; border-color: #38bdf8; }
+  #game-container {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+  #hud-bottom {
+    background: rgba(13, 18, 28, 0.95);
+    border-top: 1px solid #1e293b;
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 10;
+  }
+  .panel-row {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .upg-btn {
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: #f8fafc;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: 0.15s;
+  }
+  .upg-btn:hover:not(:disabled) {
+    border-color: #fbbf24;
+    background: #1e293b;
+  }
+  .upg-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .upg-cost { color: #fbbf24; font-weight: bold; }
+  .key-hint {
+    background: #334155;
+    color: #94a3b8;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 11px;
+  }
+  .skill-btn {
+    position: relative;
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    color: #e2e8f0;
+    padding: 6px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    overflow: hidden;
+    min-width: 92px;
+    text-align: center;
+  }
+  .skill-btn:hover { border-color: #38bdf8; }
+  .skill-cd {
+    position: absolute;
+    bottom: 0; left: 0; height: 100%;
+    background: rgba(56, 189, 248, 0.22);
+    width: 0%;
+    pointer-events: none;
+  }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(7, 9, 13, 0.88);
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 20;
+    text-align: center;
+    gap: 16px;
+  }
+  #overlay h1 {
+    font-size: 36px;
+    color: #ef4444;
+    letter-spacing: 3px;
+    text-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+  }
+  #overlay p { font-size: 18px; color: #cbd5e1; }
+  #restart-btn {
+    background: #0284c7;
+    color: #fff;
+    border: none;
+    padding: 12px 28px;
+    font-size: 18px;
+    font-family: inherit;
+    font-weight: bold;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+  #restart-btn:hover { background: #0369a1; }
+  #controls-tip {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(148, 163, 184, 0.65);
+    font-size: 12px;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="hud-top">
+  <div class="stat-group">
+    <div>ВОЛНА: <span id="ui-wave" class="stat-val">1</span></div>
+    <div>ВРАГИ: <span id="ui-enemies" class="stat-val">0</span></div>
+    <div>УБИТО: <span id="ui-kills" class="stat-val">0</span></div>
+    <div>СЧЁТ: <span id="ui-score" class="stat-val">0</span></div>
+  </div>
+  <div class="stat-group">
+    <div>ЗОЛОТО: <span id="ui-gold" class="stat-gold">50</span></div>
+    <div>БРОНЯ: <span id="ui-hp" class="stat-hp">100 / 100</span></div>
+  </div>
+  <div class="stat-group">
+    <button id="btn-sound" class="ctrl-btn">🔇 Звук: ВЫКЛ</button>
+    <button id="btn-pause" class="ctrl-btn">⏸ Пауза</button>
+  </div>
+</div>
+
+<div id="game-container">
+  <div id="controls-tip">[WASD / Стрелки] Движение танка | [Мышь] Прицел и огонь | [Пробел] Рывок | [1-0] Навыки | [Q,E,R,T] Прокачка</div>
+  <canvas id="gameCanvas"></canvas>
+  <div id="overlay">
+    <h1>ТАНК «VNIK» УНИЧТОЖЕН</h1>
+    <p id="over-stats">Волна: 1 | Уничтожено врагов: 0 | Счёт: 0</p>
+    <button id="restart-btn">ИГРАТЬ СНОВА</button>
+  </div>
+</div>
+
+<div id="hud-bottom">
+  <div class="panel-row">
+    <button class="upg-btn" id="upg-dmg" onclick="buyUpgrade('dmg')">
+      <span class="key-hint">Q</span> ⚔ Главный калибр Ур.<span id="lvl-dmg">1</span> <span class="upg-cost" id="cost-dmg">25 зол.</span>
+    </button>
+    <button class="upg-btn" id="upg-turret" onclick="buyUpgrade('turret')">
+      <span class="key-hint">E</span> 🗼 Авто-турель <span id="lvl-turret">0</span>/6 <span class="upg-cost" id="cost-turret">40 зол.</span>
+    </button>
+    <button class="upg-btn" id="upg-tspeed" onclick="buyUpgrade('tspeed')">
+      <span class="key-hint">R</span> ⚡ Скорость турелей Ур.<span id="lvl-tspeed">1</span> <span class="upg-cost" id="cost-tspeed">35 зол.</span>
+    </button>
+    <button class="upg-btn" id="upg-armor" onclick="buyUpgrade('armor')">
+      <span class="key-hint">T</span> ❤ Броня + Двигатель Ур.<span id="lvl-armor">1</span> <span class="upg-cost" id="cost-armor">30 зол.</span>
+    </button>
+  </div>
+  <div class="panel-row" id="skills-bar"></div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let width, height;
+function resize() {
+  width = canvas.parentElement.clientWidth;
+  height = canvas.parentElement.clientHeight;
+  canvas.width = width;
+  canvas.height = height;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// --- ЗВУКОВОЙ СИНТЕЗАТОР (Web Audio API) ---
+let soundEnabled = false;
+let audioCtx = null;
+function playTone(freq, type, duration, vol = 0.08) {
+  if (!soundEnabled) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq * 0.3), audioCtx.currentTime + duration);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+document.getElementById('btn-sound').onclick = () => {
+  soundEnabled = !soundEnabled;
+  document.getElementById('btn-sound').textContent = soundEnabled ? '🔊 Звук: ВКЛ' : '🔇 Звук: ВЫКЛ';
+};
+
+let paused = false;
+document.getElementById('btn-pause').onclick = () => {
+  paused = !paused;
+  document.getElementById('btn-pause').textContent = paused ? '▶ Продолжить' : '⏸ Пауза';
+};
+
+// --- СОСТОЯНИЕ ИГРЫ ---
+const keys = {};
+const mouse = { x: width / 2, y: height / 2, down: false };
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Space') triggerDash();
+  if (e.code === 'KeyQ') buyUpgrade('dmg');
+  if (e.code === 'KeyE') buyUpgrade('turret');
+  if (e.code === 'KeyR') buyUpgrade('tspeed');
+  if (e.code === 'KeyT') buyUpgrade('armor');
+  if (e.key >= '1' && e.key <= '9') useSkill(parseInt(e.key) - 1);
+  if (e.key === '0') useSkill(9);
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = e.clientX - rect.left;
+  mouse.y = e.clientY - rect.top;
+});
+canvas.addEventListener('mousedown', () => mouse.down = true);
+window.addEventListener('mouseup', () => mouse.down = false);
+
+// Слоты для 6 авто-турелей вокруг корпуса танка
+const TURRET_SLOTS = [
+  { ox: -52, oy: -28 }, { ox: 52, oy: -28 },
+  { ox: -58, oy:   0 }, { ox: 58, oy:   0 },
+  { ox: -52, oy:  28 }, { ox: 52, oy:  28 }
+];
+
+const SKILLS_DEF = [
+  { key: '1', name: 'Молния',  cd: 6,  cur: 0 },
+  { key: '2', name: 'Ракета',  cd: 8,  cur: 0 },
+  { key: '3', name: 'Взрыв',   cd: 10, cur: 0 },
+  { key: '4', name: 'Потоп',   cd: 12, cur: 0 },
+  { key: '5', name: 'Глитч',   cd: 11, cur: 0 },
+  { key: '6', name: 'Волна',   cd: 9,  cur: 0 },
+  { key: '7', name: 'Метеоры', cd: 15, cur: 0 },
+  { key: '8', name: 'Лазер',   cd: 14, cur: 0 },
+  { key: '9', name: 'Стазис',  cd: 16, cur: 0 },
+  { key: '0', name: 'ЭМИ',     cd: 18, cur: 0 }
+];
+
+const skillsBar = document.getElementById('skills-bar');
+SKILLS_DEF.forEach((s, idx) => {
+  const btn = document.createElement('button');
+  btn.className = 'skill-btn';
+  btn.id = 'skill-btn-' + idx;
+  btn.innerHTML = `<div class="skill-cd" id="skill-cd-${idx}"></div><b>${s.key}</b> ${s.name}`;
+  btn.onclick = () => useSkill(idx);
+  skillsBar.appendChild(btn);
+});
+
+let game, tank, bullets, enemies, particles, tracks, hazards, lasers;
+
+function initGame() {
+  game = {
+    wave: 1,
+    gold: 50,
+    kills: 0,
+    score: 0,
+    over: false,
+    waveTimer: 0,
+    spawnQueue: 0,
+    spawnTimer: 0,
+    shake: 0,
+    upg: {
+      dmg: { lvl: 1, cost: 25 },
+      turret: { lvl: 0, cost: 40, max: 6 },
+      tspeed: { lvl: 1, cost: 35 },
+      armor: { lvl: 1, cost: 30 }
+    }
+  };
+
+  tank = {
+    x: width / 2,
+    y: height / 2,
+    vx: 0,
+    vy: 0,
+    accel: 0.45,
+    friction: 0.90,
+    maxSpeed: 3.4,
+    hp: 100,
+    maxHp: 100,
+    aimAngle: 0,
+    fireCd: 0,
+    trackPhase: 0,
+    trackDropTimer: 0,
+    dashCd: 0,
+    dashActive: 0,
+    turretAngles: [0, 0, 0, 0, 0, 0],
+    turretCds: [0, 0, 0, 0, 0, 0]
+  };
+
+  bullets = [];
+  enemies = [];
+  particles = [];
+  tracks = [];
+  hazards = [];
+  lasers = [];
+
+  SKILLS_DEF.forEach(s => s.cur = 0);
+  document.getElementById('overlay').style.display = 'none';
+  startWave(1);
+  updateUI();
+}
+
+function startWave(w) {
+  game.wave = w;
+  game.spawnQueue = 6 + w * 4;
+  game.spawnTimer = 0.5;
+}
+
+function triggerDash() {
+  if (game.over || paused || tank.dashCd > 0) return;
+  let dx = 0, dy = 0;
+  if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
+  if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
+  if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
+  if (dx === 0 && dy === 0) {
+    dx = Math.cos(tank.aimAngle);
+    dy = Math.sin(tank.aimAngle);
+  } else {
+    const len = Math.hypot(dx, dy);
+    dx /= len; dy /= len;
+  }
+  tank.vx = dx * 12;
+  tank.vy = dy * 12;
+  tank.dashCd = 3.0;
+  tank.dashActive = 0.25;
+  playTone(320, 'sawtooth', 0.25, 0.1);
+  spawnParticles(tank.x, tank.y, '#38bdf8', 14, 4);
+}
+
+function buyUpgrade(type) {
+  if (game.over || paused) return;
+  const u = game.upg[type];
+  if (u.max && u.lvl >= u.max) return;
+  if (game.gold < u.cost) return;
+
+  game.gold -= u.cost;
+  u.lvl++;
+  u.cost = Math.round(u.cost * 1.45);
+  playTone(600, 'sine', 0.18, 0.1);
+
+  if (type === 'armor') {
+    tank.maxHp += 35;
+    tank.hp = Math.min(tank.maxHp, tank.hp + 50);
+    tank.maxSpeed = Math.min(6.2, tank.maxSpeed + 0.25);
+  }
+  spawnParticles(tank.x, tank.y, '#fbbf24', 18, 3);
+  updateUI();
+}
+
+function useSkill(idx) {
+  if (game.over || paused) return;
+  const s = SKILLS_DEF[idx];
+  if (!s || s.cur > 0) return;
+  s.cur = s.cd;
+
+  if (idx === 0) { // 1 Молния
+    playTone(880, 'sawtooth', 0.3, 0.12);
+    let targets = [...enemies].sort((a, b) => Math.hypot(a.x - mouse.x, a.y - mouse.y) - Math.hypot(b.x - mouse.x, b.y - mouse.y)).slice(0, 6);
+    let prev = { x: tank.x, y: tank.y };
+    targets.forEach(e => {
+      lasers.push({ x1: prev.x, y1: prev.y, x2: e.x, y2: e.y, color: '#38bdf8', life: 0.25, width: 3 });
+      damageEnemy(e, 45 + game.upg.dmg.lvl * 15);
+      prev = e;
+    });
+  } else if (idx === 1) { // 2 Ракета
+    playTone(200, 'square', 0.35, 0.12);
+    const ang = Math.atan2(mouse.y - tank.y, mouse.x - tank.x);
+    bullets.push({
+      x: tank.x, y: tank.y, vx: Math.cos(ang) * 9, vy: Math.sin(ang) * 9,
+      dmg: 90 + game.upg.dmg.lvl * 25, radius: 7, color: '#f97316', explosive: 110
+    });
+  } else if (idx === 2) { // 3 Взрыв вокруг танка
+    playTone(110, 'sawtooth', 0.5, 0.16);
+    game.shake = 12;
+    hazards.push({ x: tank.x, y: tank.y, r: 170, life: 0.35, type: 'blast' });
+    enemies.forEach(e => {
+      if (Math.hypot(e.x - tank.x, e.y - tank.y) < 170) damageEnemy(e, 110 + game.upg.dmg.lvl * 20);
+    });
+  } else if (idx === 3) { // 4 Потоп (зона замедления и урона)
+    playTone(260, 'sine', 0.4, 0.1);
+    hazards.push({ x: mouse.x, y: mouse.y, r: 130, life: 5.0, type: 'flood' });
+  } else if (idx === 4) { // 5 Глитч (телепорт к курсору + урон)
+    playTone(700, 'square', 0.2, 0.1);
+    spawnParticles(tank.x, tank.y, '#a855f7', 20, 5);
+    tank.x = Math.max(60, Math.min(width - 60, mouse.x));
+    tank.y = Math.max(60, Math.min(height - 60, mouse.y));
+    spawnParticles(tank.x, tank.y, '#a855f7', 20, 5);
+    enemies.forEach(e => {
+      if (Math.hypot(e.x - tank.x, e.y - tank.y) < 120) {
+        e.x += (Math.random() - 0.5) * 140;
+        e.y += (Math.random() - 0.5) * 140;
+        damageEnemy(e, 60);
+      }
+    });
+  } else if (idx === 5) { // 6 Волна (отталкивание)
+    playTone(300, 'sine', 0.35, 0.12);
+    hazards.push({ x: tank.x, y: tank.y, r: 220, life: 0.4, type: 'wave' });
+    enemies.forEach(e => {
+      const d = Math.hypot(e.x - tank.x, e.y - tank.y);
+      if (d < 220 && d > 0) {
+        e.x += ((e.x - tank.x) / d) * 130;
+        e.y += ((e.y - tank.y) / d) * 130;
+        damageEnemy(e, 40);
+      }
+    });
+  } else if (idx === 6) { // 7 Метеоры
+    playTone(140, 'sawtooth', 0.6, 0.14);
+    for (let i = 0; i < 6; i++) {
+      const mx = mouse.x + (Math.random() - 0.5) * 220;
+      const my = mouse.y + (Math.random() - 0.5) * 220;
+      hazards.push({ x: mx, y: my, r: 75, life: 0.45, type: 'blast' });
+      enemies.forEach(e => {
+        if (Math.hypot(e.x - mx, e.y - my) < 75) damageEnemy(e, 85);
+      });
+    }
+  } else if (idx === 7) { // 8 Лазер
+    playTone(520, 'sawtooth', 0.45, 0.14);
+    const ang = Math.atan2(mouse.y - tank.y, mouse.x - tank.x);
+    const ex = tank.x + Math.cos(ang) * 1000;
+    const ey = tank.y + Math.sin(ang) * 1000;
+    lasers.push({ x1: tank.x, y1: tank.y, x2: ex, y2: ey, color: '#ef4444', life: 0.35, width: 10 });
+    enemies.forEach(e => {
+      const dist = pointToSegmentDist(e.x, e.y, tank.x, tank.y, ex, ey);
+      if (dist < e.r + 16) damageEnemy(e, 140 + game.upg.dmg.lvl * 30);
+    });
+  } else if (idx === 8) { // 9 Стазис
+    playTone(440, 'sine', 0.5, 0.1);
+    enemies.forEach(e => e.stasis = 4.0);
+  } else if (idx === 9) { // 0 ЭМИ
+    playTone(180, 'square', 0.5, 0.14);
+    game.shake = 8;
+    hazards.push({ x: tank.x, y: tank.y, r: 350, life: 0.4, type: 'emp' });
+    enemies.forEach(e => {
+      if (Math.hypot(e.x - tank.x, e.y - tank.y) < 350) {
+        e.stasis = 2.5;
+        damageEnemy(e, 55);
+      }
+    });
+  }
+}
+
+function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+  const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+  if (l2 === 0) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+}
+
+function spawnEnemy() {
+  const side = Math.floor(Math.random() * 4);
+  let x, y;
+  if (side === 0) { x = Math.random() * width; y = -30; }
+  else if (side === 1) { x = width + 30; y = Math.random() * height; }
+  else if (side === 2) { x = Math.random() * width; y = height + 30; }
+  else { x = -30; y = Math.random() * height; }
+
+  const isBoss = (game.wave % 5 === 0 && game.spawnQueue === 1);
+  const hpBase = 24 + game.wave * 11;
+  enemies.push({
+    x, y,
+    hp: isBoss ? hpBase * 8 : hpBase,
+    maxHp: isBoss ? hpBase * 8 : hpBase,
+    speed: isBoss ? 0.85 : (1.1 + Math.random() * 0.7 + game.wave * 0.03),
+    r: isBoss ? 28 : 14,
+    char: isBoss ? '☠' : ['👾', '◈', '❖', '▲'][Math.floor(Math.random() * 4)],
+    color: isBoss ? '#f43f5e' : '#ef4444',
+    gold: isBoss ? 60 : (6 + Math.floor(game.wave * 0.8)),
+    stasis: 0,
+    hitFlash: 0
+  });
+}
+
+function damageEnemy(e, dmg) {
+  e.hp -= dmg;
+  e.hitFlash = 0.1;
+  if (e.hp <= 0 && !e.dead) {
+    e.dead = true;
+    game.gold += e.gold;
+    game.kills++;
+    game.score += e.gold * 10;
+    playTone(150, 'triangle', 0.12, 0.06);
+    spawnParticles(e.x, e.y, e.color, 10, 3);
+    updateUI();
+  }
+}
+
+function spawnParticles(x, y, color, count, speed) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = Math.random() * speed;
+    particles.push({
+      x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+      life: 0.4 + Math.random() * 0.4, maxLife: 0.8, color
+    });
+  }
+}
+
+function updateUI() {
+  document.getElementById('ui-wave').textContent = game.wave;
+  document.getElementById('ui-enemies').textContent = enemies.length + game.spawnQueue;
+  document.getElementById('ui-kills').textContent = game.kills;
+  document.getElementById('ui-score').textContent = game.score;
+  document.getElementById('ui-gold').textContent = game.gold;
+  document.getElementById('ui-hp').textContent = `${Math.max(0, Math.ceil(tank.hp))} / ${tank.maxHp}`;
+
+  const u = game.upg;
+  document.getElementById('lvl-dmg').textContent = u.dmg.lvl;
+  document.getElementById('cost-dmg').textContent = u.dmg.cost + ' зол.';
+  document.getElementById('upg-dmg').disabled = game.gold < u.dmg.cost;
+
+  document.getElementById('lvl-turret').textContent = u.turret.lvl;
+  document.getElementById('cost-turret').textContent = u.turret.lvl >= u.turret.max ? 'МАКС' : u.turret.cost + ' зол.';
+  document.getElementById('upg-turret').disabled = u.turret.lvl >= u.turret.max || game.gold < u.turret.cost;
+
+  document.getElementById('lvl-tspeed').textContent = u.tspeed.lvl;
+  document.getElementById('cost-tspeed').textContent = u.tspeed.cost + ' зол.';
+  document.getElementById('upg-tspeed').disabled = game.gold < u.tspeed.cost;
+
+  document.getElementById('lvl-armor').textContent = u.armor.lvl;
+  document.getElementById('cost-armor').textContent = u.armor.cost + ' зол.';
+  document.getElementById('upg-armor').disabled = game.gold < u.armor.cost;
+}
+
+// --- ОСНОВНОЙ ЦИКЛ ОБНОВЛЕНИЯ ---
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (!paused && !game.over) {
+    update(dt);
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 30);
+
+  // Плавная физика движения танка
+  let ax = 0, ay = 0;
+  if (keys['KeyW'] || keys['ArrowUp']) ay -= tank.accel;
+  if (keys['KeyS'] || keys['ArrowDown']) ay += tank.accel;
+  if (keys['KeyA'] || keys['ArrowLeft']) ax -= tank.accel;
+  if (keys['KeyD'] || keys['ArrowRight']) ax += tank.accel;
+
+  tank.vx = (tank.vx + ax) * tank.friction;
+  tank.vy = (tank.vy + ay) * tank.friction;
+
+  const speed = Math.hypot(tank.vx, tank.vy);
+  if (tank.dashActive <= 0 && speed > tank.maxSpeed) {
+    tank.vx = (tank.vx / speed) * tank.maxSpeed;
+    tank.vy = (tank.vy / speed) * tank.maxSpeed;
+  }
+
+  tank.x = Math.max(65, Math.min(width - 65, tank.x + tank.vx));
+  tank.y = Math.max(55, Math.min(height - 55, tank.y + tank.vy));
+
+  if (tank.dashCd > 0) tank.dashCd = Math.max(0, tank.dashCd - dt);
+  if (tank.dashActive > 0) tank.dashActive = Math.max(0, tank.dashActive - dt);
+
+  // Анимация гусениц и следы на земле
+  if (speed > 0.25) {
+    tank.trackPhase += speed * dt * 8;
+    tank.trackDropTimer += dt * speed;
+    if (tank.trackDropTimer > 0.45) {
+      tank.trackDropTimer = 0;
+      tracks.push({ x: tank.x - 36, y: tank.y + 26, life: 3.5 });
+      tracks.push({ x: tank.x + 36, y: tank.y + 26, life: 3.5 });
+    }
+  }
+
+  // Поворот главного калибра к курсору
+  tank.aimAngle = Math.atan2(mouse.y - tank.y, mouse.x - tank.x);
+
+  // Стрельба из главной пушки
+  if (tank.fireCd > 0) tank.fireCd -= dt;
+  if (mouse.down && tank.fireCd <= 0) {
+    tank.fireCd = Math.max(0.12, 0.34 - game.upg.dmg.lvl * 0.015);
+    const dmgLvl = game.upg.dmg.lvl;
+    const barrelLen = 36 + Math.min(24, dmgLvl * 3);
+    const bx = tank.x + Math.cos(tank.aimAngle) * barrelLen;
+    const by = tank.y + Math.sin(tank.aimAngle) * barrelLen;
+
+    // Многоствольность при высокой прокачке
+    const barrels = dmgLvl >= 6 ? [-0.08, 0, 0.08] : (dmgLvl >= 3 ? [-0.05, 0.05] : [0]);
+    barrels.forEach(offset => {
+      const a = tank.aimAngle + offset;
+      bullets.push({
+        x: bx, y: by,
+        vx: Math.cos(a) * 10.5,
+        vy: Math.sin(a) * 10.5,
+        dmg: 14 + dmgLvl * 9,
+        radius: 3.5 + Math.min(3, dmgLvl * 0.3),
+        color: '#38bdf8'
+      });
+    });
+    playTone(420, 'square', 0.07, 0.04);
+  }
+
+  // Авто-турели на корпусе танка
+  const turretCount = game.upg.turret.lvl;
+  const turretFireRate = Math.max(0.18, 0.85 - game.upg.tspeed.lvl * 0.08);
+  for (let i = 0; i < turretCount; i++) {
+    const slot = TURRET_SLOTS[i];
+    const tx = tank.x + slot.ox;
+    const ty = tank.y + slot.oy;
+    tank.turretCds[i] -= dt;
+
+    // Поиск ближайшего врага
+    let nearest = null, minDist = 360;
+    enemies.forEach(e => {
+      const d = Math.hypot(e.x - tx, e.y - ty);
+      if (d < minDist) { minDist = d; nearest = e; }
+    });
+
+    if (nearest) {
+      tank.turretAngles[i] = Math.atan2(nearest.y - ty, nearest.x - tx);
+      if (tank.turretCds[i] <= 0) {
+        tank.turretCds[i] = turretFireRate;
+        bullets.push({
+          x: tx + Math.cos(tank.turretAngles[i]) * 12,
+          y: ty + Math.sin(tank.turretAngles[i]) * 12,
+          vx: Math.cos(tank.turretAngles[i]) * 9,
+          vy: Math.sin(tank.turretAngles[i]) * 9,
+          dmg: 10 + game.upg.dmg.lvl * 4,
+          radius: 2.5,
+          color: '#fbbf24'
+        });
+      }
+    }
+  }
+
+  // Спавн волн
+  if (game.spawnQueue > 0) {
+    game.spawnTimer -= dt;
+    if (game.spawnTimer <= 0) {
+      spawnEnemy();
+      game.spawnQueue--;
+      game.spawnTimer = Math.max(0.25, 1.1 - game.wave * 0.04);
+      updateUI();
+    }
+  } else if (enemies.length === 0) {
+    startWave(game.wave + 1);
+    updateUI();
+  }
+
+  // Обновление пуль
+  bullets.forEach(b => {
+    b.x += b.vx;
+    b.y += b.vy;
+    enemies.forEach(e => {
+      if (!e.dead && !b.hit && Math.hypot(b.x - e.x, b.y - e.y) < e.r + b.radius) {
+        b.hit = true;
+        if (b.explosive) {
+          hazards.push({ x: b.x, y: b.y, r: b.explosive, life: 0.3, type: 'blast' });
+          enemies.forEach(e2 => {
+            if (Math.hypot(e2.x - b.x, e2.y - b.y) < b.explosive) damageEnemy(e2, b.dmg);
+          });
+        } else {
+          damageEnemy(e, b.dmg);
+        }
+      }
+    });
+  });
+  bullets = bullets.filter(b => !b.hit && b.x > -50 && b.x < width + 50 && b.y > -50 && b.y < height + 50);
+
+  // Обновление врагов
+  enemies.forEach(e => {
+    if (e.hitFlash > 0) e.hitFlash -= dt;
+    if (e.stasis > 0) { e.stasis -= dt; return; }
+
+    let speedMult = 1;
+    hazards.forEach(h => {
+      if (h.type === 'flood' && Math.hypot(e.x - h.x, e.y - h.y) < h.r) {
+        speedMult = 0.4;
+        damageEnemy(e, 18 * dt);
+      }
+    });
+
+    const ang = Math.atan2(tank.y - e.y, tank.x - e.x);
+    e.x += Math.cos(ang) * e.speed * speedMult;
+    e.y += Math.sin(ang) * e.speed * speedMult;
+
+    // Столкновение с танком
+    const dist = Math.hypot(tank.x - e.x, tank.y - e.y);
+    if (dist < e.r + 36) {
+      if (tank.dashActive > 0) {
+        // Таран при рывке!
+        damageEnemy(e, 80);
+        e.x -= Math.cos(ang) * 40;
+        e.y -= Math.sin(ang) * 40;
+      } else {
+        tank.hp -= (14 + game.wave * 1.5) * dt;
+        game.shake = 3;
+        updateUI();
+        if (tank.hp <= 0) {
+          game.over = true;
+          document.getElementById('over-stats').textContent =
+            `Волна: ${game.wave} | Уничтожено врагов: ${game.kills} | Счёт: ${game.score}`;
+          document.getElementById('overlay').style.display = 'flex';
+        }
+      }
+    }
+  });
+  enemies = enemies.filter(e => !e.dead);
+
+  // Кулдауны навыков
+  SKILLS_DEF.forEach((s, i) => {
+    if (s.cur > 0) {
+      s.cur = Math.max(0, s.cur - dt);
+      document.getElementById('skill-cd-' + i).style.width = ((s.cur / s.cd) * 100) + '%';
+    }
+  });
+
+  // Эффекты и следы
+  particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.life -= dt; });
+  particles = particles.filter(p => p.life > 0);
+  tracks.forEach(t => t.life -= dt);
+  tracks = tracks.filter(t => t.life > 0);
+  hazards.forEach(h => h.life -= dt);
+  hazards = hazards.filter(h => h.life > 0);
+  lasers.forEach(l => l.life -= dt);
+  lasers = lasers.filter(l => l.life > 0);
+}
+
+// --- ОТРИСОВКА ---
+function draw() {
+  ctx.save();
+  if (game.shake > 0) {
+    ctx.translate((Math.random() - 0.5) * game.shake, (Math.random() - 0.5) * game.shake);
+  }
+
+  // Фон и тактическая сетка
+  ctx.fillStyle = '#07090d';
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1;
+  const gridSize = 48;
+  for (let x = 0; x < width; x += gridSize) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+  }
+  for (let y = 0; y < height; y += gridSize) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+  }
+
+  // Следы от гусениц
+  tracks.forEach(t => {
+    ctx.fillStyle = `rgba(56, 189, 248, ${Math.min(0.25, t.life * 0.08)})`;
+    ctx.fillRect(t.x - 6, t.y - 2, 12, 4);
+  });
+
+  // Зоны эффектов (Потоп, Взрыв, ЭМИ)
+  hazards.forEach(h => {
+    ctx.beginPath();
+    ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+    if (h.type === 'flood') {
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.18)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+    } else if (h.type === 'emp') {
+      ctx.fillStyle = 'rgba(168, 85, 247, 0.15)';
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.7)';
+    } else {
+      ctx.fillStyle = `rgba(249, 115, 22, ${h.life * 0.8})`;
+      ctx.strokeStyle = `rgba(251, 191, 36, ${h.life})`;
+    }
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // Лазеры и молнии
+  lasers.forEach(l => {
+    ctx.strokeStyle = l.color;
+    ctx.lineWidth = l.width * (l.life * 3);
+    ctx.beginPath();
+    ctx.moveTo(l.x1, l.y1);
+    ctx.lineTo(l.x2, l.y2);
+    ctx.stroke();
+  });
+
+  // --- ОТРИСОВКА ASCII-ТАНКА «VNIK» ---
+  drawTank();
+
+  // Пули
+  bullets.forEach(b => {
+    ctx.fillStyle = b.color;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Враги
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  enemies.forEach(e => {
+    ctx.font = `bold ${e.r * 1.5}px Courier New`;
+    ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : (e.stasis > 0 ? '#38bdf8' : e.color);
+    ctx.fillText(e.char, e.x, e.y);
+
+    // Полоска HP врага
+    if (e.hp < e.maxHp) {
+      const bw = e.r * 2;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(e.x - bw / 2, e.y - e.r - 8, bw, 3);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(e.x - bw / 2, e.y - e.r - 8, bw * Math.max(0, e.hp / e.maxHp), 3);
+    }
+  });
+
+  // Частицы
+  particles.forEach(p => {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+  });
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+}
+
+function drawTank() {
+  const speed = Math.hypot(tank.vx, tank.vy);
+  const bob = speed > 0.3 ? Math.sin(tank.trackPhase * 2) * 1.2 : 0;
+  const cx = tank.x;
+  const cy = tank.y + bob;
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // 1. Энергетический щит (при броне >= 4 уровня)
+  if (game.upg.armor.lvl >= 4) {
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 66, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // 2. Корпус и броня ASCII (эволюционирует от уровня брони)
+  const armorLvl = game.upg.armor.lvl;
+  ctx.font = 'bold 13px Courier New';
+  ctx.fillStyle = tank.dashActive > 0 ? '#a855f7' : (armorLvl >= 3 ? '#38bdf8' : '#64748b');
+
+  if (armorLvl === 1) {
+    ctx.fillText('┌──────────┐', cx, cy - 18);
+    ctx.fillText('│          │', cx, cy);
+    ctx.fillText('└──────────┘', cx, cy + 18);
+  } else if (armorLvl === 2) {
+    ctx.fillText('╔══════════╗', cx, cy - 19);
+    ctx.fillText('║          ║', cx, cy);
+    ctx.fillText('╚══════════╝', cx, cy + 19);
+  } else {
+    ctx.fillText('◄╔══════════╗►', cx, cy - 20);
+    ctx.fillText('◄║          ║►', cx, cy);
+    ctx.fillText('◄╚══════════╝►', cx, cy + 20);
+  }
+
+  // 3. Ядро VNIK внутри танка
+  ctx.font = 'bold 18px Courier New';
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillText('VNIK', cx, cy);
+
+  // 4. Анимированные гусеницы снизу (и сверху для вида сверху)
+  const phase = Math.floor(tank.trackPhase) % 2;
+  const trackStr = phase === 0 ? '[o=o=o=o=o=o]' : '[=o=o=o=o=o=]';
+  ctx.font = 'bold 12px Courier New';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText(trackStr, cx, cy + 29);
+  ctx.fillText(trackStr, cx, cy - 29);
+
+  // 5. Авто-турели (растут на слотах корпуса при покупке)
+  const turretCount = game.upg.turret.lvl;
+  for (let i = 0; i < turretCount; i++) {
+    const slot = TURRET_SLOTS[i];
+    const tx = cx + slot.ox;
+    const ty = cy + slot.oy;
+
+    // Ствол турели
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.rotate(tank.turretAngles[i]);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(0, -2, 14, 4);
+    ctx.restore();
+
+    // Башня турели
+    ctx.font = 'bold 12px Courier New';
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillText('(o)', tx, ty);
+  }
+
+  // 6. Главный калибр (вращается за мышью и удлиняется при прокачке)
+  const dmgLvl = game.upg.dmg.lvl;
+  const barrelLen = 36 + Math.min(24, dmgLvl * 3);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(tank.aimAngle);
+
+  // Ствол
+  ctx.fillStyle = '#0284c7';
+  ctx.fillRect(10, -4, barrelLen - 10, 8);
+  // Дульный тормоз при прокачке
+  if (dmgLvl >= 2) {
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(barrelLen - 6, -6, 6, 12);
+  }
+  // Лазерный целеуказатель при высокой прокачке
+  if (dmgLvl >= 4) {
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(barrelLen, 0);
+    ctx.lineTo(350, 0);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Полоска перезарядки рывка под танком
+  if (tank.dashCd > 0) {
+    const pct = 1 - (tank.dashCd / 3.0);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(cx - 25, cy + 38, 50, 3);
+    ctx.fillStyle = '#a855f7';
+    ctx.fillRect(cx - 25, cy + 38, 50 * pct, 3);
+  }
+}
+
+initGame();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
