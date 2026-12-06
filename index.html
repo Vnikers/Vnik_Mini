@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vnik Mini Games — Портал игр</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #06030d;
+    color: #e9d5ff;
+    font-family: 'Segoe UI', Consolas, monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  canvas {
+    position: fixed;
+    top: 0; left: 0;
+    z-index: 0;
+    opacity: 0.45;
+  }
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 50px 20px 80px;
+  }
+  header { text-align: center; margin-bottom: 45px; }
+  h1 {
+    font-size: 42px;
+    letter-spacing: 4px;
+    color: #f3e8ff;
+    text-shadow: 0 0 15px #a855f7, 0 0 35px #7e22ce;
+    margin-bottom: 10px;
+  }
+  .sub { color: #c084fc; font-size: 16px; letter-spacing: 2px; }
+  h2 {
+    font-size: 20px;
+    color: #d8b4fe;
+    border-left: 4px solid #a855f7;
+    padding-left: 12px;
+    margin: 35px 0 20px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+  }
+  .card {
+    background: rgba(18, 10, 36, 0.85);
+    border: 1px solid rgba(168, 85, 247, 0.4);
+    border-radius: 12px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 0 20px rgba(126, 34, 206, 0.15);
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: #c084fc;
+    box-shadow: 0 0 28px rgba(168, 85, 247, 0.4);
+  }
+  .card h3 { font-size: 20px; color: #fff; margin-bottom: 8px; }
+  .card p { font-size: 14px; color: #a78bfa; line-height: 1.45; margin-bottom: 20px; }
+  .btn {
+    display: inline-block;
+    text-align: center;
+    padding: 11px 16px;
+    background: linear-gradient(90deg, #7e22ce, #9333ea);
+    color: #fff;
+    text-decoration: none;
+    font-weight: bold;
+    border-radius: 8px;
+    letter-spacing: 1px;
+    box-shadow: 0 0 12px rgba(168, 85, 247, 0.5);
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  .btn:hover {
+    background: linear-gradient(90deg, #9333ea, #a855f7);
+    box-shadow: 0 0 20px rgba(192, 132, 252, 0.8);
+  }
+  .btn.alt {
+    background: rgba(30, 20, 55, 0.9);
+    border: 1px solid #9333ea;
+  }
+  .watermark {
+    position: fixed;
+    bottom: 14px; left: 18px;
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    color: rgba(216, 180, 254, 0.85);
+    text-shadow: 0 0 10px #a855f7, 0 0 20px #7e22ce;
+    z-index: 2;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="wrap">
+  <header>
+    <h1>VNIK MINI GAMES</h1>
+    <div class="sub">БРАУЗЕРНЫЕ ИГРЫ И ПРОГРАММЫ ДЛЯ WINDOWS</div>
+  </header>
+
+  <h2>Браузерные игры (HTML5)</h2>
+  <div class="grid">
+    <div class="card">
+      <div>
+        <h3>Neon Tank: Purple Reign v2</h3>
+        <p>Неоновый танковый экшен «Левиафан Пустоты» с открытой ареной, эффектом Матрицы и ретро-звуком.</p>
+      </div>
+      <a class="btn" href="neon_tank_purple_reign_v2.html">ИГРАТЬ</a>
+    </div>
+
+    <div class="card">
+      <div>
+        <h3>Vnik CityFight</h3>
+        <p>Динамичные городские сражения прямо в окне браузера.</p>
+      </div>
+      <a class="btn" href="Vnik_CityFight.html">ИГРАТЬ</a>
+    </div>
+
+    <div class="card">
+      <div>
+        <h3>Vnik Game v1.2.1</h3>
+        <p>Тактический терминал и аркадные испытания v1.2.1.</p>
+      </div>
+      <a class="btn" href="vnik_game_v1.2.1.html">ИГРАТЬ</a>
+    </div>
+
+    <div class="card">
+      <div>
+        <h3>Vnik Tank Defense</h3>
+        <p>Оборона базы и танковые баталии.</p>
+      </div>
+      <a class="btn" href="vnik%20tank%20defense.html">ИГРАТЬ</a>
+    </div>
+  </div>
+
+  <h2>Заставки и программы для Windows</h2>
+  <div class="grid">
+    <div class="card">
+      <div>
+        <h3>VnikWalp (.hta)</h3>
+        <p>Интерактивная неоновая заставка-скринсейвер с часами, Матрицей и молниями.</p>
+      </div>
+      <a class="btn alt" href="VnikWalp.hta" download>СКАЧАТЬ .HTA</a>
+    </div>
+
+    <div class="card">
+      <div>
+        <h3>VnikWalp (.exe)</h3>
+        <p>Исполняемая версия заставки VNIK Ambient HUD для Windows.</p>
+      </div>
+      <a class="btn alt" href="VnikWalp.exe" download>СКАЧАТЬ .EXE</a>
+    </div>
+
+    <div class="card">
+      <div>
+        <h3>Ugadaika (.exe)</h3>
+        <p>Мини-игра для ПК на Windows.</p>
+      </div>
+      <a class="btn alt" href="Ugadaika.exe" download>СКАЧАТЬ .EXE</a>
+    </div>
+  </div>
+</div>
+
+<div class="watermark">Vnik Mini Games</div>
+
+<script>
+const c = document.getElementById('bg'), ctx = c.getContext('2d');
+let w = c.width = innerWidth, h = c.height = innerHeight;
+window.onresize = () => { w = c.width = innerWidth; h = c.height = innerHeight; };
+const cols = Math.floor(w / 20), drops = Array(cols).fill(1);
+const chars = '01VNIKGAMES#$@*+';
+setInterval(() => {
+  ctx.fillStyle = 'rgba(6, 3, 13, 0.08)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#9333ea';
+  ctx.font = '15px monospace';
+  drops.forEach((y, i) => {
+    const ch = chars[Math.floor(Math.random() * chars.length)];
+    ctx.fillText(ch, i * 20, y * 20);
+    if (y * 20 > h && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  });
+}, 45);
+</script>
+</body>
+</html>
