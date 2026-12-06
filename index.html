@@ -22,25 +22,43 @@
       padding: 50px 20px 80px;
     }
     header {
-      position: relative;
       text-align: center;
       margin-bottom: 50px;
       padding: 25px 20px;
     }
-    #sparks {
-      position: absolute;
-      inset: -30px 0 -10px;
-      width: 100%;
-      height: calc(100% + 40px);
-      pointer-events: none;
-    }
+    /* Перелив и эффект мерцающей неоновой лампочки на центральном лого */
     h1 {
       font-size: clamp(1.9rem, 5vw, 3rem);
       font-weight: 800;
       letter-spacing: 6px;
-      color: #fff;
-      text-shadow: 0 0 8px #fff, 0 0 22px #a8a2ffcc, 0 0 42px #7266eba6, 0 0 68px #5246c873;
+      background: linear-gradient(90deg, #ffffff, #cfc9ff, #9b92ff, #ffffff, #dcd8ff);
+      background-size: 250% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
       margin-bottom: 10px;
+      animation: neonFlow 6s linear infinite, lampFlicker 4.5s infinite;
+    }
+    @keyframes neonFlow {
+      to { background-position: 250% center; }
+    }
+    @keyframes lampFlicker {
+      0%, 19%, 21%, 23%, 54%, 56%, 100% {
+        opacity: 1;
+        filter: drop-shadow(0 0 8px rgba(255, 255, 255, .85))
+                drop-shadow(0 0 22px rgba(168, 162, 255, .75))
+                drop-shadow(0 0 42px rgba(114, 102, 235, .55));
+      }
+      20%, 55% {
+        opacity: .68;
+        filter: drop-shadow(0 0 4px rgba(255, 255, 255, .4))
+                drop-shadow(0 0 12px rgba(140, 130, 255, .35));
+      }
+      22% {
+        opacity: .86;
+        filter: drop-shadow(0 0 6px rgba(255, 255, 255, .65))
+                drop-shadow(0 0 18px rgba(168, 162, 255, .55));
+      }
     }
     header p {
       font-size: .95rem;
@@ -114,15 +132,24 @@
       box-shadow: 0 0 14px #fffc, 0 0 28px #8c82ffbf;
       transform: scale(1.02);
     }
+    /* Надпись слева снизу с холстом для желтого искрения */
     footer {
       position: fixed;
       bottom: 16px;
       left: 20px;
       z-index: 10;
-      font-size: .88rem;
-      font-weight: 600;
-      color: rgba(215, 212, 245, .75);
-      text-shadow: 0 0 10px rgba(130, 120, 255, .35);
+      font-size: .92rem;
+      font-weight: 700;
+      color: rgba(225, 222, 250, .85);
+      text-shadow: 0 0 10px rgba(130, 120, 255, .4);
+      pointer-events: none;
+    }
+    #sparks {
+      position: absolute;
+      left: -30px;
+      bottom: -16px;
+      width: 260px;
+      height: 130px;
       pointer-events: none;
     }
   </style>
@@ -132,7 +159,6 @@
 
   <main>
     <header>
-      <canvas id="sparks"></canvas>
       <h1>VNIK MINI GAMES</h1>
       <p>Браузерные игры и программы для Windows</p>
     </header>
@@ -171,32 +197,20 @@
     </section>
   </main>
 
-  <footer>Vnik Mini Games</footer>
+  <footer>
+    <canvas id="sparks" width="260" height="130"></canvas>
+    <span id="badge">Vnik Mini Games</span>
+  </footer>
 
   <script>
     const bg = document.getElementById('bg'), bCtx = bg.getContext('2d');
     const sp = document.getElementById('sparks'), sCtx = sp.getContext('2d');
-    const hdr = document.querySelector('header');
+    const badge = document.getElementById('badge');
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+*#';
-    let rows = [];
-
-    const sparks = Array.from({ length: 38 }, () => ({
-      x: 0, y: 0, r: 0, vx: 0, vy: 0, life: 0, max: 1, hue: 48
-    }));
+    let rows = [], sparks = [], burstTimer = 0;
 
     function makeLine(len) {
       return Array.from({ length: len }, () => chars[Math.random() * chars.length | 0]).join('   ');
-    }
-
-    function resetSpark(p, init) {
-      p.x = sp.width * (.1 + Math.random() * .8);
-      p.y = sp.height * (init ? .4 + Math.random() * .5 : .78) + Math.random() * 14;
-      p.r = 1.2 + Math.random() * 2;
-      p.vx = (Math.random() - .5) * .45;
-      p.vy = -(.35 + Math.random() * .8);
-      p.life = 0;
-      p.max = 70 + Math.random() * 80;
-      p.hue = 44 + Math.random() * 12;
     }
 
     function resize() {
@@ -204,7 +218,6 @@
       bg.height = innerHeight;
       bCtx.font = '600 13px monospace';
 
-      // Создаем горизонтальные бегущие строки по всей высоте экрана
       const gap = 28;
       const count = Math.ceil(bg.height / gap);
       rows = Array.from({ length: count }, (_, i) => {
@@ -220,17 +233,39 @@
           text: text + '   ' + text
         };
       });
+    }
 
-      sp.width = hdr.offsetWidth;
-      sp.height = hdr.offsetHeight + 40;
+    // Генерация пучка желтых искр от нижней левой надписи
+    function emitSparks(count) {
+      const originX = 35 + Math.random() * (badge.offsetWidth - 10);
+      const originY = sp.height - 22;
+      for (let i = 0; i < count; i++) {
+        const angle = -Math.PI * (.15 + Math.random() * .7);
+        const speed = 1.4 + Math.random() * 3.4;
+        sparks.push({
+          x: originX,
+          y: originY,
+          px: originX,
+          py: originY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0,
+          max: 18 + Math.random() * 24,
+          hue: 44 + Math.random() * 14
+        });
+      }
+      // Короткая желтая вспышка на самой надписи в момент искрения
+      badge.style.textShadow = '0 0 12px #ffe45e, 0 0 22px #ffbe0b';
+      setTimeout(() => {
+        badge.style.textShadow = '0 0 10px rgba(130, 120, 255, .4)';
+      }, 90);
     }
 
     resize();
-    sparks.forEach(p => resetSpark(p, true));
     addEventListener('resize', resize);
 
     function loop() {
-      // 1. Неоновые горизонтальные бегущие строки на фоне
+      // 1. Неоновые бегущие строки
       bCtx.clearRect(0, 0, bg.width, bg.height);
       bCtx.font = '600 13px monospace';
 
@@ -245,20 +280,36 @@
         bCtx.fillText(r.text, r.x, r.y);
       }
 
-      // 2. Желтые искорки у логотипа
+      // 2. Желтое искрение слева снизу
       sCtx.clearRect(0, 0, sp.width, sp.height);
-      for (const p of sparks) {
-        p.x += p.vx + Math.sin(p.life * .08) * .2;
+      if (--burstTimer <= 0) {
+        emitSparks(6 + (Math.random() * 10 | 0));
+        burstTimer = 25 + (Math.random() * 75 | 0);
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const p = sparks[i];
+        p.px = p.x;
+        p.py = p.y;
+        p.x += p.vx;
         p.y += p.vy;
-        if (++p.life >= p.max) resetSpark(p, false);
-        const k = p.life / p.max;
-        const a = k < .2 ? k * 5 : (1 - k) * 1.25;
+        p.vy += 0.14; // легкая гравитация, чтобы искры падали дугой
+        p.vx *= 0.97;
+
+        if (++p.life >= p.max) {
+          sparks.splice(i, 1);
+          continue;
+        }
+
+        const a = 1 - p.life / p.max;
         sCtx.beginPath();
-        sCtx.arc(p.x, p.y, p.r, 0, 6.28);
-        sCtx.fillStyle = `hsla(${p.hue},100%,68%,${a})`;
-        sCtx.shadowBlur = 10;
-        sCtx.shadowColor = `hsla(${p.hue},100%,55%,${a})`;
-        sCtx.fill();
+        sCtx.moveTo(p.px, p.py);
+        sCtx.lineTo(p.x, p.y);
+        sCtx.strokeStyle = `hsla(${p.hue}, 100%, 72%, ${a})`;
+        sCtx.lineWidth = 1.6;
+        sCtx.shadowBlur = 8;
+        sCtx.shadowColor = `hsla(${p.hue}, 100%, 55%, ${a})`;
+        sCtx.stroke();
       }
 
       requestAnimationFrame(loop);
