@@ -13,7 +13,7 @@
       min-height: 100vh;
       overflow-x: hidden;
     }
-    #bg { position: fixed; inset: 0; z-index: 0; opacity: .26; pointer-events: none; }
+    #bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
     main {
       position: relative;
       z-index: 1;
@@ -68,9 +68,9 @@
     article {
       width: 100%;
       max-width: 440px;
-      background: rgba(24, 19, 46, .68);
+      background: rgba(24, 19, 46, .72);
       backdrop-filter: blur(10px);
-      border: 1px solid rgba(152, 144, 255, .24);
+      border: 1px solid rgba(152, 144, 255, .26);
       border-radius: 16px;
       padding: 26px;
       display: flex;
@@ -177,12 +177,16 @@
     const bg = document.getElementById('bg'), bCtx = bg.getContext('2d');
     const sp = document.getElementById('sparks'), sCtx = sp.getContext('2d');
     const hdr = document.querySelector('header');
-    const chars = 'VNIK01ABCDEF*+', fSize = 15;
-    let drops = [], lastTick = 0;
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+*#';
+    let rows = [];
 
     const sparks = Array.from({ length: 38 }, () => ({
       x: 0, y: 0, r: 0, vx: 0, vy: 0, life: 0, max: 1, hue: 48
     }));
+
+    function makeLine(len) {
+      return Array.from({ length: len }, () => chars[Math.random() * chars.length | 0]).join('   ');
+    }
 
     function resetSpark(p, init) {
       p.x = sp.width * (.1 + Math.random() * .8);
@@ -198,7 +202,25 @@
     function resize() {
       bg.width = innerWidth;
       bg.height = innerHeight;
-      drops = Array(Math.floor(bg.width / fSize)).fill(1);
+      bCtx.font = '600 13px monospace';
+
+      // Создаем горизонтальные бегущие строки по всей высоте экрана
+      const gap = 28;
+      const count = Math.ceil(bg.height / gap);
+      rows = Array.from({ length: count }, (_, i) => {
+        const text = makeLine(Math.ceil(bg.width / 18) + 20);
+        const w = bCtx.measureText(text).width;
+        const dir = i % 2 === 0 ? -1 : 1;
+        return {
+          y: i * gap + 18,
+          x: dir === -1 ? 0 : -w / 2,
+          w,
+          speed: dir * (.25 + (i % 4) * .12),
+          bright: i % 3 === 0,
+          text: text + '   ' + text
+        };
+      });
+
       sp.width = hdr.offsetWidth;
       sp.height = hdr.offsetHeight + 40;
     }
@@ -207,21 +229,23 @@
     sparks.forEach(p => resetSpark(p, true));
     addEventListener('resize', resize);
 
-    function loop(t) {
-      // Ограничение частоты матрицы (~15 FPS) внутри общего requestAnimationFrame
-      if (t - lastTick > 65) {
-        lastTick = t;
-        bCtx.fillStyle = 'rgba(16,12,33,.13)';
-        bCtx.fillRect(0, 0, bg.width, bg.height);
-        bCtx.fillStyle = '#756be0';
-        bCtx.font = fSize + 'px monospace';
-        drops.forEach((y, i) => {
-          bCtx.fillText(chars[Math.random() * chars.length | 0], i * fSize, y * fSize);
-          drops[i] = y * fSize > bg.height && Math.random() > .98 ? 0 : y + 1;
-        });
+    function loop() {
+      // 1. Неоновые горизонтальные бегущие строки на фоне
+      bCtx.clearRect(0, 0, bg.width, bg.height);
+      bCtx.font = '600 13px monospace';
+
+      for (const r of rows) {
+        r.x += r.speed;
+        if (r.speed < 0 && r.x <= -r.w) r.x += r.w;
+        if (r.speed > 0 && r.x >= 0) r.x -= r.w;
+
+        bCtx.fillStyle = r.bright ? 'rgba(182, 174, 255, 0.34)' : 'rgba(125, 115, 235, 0.2)';
+        bCtx.shadowColor = r.bright ? 'rgba(195, 188, 255, 0.85)' : 'rgba(115, 102, 255, 0.55)';
+        bCtx.shadowBlur = r.bright ? 12 : 7;
+        bCtx.fillText(r.text, r.x, r.y);
       }
 
-      // Желтые искорки (60 FPS)
+      // 2. Желтые искорки у логотипа
       sCtx.clearRect(0, 0, sp.width, sp.height);
       for (const p of sparks) {
         p.x += p.vx + Math.sin(p.life * .08) * .2;
@@ -236,6 +260,7 @@
         sCtx.shadowColor = `hsla(${p.hue},100%,55%,${a})`;
         sCtx.fill();
       }
+
       requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
