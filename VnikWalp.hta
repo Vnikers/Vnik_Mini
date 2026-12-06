@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=9">
+<hta:application 
+    id="oHTA"
+    applicationname="VNIKSaverPro"
+    border="none"
+    caption="no"
+    contextmenu="no"
+    innerborder="no"
+    scroll="no"
+    showintaskbar="no"
+    singleinstance="yes"
+    sysmenu="no"
+    windowstate="maximize"
+/>
+<meta charset="utf-8">
+<title>VNIK Ambient HUD</title>
+<style>
+    html, body {
+        background-color: #000000;
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        cursor: none;
+        user-select: none;
+        -ms-user-select: none;
+        font-family: 'Consolas', 'Lucida Console', monospace;
+    }
+    #matrix {
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1;
+    }
+    #fx {
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 3;
+        pointer-events: none;
+    }
+    #top-clock-wrap {
+        position: absolute;
+        top: 24px;
+        left: 0;
+        width: 100%;
+        text-align: center;
+        z-index: 4;
+        pointer-events: none;
+    }
+    #clock {
+        font-size: 70px;
+        font-weight: 900;
+        letter-spacing: 6px;
+        color: rgba(242, 205, 215, 0.90);
+        text-shadow: 0 0 14px rgba(215, 35, 65, 0.78), 0 0 32px rgba(145, 12, 35, 0.48), 0 2px 4px rgba(0, 0, 0, 0.95);
+        line-height: 1.02;
+    }
+    #date-line {
+        margin-top: 8px;
+        font-size: 29px;
+        font-weight: 900;
+        letter-spacing: 4px;
+        color: rgba(232, 185, 198, 0.86);
+        text-shadow: 0 0 12px rgba(205, 30, 58, 0.68), 0 0 24px rgba(135, 10, 30, 0.42), 0 2px 3px rgba(0, 0, 0, 0.95);
+    }
+    #hud-box {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: inline-block;
+        z-index: 6;
+        padding: 8px;
+        background: transparent;
+        border: none;
+        pointer-events: none;
+    }
+    #logo {
+        font-size: 29px;
+        line-height: 1.04;
+        font-weight: bold;
+        color: rgba(225, 38, 68, 0.72);
+        text-shadow: 0 0 14px rgba(230, 30, 62, 0.84), 0 0 34px rgba(165, 14, 38, 0.56), 0 0 62px rgba(110, 5, 22, 0.36);
+        white-space: pre;
+    }
+</style>
+</head>
+<body oncontextmenu="return false;" ondragstart="return false;">
+
+<canvas id="matrix"></canvas>
+<canvas id="fx"></canvas>
+
+<div id="top-clock-wrap">
+    <div id="clock">00:00:00</div>
+    <div id="date-line">ЗАГРУЗКА ДАТЫ...</div>
+</div>
+
+<div id="hud-box">
+    <div id="logo">█▓█╗  █▓█╗  ██▓█╗  █▓█╗ █▓█╗ █▓█╗  █▓█╗
+█▒█║  █▒█║  ██▒██╗ █▒█║ █▒█║ █▒█║ █▓╔╝ 
+███║  ███║  ███╔██╗███║ ███║ ██▓███╔╝  
+╚███╗███╔╝  ███║╚█████║ ███║ ███╔═█▓█╗ 
+ ╚█████╔╝   ███║ ╚████║ ███║ ███║  █▒█╗
+  ╚════╝    ╚══╝  ╚═══╝ ╚══╝ ╚══╝  ╚══╝</div>
+</div>
+
+<bgsound id="sndPlayer" src="" loop="1" volume="0" />
+
+<script type="text/javascript">
+    try {
+        window.moveTo(0, 0);
+        window.resizeTo(screen.width, screen.height);
+    } catch (e) {}
+
+    var win11Sounds = [];
+    var wmpPool = [];
+    var wmpIdx = 0;
+
+    function initWin11OfficialAudio() {
+        try {
+            var fso = new ActiveXObject("Scripting.FileSystemObject");
+            var mediaDir = "C:\\Windows\\Media\\";
+            // Подборка самых подходящих официальных звуков из Windows 11 Pro (C:\Windows\Media)
+            var candidates = [
+                "Windows Critical Stop.wav",
+                "Windows Hardware Fail.wav",
+                "Windows User Account Control.wav",
+                "Windows Battery Critical.wav",
+                "Windows Exclamation.wav",
+                "Windows Default.wav"
+            ];
+            for (var i = 0; i < candidates.length; i++) {
+                var fullPath = mediaDir + candidates[i];
+                if (fso.FileExists(fullPath)) {
+                    win11Sounds.push(fullPath);
+                }
+            }
+        } catch (err) {}
+
+        // Запасной список прямых путей, если FileSystemObject ограничен
+        if (win11Sounds.length === 0) {
+            win11Sounds = [
+                "C:\\Windows\\Media\\Windows Critical Stop.wav",
+                "C:\\Windows\\Media\\Windows Hardware Fail.wav",
+                "C:\\Windows\\Media\\Windows User Account Control.wav"
+            ];
+        }
+
+        // Инициализация пула официальных системных плееров Windows Media Player
+        for (var p = 0; p < 5; p++) {
+            try {
+                var wmp = new ActiveXObject("WMPlayer.OCX");
+                wmp.settings.autoStart = false;
+                wmp.settings.volume = 100;
+                wmpPool.push(wmp);
+            } catch (e) {
+                break;
+            }
+        }
+    }
+
+    function playWin11StrikeSound() {
+        if (win11Sounds.length === 0) return;
+        // Основной ударный звук из Windows 11 Pro (Critical Stop / Hardware Fail)
+        var mainPath = win11Sounds[0];
+        // Второй слой (UAC / Exclamation) для острого высоковольтного щелчка
+        var layerPath = (win11Sounds.length > 1) ? win11Sounds[1 + (wmpIdx % (win11Sounds.length - 1))] : mainPath;
+
+        var played = false;
+        if (wmpPool.length > 0) {
+            try {
+                var p1 = wmpPool[wmpIdx % wmpPool.length];
+                wmpIdx++;
+                p1.URL = mainPath;
+                p1.controls.play();
+                played = true;
+
+                if (wmpPool.length > 1 && layerPath !== mainPath) {
+                    var p2 = wmpPool[wmpIdx % wmpPool.length];
+                    wmpIdx++;
+                    setTimeout(function() {
+                        try {
+                            p2.URL = layerPath;
+                            p2.controls.play();
+                        } catch (ex) {}
+                    }, 24);
+                }
+            } catch (e) {}
+        }
+
+        if (!played) {
+            try {
+                var bg = document.getElementById("sndPlayer");
+                if (bg) {
+                    var fileUrl = "file:///" + mainPath.replace(/\\/g, "/");
+                    bg.src = "";
+                    bg.src = fileUrl;
+                }
+            } catch (e) {}
+        }
+    }
+
+    initWin11OfficialAudio();
+
+    var canvas = document.getElementById('matrix');
+    var ctx = canvas.getContext('2d');
+    var fxCanvas = document.getElementById('fx');
+    var fxCtx = fxCanvas.getContext('2d');
+
+    var W = screen.width;
+    var H = screen.height;
+    canvas.width = W;
+    canvas.height = H;
+    fxCanvas.width = W;
+    fxCanvas.height = H;
+
+    var chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$+-*/=%#&_(),.;:?!|{}<>[]^~".split("");
+    var fontSize = 18;
+    var colStep = 20;
+    var columns = Math.floor(W / colStep);
+    var drops = [];
+    var colSpeeds = [];
+    var colThemes = [];
+    var colBright = [];
+
+    for (var x = 0; x < columns; x++) {
+        drops[x] = Math.random() * -55;
+        var spdRoll = Math.random();
+        if (spdRoll < 0.34) {
+            colSpeeds[x] = 0.28 + Math.random() * 0.16;
+        } else if (spdRoll < 0.76) {
+            colSpeeds[x] = 0.50 + Math.random() * 0.22;
+        } else {
+            colSpeeds[x] = 0.80 + Math.random() * 0.28;
+        }
+
+        colBright[x] = 0.82 + Math.random() * 0.34;
+
+        if (x % 4 === 0) {
+            colThemes[x] = 3; // Мягкий изумрудно-бирюзовый
+        } else if (x % 9 === 0) {
+            colThemes[x] = 2; // Приглушённый графитово-серебристый
+        } else if (x % 3 === 1) {
+            colThemes[x] = 1; // Глубокий ночной сапфирово-индиго
+        } else {
+            colThemes[x] = 0; // Аметистово-фиолетовый
+        }
+    }
+
+    function getShiftColor(themeIdx, phase1, phase2, isTip, brightMult) {
+        var w1 = 0.5 + 0.5 * Math.sin(phase1);
+        var w2 = 0.5 + 0.5 * Math.cos(phase2);
+        var r, g, b, a;
+
+        if (themeIdx === 0) {
+            r = Math.round(92 + 34 * w1 - 14 * w2);
+            g = Math.round(48 + 20 * w2 + 12 * w1);
+            b = Math.round(145 + 36 * w1 + 14 * w2);
+            a = isTip ? 0.84 : (0.34 + 0.14 * w1);
+        } else if (themeIdx === 1) {
+            r = Math.round(52 + 28 * w2);
+            g = Math.round(74 + 34 * w1);
+            b = Math.round(148 + 34 * w1 + 12 * w2);
+            a = isTip ? 0.82 : (0.32 + 0.14 * w1);
+        } else if (themeIdx === 3) {
+            r = Math.round(34 + 18 * w2);
+            g = Math.round(104 + 42 * w1);
+            b = Math.round(78 + 38 * w2);
+            a = isTip ? 0.82 : (0.32 + 0.14 * w1);
+        } else {
+            r = Math.round(74 + 26 * w1);
+            g = Math.round(78 + 26 * w2);
+            b = Math.round(94 + 30 * w1);
+            a = isTip ? 0.72 : (0.26 + 0.10 * w1);
+        }
+
+        r = Math.round(r * brightMult);
+        g = Math.round(g * brightMult);
+        b = Math.round(b * brightMult);
+
+        if (isTip) {
+            r = Math.min(230, r + 48);
+            g = Math.min(235, g + 52);
+            b = Math.min(245, b + 52);
+        } else {
+            r = Math.min(210, r);
+            g = Math.min(210, g);
+            b = Math.min(220, b);
+        }
+        return "rgba(" + r + "," + g + "," + b + "," + a.toFixed(2) + ")";
+    }
+
+    var matrixAccum = 0;
+    var matrixInterval = 34;
+    var colorPhase1 = 0;
+    var colorPhase2 = 0;
+
+    function drawMatrix() {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.056)";
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.font = "bold " + fontSize + "px Consolas, monospace";
+        colorPhase1 += 0.030;
+        colorPhase2 += 0.017;
+
+        for (var i = 0; i < columns; i++) {
+            var prevRow = Math.floor(drops[i]);
+            drops[i] += colSpeeds[i];
+            var curRow = Math.floor(drops[i]);
+
+            if (curRow > prevRow) {
+                var text = chars[Math.floor(Math.random() * chars.length)];
+                var xPos = i * colStep;
+                var yPos = curRow * fontSize;
+
+                var p1 = colorPhase1 + i * 0.16 + curRow * 0.036;
+                var p2 = colorPhase2 - i * 0.11 + curRow * 0.025;
+                var isTip = (Math.random() > 0.72);
+                ctx.fillStyle = getShiftColor(colThemes[i], p1, p2, isTip, colBright[i]);
+                ctx.fillText(text, xPos, yPos);
+
+                if (yPos > H && Math.random() > 0.96) {
+                    drops[i] = Math.random() * -16;
+                }
+            }
+        }
+    }
+
+    var bolts = [];
+    var residuals = [];
+    var restrikeQueue = [];
+    var logoImpact = 0;
+    var logoDimTimer = 0;
+    var isRightDown = false;
+    var curMouseX = Math.floor(W * 0.5);
+    var curMouseY = Math.floor(H * 0.5);
+    var lastStrikeTime = 0;
+    var lastSoundTime = 0;
+
+    var box = document.getElementById('hud-box');
+    var logo = document.getElementById('logo');
+    var clockEl = document.getElementById('clock');
+    var dateEl = document.getElementById('date-line');
+
+    var posX = Math.floor(W * 0.30);
+    var posY = Math.floor(H * 0.38);
+    var speedX = 72;
+    var speedY = 64;
+
+    function buildBranch(x1, y1, x2, y2, depth, maxDepth, allowRestrike) {
+        var dx = x2 - x1;
+        var dy = y2 - y1;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        var steps = Math.max(5, Math.min(16, Math.floor(dist / 36)));
+        var nx = dist > 0 ? (-dy / dist) : 0;
+        var ny = dist > 0 ? (dx / dist) : 0;
+
+        var pts = [x1, y1];
+        var sway = (depth === 0) ? Math.min(46, dist * 0.13) : Math.min(22, dist * 0.11);
+
+        for (var s = 1; s < steps; s++) {
+            var t = s / steps;
+            var env = Math.sin(t * Math.PI);
+            var off = (Math.random() - 0.5) * 2 * sway * env;
+            var px = x1 + dx * t + nx * off;
+            var py = y1 + dy * t + ny * off;
+            pts.push(px, py);
+
+            if (depth < maxDepth && s > 1 && s < steps - 1 && Math.random() > 0.62) {
+                var ang = Math.atan2(dy, dx) + (Math.random() - 0.5) * 1.15;
+                var subLen = dist * (0.24 + Math.random() * 0.24);
+                buildBranch(
+                    px, py,
+                    px + Math.cos(ang) * subLen,
+                    py + Math.sin(ang) * subLen,
+                    depth + 1, maxDepth, false
+                );
+            }
+        }
+        pts.push(x2, y2);
+
+        if (bolts.length >= 22) bolts.shift();
+        bolts.push({
+            pts: pts,
+            alpha: (depth === 0) ? 0.94 : 0.62,
+            width: (depth === 0) ? 2.4 : 1.1
+        });
+
+        if (allowRestrike && depth === 0 && Math.random() > 0.45) {
+            if (restrikeQueue.length >= 6) restrikeQueue.shift();
+            restrikeQueue.push({
+                pts: pts,
+                delay: 0.085
+            });
+        }
+    }
+
+    function addResidualGlow(x, y, strength) {
+        if (residuals.length >= 20) residuals.shift();
+        residuals.push({
+            x: x,
+            y: y,
+            alpha: strength,
+            r: 13 + Math.random() * 13
+        });
+    }
+
+    function triggerLightning(mx, my, withSound) {
+        logoImpact = 1.0;
+        logoDimTimer = 3.0;
+
+        var bw = box.offsetWidth || 380;
+        var bh = box.offsetHeight || 160;
+
+        var logoHits = 3 + Math.floor(Math.random() * 2);
+        for (var k = 0; k < logoHits; k++) {
+            var lx = posX + bw * (0.12 + Math.random() * 0.76);
+            var ly = posY + bh * (0.18 + Math.random() * 0.64);
+            buildBranch(mx, my, lx, ly, 0, 2, (k === 0));
+            addResidualGlow(lx, ly, 0.85);
+        }
+
+        if (Math.random() > 0.88) {
+            var tx, ty;
+            var side = Math.floor(Math.random() * 4);
+            if (side === 0) { tx = 0; ty = my + (Math.random() - 0.5) * H * 0.4; }
+            else if (side === 1) { tx = W; ty = my + (Math.random() - 0.5) * H * 0.4; }
+            else if (side === 2) { tx = mx + (Math.random() - 0.5) * W * 0.4; ty = 0; }
+            else { tx = mx + (Math.random() - 0.5) * W * 0.4; ty = H; }
+            tx = Math.max(0, Math.min(W, tx));
+            ty = Math.max(0, Math.min(H, ty));
+            buildBranch(mx, my, tx, ty, 0, 1, false);
+            addResidualGlow(tx, ty, 0.70);
+        }
+
+        addResidualGlow(mx, my, 0.65);
+
+        if (withSound) {
+            var now = (new Date()).getTime();
+            if (now - lastSoundTime > 260) {
+                lastSoundTime = now;
+                playWin11StrikeSound();
+            }
+        }
+    }
+
+    function renderFX(dt) {
+        fxCtx.clearRect(0, 0, W, H);
+
+        for (var q = restrikeQueue.length - 1; q >= 0; q--) {
+            restrikeQueue[q].delay -= dt;
+            if (restrikeQueue[q].delay <= 0) {
+                if (bolts.length >= 22) bolts.shift();
+                bolts.push({
+                    pts: restrikeQueue[q].pts,
+                    alpha: 0.75,
+                    width: 1.7
+                });
+                restrikeQueue.splice(q, 1);
+            }
+        }
+
+        if (logoImpact > 0) {
+            logoImpact -= dt * 3.8;
+            if (logoImpact < 0) logoImpact = 0;
+        }
+        if (logoDimTimer > 0) {
+            logoDimTimer -= dt;
+            if (logoDimTimer < 0) logoDimTimer = 0;
+        }
+
+        for (var r = residuals.length - 1; r >= 0; r--) {
+            var res = residuals[r];
+            res.alpha -= dt * 0.65;
+            if (res.alpha <= 0) {
+                residuals.splice(r, 1);
+                continue;
+            }
+            fxCtx.beginPath();
+            fxCtx.arc(res.x, res.y, res.r, 0, 6.283);
+            fxCtx.fillStyle = "rgba(255, 195, 210, " + (res.alpha * 0.22).toFixed(3) + ")";
+            fxCtx.fill();
+
+            fxCtx.beginPath();
+            fxCtx.arc(res.x, res.y, res.r * 0.35, 0, 6.283);
+            fxCtx.fillStyle = "rgba(255, 255, 255, " + (res.alpha * 0.72).toFixed(3) + ")";
+            fxCtx.fill();
+        }
+
+        for (var i = bolts.length - 1; i >= 0; i--) {
+            var b = bolts[i];
+            b.alpha -= dt * 2.3;
+            if (b.alpha <= 0) {
+                bolts.splice(i, 1);
+                continue;
+            }
+
+            var p = b.pts;
+            fxCtx.beginPath();
+            fxCtx.moveTo(p[0], p[1]);
+            for (var k = 2; k < p.length; k += 2) {
+                fxCtx.lineTo(p[k], p[k + 1]);
+            }
+            fxCtx.strokeStyle = "rgba(255, 200, 215, " + (b.alpha * 0.34).toFixed(3) + ")";
+            fxCtx.lineWidth = b.width * 3.8;
+            fxCtx.stroke();
+
+            fxCtx.beginPath();
+            fxCtx.moveTo(p[0], p[1]);
+            for (var k2 = 2; k2 < p.length; k2 += 2) {
+                fxCtx.lineTo(p[k2], p[k2 + 1]);
+            }
+            fxCtx.strokeStyle = "rgba(255, 255, 255, " + b.alpha.toFixed(3) + ")";
+            fxCtx.lineWidth = b.width;
+            fxCtx.stroke();
+        }
+    }
+
+    var daysRu = ["ВОСКРЕСЕНЬЕ", "ПОНЕДЕЛЬНИК", "ВТОРНИК", "СРЕДА", "ЧЕТВЕРГ", "ПЯТНИЦА", "СУББОТА"];
+    var monthsRu = ["ЯНВАРЯ", "ФЕВРАЛЯ", "МАРТА", "АПРЕЛЯ", "МАЯ", "ИЮНЯ", "ИЮЛЯ", "АВГУСТА", "СЕНТЯБРЯ", "ОКТЯБРЯ", "НОЯБРЯ", "ДЕКАБРЯ"];
+
+    function updateClock() {
+        var now = new Date();
+        var h = ("0" + now.getHours()).slice(-2);
+        var m = ("0" + now.getMinutes()).slice(-2);
+        var s = ("0" + now.getSeconds()).slice(-2);
+        clockEl.innerText = h + ":" + m + ":" + s;
+
+        var dayName = daysRu[now.getDay()];
+        var dayNum = now.getDate();
+        var monthName = monthsRu[now.getMonth()];
+        var yearNum = now.getFullYear();
+        dateEl.innerText = dayName + ", " + dayNum + " " + monthName + " " + yearNum;
+    }
+    setInterval(updateClock, 250);
+    updateClock();
+
+    var crimsonPalette = [
+        { r: 235, g: 32,  b: 64  },
+        { r: 150, g: 12,  b: 36  },
+        { r: 205, g: 22,  b: 52  }
+    ];
+
+    var neonFlicker = 1.0;
+
+    function lerp(a, b, t) { return Math.round(a + (b - a) * t); }
+
+    function updateCrimsonNeon(tSec) {
+        var cycle = (tSec / 12.0) % 3.0;
+        var idx = Math.floor(cycle);
+        var frac = cycle - idx;
+        var smooth = frac * frac * (3 - 2 * frac);
+
+        var c1 = crimsonPalette[idx];
+        var c2 = crimsonPalette[(idx + 1) % 3];
+
+        var r = lerp(c1.r, c2.r, smooth);
+        var g = lerp(c1.g, c2.g, smooth);
+        var b = lerp(c1.b, c2.b, smooth);
+
+        if (Math.random() > 0.94) {
+            neonFlicker = 0.72 + Math.random() * 0.24;
+        } else {
+            neonFlicker += (1.0 - neonFlicker) * 0.25;
+        }
+
+        var dimFactor = 1.0;
+        if (logoDimTimer > 0) {
+            var recovery = 1.0 - (logoDimTimer / 3.0);
+            dimFactor = 0.24 + 0.76 * (recovery * recovery);
+        }
+
+        var hazePulse = (0.86 + 0.14 * Math.sin(tSec * 1.5)) * neonFlicker * dimFactor;
+        var impactBoost = logoImpact * 0.35;
+        var textAlpha = Math.min(0.95, 0.74 * neonFlicker * dimFactor + impactBoost);
+
+        logo.style.color = "rgba(" + r + "," + g + "," + b + "," + textAlpha.toFixed(2) + ")";
+        logo.style.textShadow =
+            "0 0 14px rgba(" + r + "," + g + "," + b + "," + Math.min(1.0, 0.86 * hazePulse + impactBoost).toFixed(2) + "), " +
+            "0 0 34px rgba(" + r + "," + g + "," + b + "," + Math.min(1.0, 0.56 * hazePulse + impactBoost * 0.7).toFixed(2) + "), " +
+            "0 0 64px rgba(" + Math.max(85, r - 45) + "," + Math.max(4, g - 10) + "," + Math.max(15, b - 18) + "," + (0.38 * hazePulse).toFixed(2) + ")";
+
+        clockEl.style.textShadow =
+            "0 0 14px rgba(" + r + "," + g + "," + b + ",0.76), " +
+            "0 0 32px rgba(" + r + "," + g + "," + b + ",0.46), " +
+            "0 2px 4px rgba(0, 0, 0, 0.95)";
+        dateEl.style.textShadow =
+            "0 0 12px rgba(" + r + "," + g + "," + b + ",0.66), " +
+            "0 0 24px rgba(" + r + "," + g + "," + b + ",0.40), " +
+            "0 2px 3px rgba(0, 0, 0, 0.95)";
+    }
+
+    var startTime = (new Date()).getTime();
+    var lastFrameTime = startTime;
+
+    function tick() {
+        var now = (new Date()).getTime();
+        var dt = (now - lastFrameTime) / 1000.0;
+        if (dt > 0.08) dt = 0.016;
+        lastFrameTime = now;
+        var elapsedSec = (now - startTime) / 1000.0;
+
+        matrixAccum += dt * 1000.0;
+        if (matrixAccum >= matrixInterval) {
+            drawMatrix();
+            matrixAccum = 0;
+        }
+
+        if (isRightDown && (now - lastStrikeTime >= 52)) {
+            lastStrikeTime = now;
+            triggerLightning(curMouseX, curMouseY, (now - lastSoundTime > 380));
+        }
+
+        renderFX(dt);
+
+        var bw = box.offsetWidth || 380;
+        var bh = box.offsetHeight || 160;
+        var maxX = W - bw;
+        var maxY = H - bh;
+
+        posX += speedX * dt;
+        posY += speedY * dt;
+
+        if (posX <= 0) { posX = 0; speedX = Math.abs(speedX); }
+        else if (posX >= maxX) { posX = maxX; speedX = -Math.abs(speedX); }
+
+        if (posY <= 0) { posY = 0; speedY = Math.abs(speedY); }
+        else if (posY >= maxY) { posY = maxY; speedY = -Math.abs(speedY); }
+
+        var swayAngle = Math.sin(elapsedSec * 1.45) * 2.2 + (Math.random() - 0.5) * logoImpact * 2.4;
+        var swayY = Math.cos(elapsedSec * 1.15) * 3.5;
+
+        box.style.left = posX.toFixed(1) + "px";
+        box.style.top = (posY + swayY).toFixed(1) + "px";
+        box.style.msTransform = "rotate(" + swayAngle.toFixed(2) + "deg)";
+        box.style.transform = "rotate(" + swayAngle.toFixed(2) + "deg)";
+
+        updateCrimsonNeon(elapsedSec);
+    }
+
+    document.onmousedown = function(e) {
+        e = e || window.event;
+        var btn = e.button;
+        if (btn === 2) {
+            isRightDown = true;
+            curMouseX = e.clientX;
+            curMouseY = e.clientY;
+            lastStrikeTime = (new Date()).getTime();
+            try { document.body.setCapture(); } catch (err) {}
+            triggerLightning(curMouseX, curMouseY, true);
+            return false;
+        } else if (btn === 1 || btn === 0) {
+            try { document.releaseCapture(); } catch (err) {}
+            window.close();
+        }
+    };
+
+    document.onmousemove = function(e) {
+        e = e || window.event;
+        curMouseX = e.clientX;
+        curMouseY = e.clientY;
+    };
+
+    document.onmouseup = function(e) {
+        e = e || window.event;
+        if (e.button === 2) {
+            isRightDown = false;
+            try { document.releaseCapture(); } catch (err) {}
+        }
+    };
+
+    setInterval(tick, 16);
+</script>
+</body>
+</html>
