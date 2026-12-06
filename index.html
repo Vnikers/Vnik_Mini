@@ -7,9 +7,9 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    /* Мягкий бархатный пурпурный градиент без резкого черного */
-    background: radial-gradient(circle at 50% 10%, #58288a 0%, #3a1961 48%, #240f40 100%);
-    color: #f8efff;
+    /* Спокойный пастельный лавандово-пурпурный градиент без кислотного розоватого оттенка */
+    background: radial-gradient(circle at 50% 10%, #5c4b7d 0%, #443661 50%, #312647 100%);
+    color: #f4f0fa;
     font-family: 'Segoe UI', Consolas, monospace;
     min-height: 100vh;
     overflow-x: hidden;
@@ -18,7 +18,7 @@
     position: fixed;
     top: 0; left: 0;
     z-index: 0;
-    opacity: 0.28;
+    opacity: 0.22;
   }
   .wrap {
     position: relative;
@@ -29,21 +29,22 @@
   }
   header { text-align: center; margin-bottom: 45px; }
   h1 {
-    font-size: 42px;
+    font-size: 40px;
     letter-spacing: 4px;
-    color: #fdf4ff;
-    text-shadow: 0 0 20px rgba(232, 121, 249, 0.7), 0 0 42px rgba(168, 85, 247, 0.5);
+    color: #f7f4fc;
+    text-shadow: 0 2px 18px rgba(196, 181, 253, 0.45);
     margin-bottom: 10px;
   }
-  .sub { color: #e9d5ff; font-size: 16px; letter-spacing: 2px; opacity: 0.9; }
+  .sub { color: #ddd6fe; font-size: 15px; letter-spacing: 2px; opacity: 0.88; }
   h2 {
-    font-size: 19px;
-    color: #f3e8ff;
-    border-left: 4px solid #e879f9;
+    font-size: 18px;
+    color: #ede9fe;
+    border-left: 3px solid #c4b5fd;
     padding-left: 12px;
     margin: 35px 0 20px;
     text-transform: uppercase;
     letter-spacing: 1.5px;
+    font-weight: 600;
   }
   .grid {
     display: grid;
@@ -51,59 +52,61 @@
     gap: 20px;
   }
   .card {
-    background: rgba(68, 30, 108, 0.55);
+    background: rgba(78, 63, 108, 0.48);
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(232, 121, 249, 0.35);
+    border: 1px solid rgba(221, 214, 254, 0.26);
     border-radius: 16px;
     padding: 22px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    box-shadow: 0 8px 30px rgba(32, 12, 58, 0.35);
+    box-shadow: 0 8px 26px rgba(34, 25, 52, 0.25);
     transition: transform 0.22s, border-color 0.22s, box-shadow 0.22s, background 0.22s;
   }
   .card:hover {
     transform: translateY(-4px);
-    background: rgba(82, 37, 128, 0.68);
-    border-color: #f5d0fe;
-    box-shadow: 0 12px 36px rgba(217, 70, 239, 0.35);
+    background: rgba(91, 74, 126, 0.62);
+    border-color: rgba(237, 233, 254, 0.55);
+    box-shadow: 0 12px 32px rgba(34, 25, 52, 0.35);
   }
-  .card h3 { font-size: 20px; color: #fff; margin-bottom: 8px; }
-  .card p { font-size: 14px; color: #e9d5ff; line-height: 1.45; margin-bottom: 20px; opacity: 0.92; }
+  .card h3 { font-size: 19px; color: #ffffff; margin-bottom: 8px; }
+  .card p { font-size: 14px; color: #e2dcf5; line-height: 1.48; margin-bottom: 20px; opacity: 0.9; }
   .btn {
     display: inline-block;
     text-align: center;
     padding: 11px 16px;
-    background: linear-gradient(90deg, #a855f7, #d946ef);
-    color: #fff;
+    background: linear-gradient(90deg, #7c68a8, #957ec4);
+    color: #ffffff;
     text-decoration: none;
-    font-weight: bold;
+    font-weight: 600;
     border-radius: 10px;
     letter-spacing: 1px;
-    box-shadow: 0 4px 16px rgba(217, 70, 239, 0.4);
-    transition: background 0.2s, box-shadow 0.2s;
+    border: 1px solid rgba(237, 233, 254, 0.25);
+    box-shadow: 0 4px 14px rgba(45, 34, 68, 0.25);
+    transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
   }
   .btn:hover {
-    background: linear-gradient(90deg, #c084fc, #e879f9);
-    box-shadow: 0 6px 22px rgba(232, 121, 249, 0.7);
+    background: linear-gradient(90deg, #8b76b8, #a58fd4);
+    box-shadow: 0 6px 18px rgba(196, 181, 253, 0.35);
   }
   .btn.alt {
-    background: rgba(88, 38, 138, 0.65);
-    border: 1px solid #d8b4fe;
+    background: rgba(65, 52, 92, 0.55);
+    border: 1px solid rgba(221, 214, 254, 0.35);
+    color: #ede9fe;
     box-shadow: none;
   }
   .btn.alt:hover {
-    background: rgba(112, 50, 172, 0.85);
-    border-color: #f5d0fe;
+    background: rgba(82, 66, 115, 0.75);
+    border-color: rgba(237, 233, 254, 0.6);
   }
   .watermark {
     position: fixed;
     bottom: 14px; left: 18px;
     font-size: 14px;
-    font-weight: bold;
+    font-weight: 600;
     letter-spacing: 1.5px;
-    color: rgba(250, 232, 255, 0.92);
-    text-shadow: 0 0 12px #e879f9, 0 0 24px #a855f7;
+    color: rgba(237, 233, 254, 0.85);
+    text-shadow: 0 0 12px rgba(196, 181, 253, 0.5);
     z-index: 2;
     pointer-events: none;
   }
@@ -186,20 +189,20 @@
 const c = document.getElementById('bg'), ctx = c.getContext('2d');
 let w = c.width = innerWidth, h = c.height = innerHeight;
 window.onresize = () => { w = c.width = innerWidth; h = c.height = innerHeight; };
-const cols = Math.floor(w / 24), drops = Array(cols).fill(1);
+const cols = Math.floor(w / 26), drops = Array(cols).fill(1);
 const chars = '01VNIKGAMES✦◈';
 setInterval(() => {
-  ctx.fillStyle = 'rgba(46, 20, 78, 0.14)';
+  ctx.fillStyle = 'rgba(56, 44, 82, 0.16)';
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#f0abfc';
-  ctx.font = '15px monospace';
+  ctx.fillStyle = '#ddd6fe';
+  ctx.font = '14px monospace';
   drops.forEach((y, i) => {
     const ch = chars[Math.floor(Math.random() * chars.length)];
-    ctx.fillText(ch, i * 24, y * 24);
-    if (y * 24 > h && Math.random() > 0.975) drops[i] = 0;
+    ctx.fillText(ch, i * 26, y * 26);
+    if (y * 26 > h && Math.random() > 0.975) drops[i] = 0;
     drops[i]++;
   });
-}, 55);
+}, 60);
 </script>
 </body>
 </html>
