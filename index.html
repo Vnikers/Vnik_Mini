@@ -1,3 +1,4 @@
+html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -12,9 +13,9 @@
     }
 
     body {
-      /* Более глубокий, мягкий и темный пурпурный градиент */
-      background: radial-gradient(circle at 50% 10%, #3d2459 0%, #251438 55%, #13091f 100%);
-      color: #f6f0fa;
+      /* Глубокий сине-фиолетовый (индиго) градиент без розового оттенка */
+      background: radial-gradient(circle at 50% 10%, #322859 0%, #1e1738 55%, #100c21 100%);
+      color: #f2f1fa;
       font-family: 'Segoe UI', Consolas, monospace;
       min-height: 100vh;
       overflow-x: hidden;
@@ -23,13 +24,13 @@
       align-items: center;
     }
 
-    /* Фоновая матрица (слегка приглушенная для мягкости) */
+    /* Фоновая матрица в холодных индиго-тонах */
     #matrixCanvas {
       position: fixed;
       top: 0;
       left: 0;
       z-index: 0;
-      opacity: 0.28;
+      opacity: 0.26;
       pointer-events: none;
     }
 
@@ -38,7 +39,7 @@
       z-index: 1;
       width: 100%;
       max-width: 960px;
-      padding: 50px 20px 60px;
+      padding: 50px 20px 80px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -69,12 +70,12 @@
       font-weight: 800;
       letter-spacing: 6px;
       color: #ffffff;
-      /* Яркое, но мягкое пурпурно-белое неоновое свечение */
+      /* Яркое сине-фиолетово-белое неоновое свечение */
       text-shadow:
-        0 0 8px rgba(255, 255, 255, 0.9),
-        0 0 20px rgba(224, 150, 255, 0.8),
-        0 0 40px rgba(175, 82, 245, 0.65),
-        0 0 65px rgba(140, 45, 220, 0.45);
+        0 0 8px rgba(255, 255, 255, 0.92),
+        0 0 22px rgba(168, 162, 255, 0.8),
+        0 0 42px rgba(114, 102, 235, 0.65),
+        0 0 68px rgba(82, 70, 200, 0.45);
       margin-bottom: 12px;
     }
 
@@ -83,9 +84,9 @@
       z-index: 1;
       font-size: 0.95rem;
       letter-spacing: 3px;
-      color: #d5bee8;
+      color: #c2bee3;
       text-transform: uppercase;
-      text-shadow: 0 0 10px rgba(200, 130, 255, 0.4);
+      text-shadow: 0 0 10px rgba(135, 130, 235, 0.4);
     }
 
     /* Секции */
@@ -100,11 +101,11 @@
       font-size: 1.15rem;
       font-weight: 700;
       letter-spacing: 2px;
-      color: #f3e6ff;
+      color: #eae8ff;
       margin-bottom: 24px;
       padding-left: 14px;
-      border-left: 3px solid #d98aff;
-      text-shadow: 0 0 12px rgba(217, 138, 255, 0.7);
+      border-left: 3px solid #968eff;
+      text-shadow: 0 0 12px rgba(150, 142, 255, 0.7);
     }
 
     /* Сетка для одной игры (по центру) */
@@ -114,11 +115,11 @@
       width: 100%;
     }
 
-    /* Карточки */
+    /* Карточки в глубоком сине-фиолетовом тоне */
     .card {
-      background: rgba(34, 18, 52, 0.65);
+      background: rgba(24, 19, 46, 0.68);
       backdrop-filter: blur(10px);
-      border: 1px solid rgba(216, 145, 255, 0.25);
+      border: 1px solid rgba(152, 144, 255, 0.24);
       border-radius: 16px;
       padding: 28px;
       width: 100%;
@@ -126,16 +127,16 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      box-shadow: 0 10px 30px rgba(10, 4, 18, 0.5), inset 0 0 20px rgba(185, 100, 245, 0.06);
+      box-shadow: 0 10px 30px rgba(8, 6, 18, 0.55), inset 0 0 20px rgba(120, 110, 240, 0.06);
       transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     }
 
     .card:hover {
       transform: translateY(-4px);
-      border-color: rgba(235, 180, 255, 0.65);
+      border-color: rgba(185, 180, 255, 0.65);
       box-shadow:
-        0 14px 35px rgba(10, 4, 18, 0.65),
-        0 0 24px rgba(195, 105, 255, 0.35);
+        0 14px 35px rgba(8, 6, 18, 0.7),
+        0 0 24px rgba(125, 115, 255, 0.35);
     }
 
     .card-title {
@@ -143,17 +144,17 @@
       font-weight: 700;
       color: #ffffff;
       margin-bottom: 12px;
-      text-shadow: 0 0 10px rgba(225, 160, 255, 0.5);
+      text-shadow: 0 0 10px rgba(168, 162, 255, 0.5);
     }
 
     .card-desc {
       font-size: 0.95rem;
       line-height: 1.55;
-      color: #cbb4de;
+      color: #b7b3d6;
       margin-bottom: 24px;
     }
 
-    /* Неоновая пурпурно-белая кнопка */
+    /* Неоновая сине-фиолетово-белая кнопка */
     .btn {
       display: inline-block;
       text-align: center;
@@ -165,21 +166,21 @@
       letter-spacing: 1.5px;
       text-transform: uppercase;
       color: #ffffff;
-      background: linear-gradient(135deg, rgba(168, 92, 230, 0.55), rgba(122, 58, 184, 0.65));
-      border: 1px solid rgba(236, 185, 255, 0.55);
+      background: linear-gradient(135deg, rgba(108, 98, 214, 0.55), rgba(74, 65, 168, 0.68));
+      border: 1px solid rgba(186, 180, 255, 0.55);
       box-shadow:
-        0 0 14px rgba(205, 125, 255, 0.4),
+        0 0 14px rgba(130, 120, 255, 0.4),
         inset 0 0 10px rgba(255, 255, 255, 0.18);
       transition: all 0.25s ease;
       cursor: pointer;
     }
 
     .btn:hover {
-      background: linear-gradient(135deg, rgba(195, 120, 255, 0.8), rgba(148, 76, 214, 0.85));
+      background: linear-gradient(135deg, rgba(132, 122, 240, 0.8), rgba(94, 84, 196, 0.85));
       border-color: #ffffff;
       box-shadow:
         0 0 14px rgba(255, 255, 255, 0.75),
-        0 0 28px rgba(210, 120, 255, 0.75);
+        0 0 28px rgba(140, 130, 255, 0.75);
       transform: scale(1.02);
     }
 
@@ -196,23 +197,32 @@
     }
 
     .btn-download {
-      background: linear-gradient(135deg, rgba(130, 70, 185, 0.45), rgba(88, 42, 135, 0.55));
+      background: linear-gradient(135deg, rgba(84, 76, 175, 0.48), rgba(56, 50, 130, 0.6));
     }
 
-    footer {
-      position: relative;
-      z-index: 1;
-      margin-top: auto;
-      padding: 20px;
-      font-size: 0.85rem;
-      color: #9e83b5;
-      text-align: center;
+    /* Надпись слева снизу (как в оригинале) */
+    .bottom-left-badge {
+      position: fixed;
+      bottom: 18px;
+      left: 22px;
+      z-index: 10;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: rgba(215, 212, 245, 0.75);
+      text-shadow: 0 0 10px rgba(130, 120, 255, 0.35);
+      pointer-events: none;
     }
 
     @media (max-width: 600px) {
       .logo-title {
         font-size: 2rem;
         letter-spacing: 3px;
+      }
+      .bottom-left-badge {
+        font-size: 0.8rem;
+        bottom: 12px;
+        left: 14px;
       }
     }
   </style>
@@ -267,32 +277,34 @@
     </section>
   </div>
 
-  <footer>
-    Vnik Mini Games &copy; 2026
-  </footer>
+  <!-- Надпись слева снизу -->
+  <div class="bottom-left-badge">Vnik Mini Games</div>
 
   <script>
-    // 1. Фоновая пурпурная матрица
+    // 1. Фоновая сине-фиолетовая матрица
     const matrixCanvas = document.getElementById('matrixCanvas');
     const mCtx = matrixCanvas.getContext('2d');
 
     function resizeMatrix() {
       matrixCanvas.width = window.innerWidth;
       matrixCanvas.height = window.innerHeight;
+      columns = Math.floor(matrixCanvas.width / fontSize);
+      drops = Array(columns).fill(1);
     }
-    resizeMatrix();
-    window.addEventListener('resize', resizeMatrix);
 
     const chars = 'VNIK01ABCDEF*+';
     const fontSize = 15;
-    let columns = Math.floor(matrixCanvas.width / fontSize);
+    let columns = Math.floor(window.innerWidth / fontSize);
     let drops = Array(columns).fill(1);
 
+    resizeMatrix();
+    window.addEventListener('resize', resizeMatrix);
+
     function drawMatrix() {
-      mCtx.fillStyle = 'rgba(19, 9, 31, 0.12)';
+      mCtx.fillStyle = 'rgba(16, 12, 33, 0.13)';
       mCtx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
 
-      mCtx.fillStyle = '#9d5ce5';
+      mCtx.fillStyle = '#756be0';
       mCtx.font = fontSize + 'px monospace';
 
       for (let i = 0; i < drops.length; i++) {
@@ -320,7 +332,7 @@
     window.addEventListener('resize', resizeSparks);
 
     const sparks = [];
-    const sparkCount = 38;
+    const sparkCount = 40;
 
     class Spark {
       constructor() {
@@ -328,7 +340,6 @@
       }
 
       reset(initial = false) {
-        // Появление вдоль ширины надписи в нижней её части
         this.x = sparksCanvas.width * 0.1 + Math.random() * (sparksCanvas.width * 0.8);
         this.y = initial
           ? sparksCanvas.height * (0.4 + Math.random() * 0.5)
@@ -338,8 +349,7 @@
         this.speedX = (Math.random() - 0.5) * 0.5;
         this.life = 0;
         this.maxLife = 70 + Math.random() * 80;
-        // Оттенки теплого желтого и золотого
-        this.hue = 42 + Math.random() * 14;
+        this.hue = 44 + Math.random() * 12;
       }
 
       update() {
@@ -353,11 +363,30 @@
       }
 
       draw() {
-        const progress = this.life / this.maxLife;
-        // Плавное появление и затухание
-        const alpha = progress < 0.2
-          ? progress / 0.2
-          : 1 - (progress - 0.2) / 0.8;
-
-        sCtx.save();
-        sCtx.beginPath();
+Используйте код с осторожностью.
+const progress = this.life / this.maxLife;
+const alpha = progress < 0.2
+? progress / 0.2
+: 1 - (progress - 0.2) / 0.8;
+sCtx.save();
+sCtx.beginPath();
+sCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+sCtx.fillStyle = hsla(${this.hue}, 100%, 68%, ${alpha});
+sCtx.shadowBlur = 10;
+sCtx.shadowColor = hsla(${this.hue}, 100%, 55%, ${alpha});
+sCtx.fill();
+sCtx.restore();
+}
+}
+for (let i = 0; i < sparkCount; i++) {
+sparks.push(new Spark());
+}
+function animateSparks() {
+sCtx.clearRect(0, 0, sparksCanvas.width, sparksCanvas.height);
+for (const spark of sparks) {
+spark.update();
+spark.draw();
+}
+requestAnimationFrame(animateSparks);
+}
+animateSparks();
