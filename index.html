@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vnik Mini Games — Портал игр</title>
+  <!-- Неоновая иконка для вкладки браузера -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90' fill='%239b92ff' font-family='sans-serif' font-weight='bold'>V</text></svg>">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -30,7 +32,6 @@
       margin-bottom: 50px;
       padding: 25px 20px;
     }
-    /* Перелив и эффект мерцающей неоновой лампочки на центральном лого */
     h1 {
       font-family: 'Orbitron', sans-serif;
       font-size: clamp(2rem, 5vw, 3.1rem);
@@ -43,26 +44,14 @@
       color: transparent;
       animation: neonFlow 6s linear infinite, lampFlicker 4.5s infinite;
     }
-    @keyframes neonFlow {
-      to { background-position: 250% center; }
-    }
+    @keyframes neonFlow { to { background-position: 250% center; } }
     @keyframes lampFlicker {
       0%, 19%, 21%, 23%, 54%, 56%, 100% {
         opacity: 1;
-        filter: drop-shadow(0 0 8px rgba(255, 255, 255, .85))
-                drop-shadow(0 0 22px rgba(168, 162, 255, .75))
-                drop-shadow(0 0 42px rgba(114, 102, 235, .55));
+        filter: drop-shadow(0 0 8px rgba(255, 255, 255, .85)) drop-shadow(0 0 22px rgba(168, 162, 255, .75)) drop-shadow(0 0 42px rgba(114, 102, 235, .55));
       }
-      20%, 55% {
-        opacity: .68;
-        filter: drop-shadow(0 0 4px rgba(255, 255, 255, .4))
-                drop-shadow(0 0 12px rgba(140, 130, 255, .35));
-      }
-      22% {
-        opacity: .86;
-        filter: drop-shadow(0 0 6px rgba(255, 255, 255, .65))
-                drop-shadow(0 0 18px rgba(168, 162, 255, .55));
-      }
+      20%, 55% { opacity: .68; filter: drop-shadow(0 0 4px rgba(255, 255, 255, .4)) drop-shadow(0 0 12px rgba(140, 130, 255, .35)); }
+      22% { opacity: .86; filter: drop-shadow(0 0 6px rgba(255, 255, 255, .65)) drop-shadow(0 0 18px rgba(168, 162, 255, .55)); }
     }
     section { margin-bottom: 45px; }
     h2 {
@@ -89,18 +78,47 @@
       backdrop-filter: blur(10px);
       border: 1px solid rgba(152, 144, 255, .26);
       border-radius: 16px;
-      padding: 26px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       box-shadow: 0 10px 30px rgba(8, 6, 18, .55);
       transition: .25s ease;
+      animation: fadeInUp 0.6s ease-out backwards;
     }
+    
+    /* Задержка анимации для карточек */
+    article:nth-child(1) { animation-delay: 0.1s; }
+    article:nth-child(2) { animation-delay: 0.2s; }
+    article:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
     .grid.wide article { max-width: 100%; }
     article:hover {
       transform: translateY(-4px);
       border-color: rgba(185, 180, 255, .65);
       box-shadow: 0 14px 35px rgba(8, 6, 18, .7), 0 0 24px rgba(125, 115, 255, .35);
+    }
+    /* Блок для превью картинки */
+    .game-preview {
+      width: 100%;
+      height: 120px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      background: linear-gradient(135deg, rgba(108, 98, 214, 0.3), rgba(24, 19, 46, 0.6));
+      border: 1px dashed rgba(152, 144, 255, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(200, 195, 255, 0.5);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      /* Если добавите реальные картинки, используйте: background-image: url('путь.jpg'); background-size: cover; */
     }
     h3 {
       font-family: 'Orbitron', 'Inter', sans-serif;
@@ -108,19 +126,34 @@
       font-weight: 700;
       letter-spacing: 0.5px;
       color: #fff;
-      margin-bottom: 10px;
+      margin-bottom: 5px;
       text-shadow: 0 0 10px #a8a2ff80;
     }
-    article.no-desc h3 {
-      margin-bottom: 20px;
+    .genre {
+      font-size: 0.8rem;
+      color: #9b92ff;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      font-weight: 600;
     }
     article p {
       font-size: .95rem;
       font-weight: 400;
       line-height: 1.55;
       color: #c5c1e0;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
+    /* Стили для списка в VnikWall */
+    .features {
+      list-style: none;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+      color: #c5c1e0;
+    }
+    .features li { margin-bottom: 4px; display: flex; align-items: center; }
+    .features li::before { content: '▸'; color: #968eff; margin-right: 8px; }
+
     a {
       display: block;
       text-align: center;
@@ -138,6 +171,7 @@
       border: 1px solid rgba(186, 180, 255, .55);
       box-shadow: 0 0 14px rgba(130, 120, 255, .4), inset 0 0 10px rgba(255, 255, 255, .18);
       transition: .25s ease;
+      margin-top: auto; /* Прижимает кнопку к низу карточки */
     }
     a.dl { background: linear-gradient(135deg, rgba(84, 76, 175, .48), rgba(56, 50, 130, .6)); }
     a:hover {
@@ -146,7 +180,7 @@
       box-shadow: 0 0 14px #fffc, 0 0 28px #8c82ffbf;
       transform: scale(1.02);
     }
-    /* Надпись слева снизу с холстом для желтого искрения */
+    
     footer {
       position: fixed;
       bottom: 16px;
@@ -160,14 +194,7 @@
       text-shadow: 0 0 10px rgba(130, 120, 255, .4);
       pointer-events: none;
     }
-    #sparks {
-      position: absolute;
-      left: -30px;
-      bottom: -16px;
-      width: 260px;
-      height: 130px;
-      pointer-events: none;
-    }
+    #sparks { position: absolute; left: -30px; bottom: -16px; width: 260px; height: 130px; pointer-events: none; }
   </style>
 </head>
 <body>
@@ -181,45 +208,69 @@
     <section>
       <h2>БРАУЗЕРНЫЕ ИГРЫ (HTML5)</h2>
       <div class="grid wide">
-        <article class="no-desc">
+        
+        <!-- Игра 1: NeonTank.V2 -->
+        <article>
+          <div class="game-preview">Превью NeonTank V2</div>
           <div>
             <h3>NeonTank.V2</h3>
+            <div class="genre">Танковая аркада</div>
           </div>
           <a href="NeonTank.V2.html">Играть</a>
         </article>
-        <article class="no-desc">
+
+        <!-- Игра 2: NeonTank.V3 -->
+        <article>
+          <div class="game-preview">Превью NeonTank V3</div>
           <div>
             <h3>NeonTank.V3</h3>
+            <div class="genre">Танковая аркада</div>
           </div>
           <a href="NeonTank.V3.html">Играть</a>
         </article>
-        <!-- ДОБАВЛЕНА ИГРА LAST EVASION С ПРАВИЛЬНОЙ ССЫЛКОЙ -->
-        <article class="no-desc">
+
+        <!-- Игра 3: Last Evasion -->
+        <article>
+          <div class="game-preview">Превью Last Evasion</div>
           <div>
             <h3>Last Evasion</h3>
+            <div class="genre">Экшен / Выживание</div>
           </div>
           <a href="LastEvasion.html">Играть</a>
         </article>
+
       </div>
     </section>
 
     <section>
       <h2>ПРОГРАММЫ ДЛЯ WINDOWS (СКАЧАТЬ)</h2>
       <div class="grid wide">
+        
+        <!-- Программа 1 -->
         <article>
           <div>
             <h3>Ugadaika.exe</h3>
-            <p>Классическая игра-угадайка для Windows.</p>
+            <div class="genre">Классическая логика</div>
+            <p>Классическая игра-угадайка для Windows. Проверьте свою интуицию!</p>
           </div>
           <a href="Ugadaika.exe" download class="dl">Скачать (.exe)</a>
         </article>
+
+        <!-- Программа 2 -->
         <article>
           <div>
-            <h3>VnikWall</h3>
-            <p>ЛКМ (двойной клик) — открыть приложение, ПКМ — действие. Закрывается также левой кнопкой мыши.</p>
+            <h3>VnikWalp.exe</h3>
+            <div class="genre">Утилита / Обои</div>
+            <ul class="features">
+              <li>Двойной клик ЛКМ — открыть</li>
+              <li>ПКМ — контекстное действие</li>
+              <li>ЛКМ — закрыть приложение</li>
+            </ul>
           </div>
+          <!-- Исправлена опечатка в названии файла -->
           <a href="VnikWalp.exe" download class="dl">Скачать (.exe)</a>
         </article>
+
       </div>
     </section>
   </main>
@@ -269,15 +320,9 @@
         const angle = -Math.PI * (.15 + Math.random() * .7);
         const speed = 1.4 + Math.random() * 3.4;
         sparks.push({
-          x: originX,
-          y: originY,
-          px: originX,
-          py: originY,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          life: 0,
-          max: 18 + Math.random() * 24,
-          hue: 44 + Math.random() * 14
+          x: originX, y: originY, px: originX, py: originY,
+          vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+          life: 0, max: 18 + Math.random() * 24, hue: 44 + Math.random() * 14
         });
       }
       badge.style.textShadow = '0 0 12px #ffe45e, 0 0 22px #ffbe0b';
@@ -290,7 +335,8 @@
         r.x += r.speed;
         if (r.speed < 0 && r.x <= -r.w) r.x += r.w;
         if (r.speed > 0 && r.x >= 0) r.x -= r.w;
-        bCtx.fillStyle = r.bright ? 'rgba(155, 145, 255, 0.14)' : 'rgba(130, 120, 230, 0.06)';
+        // Сделал фон чуть более прозрачным для читаемости
+        bCtx.fillStyle = r.bright ? 'rgba(155, 145, 255, 0.10)' : 'rgba(130, 120, 230, 0.04)';
         bCtx.fillText(r.text, r.x, r.y);
       }
 
@@ -302,16 +348,11 @@
 
       for (let i = sparks.length - 1; i >= 0; i--) {
         const p = sparks[i];
-        p.px = p.x;
-        p.py = p.y;
-        p.x += p.vx;
-        p.y += p.vy;
+        p.px = p.x; p.py = p.y;
+        p.x += p.vx; p.y += p.vy;
         p.vy += 0.14;
         p.life++;
-        if (p.life >= p.max) {
-          sparks.splice(i, 1);
-          continue;
-        }
+        if (p.life >= p.max) { sparks.splice(i, 1); continue; }
         const alpha = 1 - p.life / p.max;
         sCtx.strokeStyle = `hsla(${p.hue}, 100%, 65%, ${alpha})`;
         sCtx.lineWidth = 1.6;
