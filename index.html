@@ -109,15 +109,10 @@
       height: 120px;
       border-radius: 10px;
       margin-bottom: 15px;
-      background: linear-gradient(135deg, rgba(108, 98, 214, 0.3), rgba(24, 19, 46, 0.6));
-      border: 1px dashed rgba(152, 144, 255, 0.4);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: rgba(200, 195, 255, 0.5);
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 1px;
+      /* Убрали градиент и рамку, так как теперь там картинки */
+      background-size: cover;
+      background-position: center;
+      border: none;
     }
     h3 {
       font-family: 'Orbitron', 'Inter', sans-serif;
@@ -208,9 +203,9 @@
       <h2>БРАУЗЕРНЫЕ ИГРЫ (HTML5)</h2>
       <div class="grid wide">
         
-        <!-- Игра 1: NeonTank.V2 (ДОБАВЛЕН СКРИНШОТ) -->
+        <!-- Игра 1: NeonTank.V2 -->
         <article>
-          <div class="game-preview" style="background-image: url('NeonTank.V2.png'); background-size: cover; background-position: center; border: none;"></div>
+          <div class="game-preview" style="background-image: url('NeonTank.V2.png');"></div>
           <div>
             <h3>NeonTank.V2</h3>
             <div class="genre">Танковая аркада</div>
@@ -218,9 +213,9 @@
           <a href="NeonTank.V2.html">Играть</a>
         </article>
 
-        <!-- Игра 2: NeonTank.V3 (ЗАГЛУШКА) -->
+        <!-- Игра 2: NeonTank.V3 -->
         <article>
-          <div class="game-preview">Превью NeonTank V3</div>
+          <div class="game-preview" style="background-image: url('NeonTank.V3.png');"></div>
           <div>
             <h3>NeonTank.V3</h3>
             <div class="genre">Танковая аркада</div>
@@ -228,9 +223,9 @@
           <a href="NeonTank.V3.html">Играть</a>
         </article>
 
-        <!-- Игра 3: Last Evasion (ЗАГЛУШКА) -->
+        <!-- Игра 3: Last Evasion -->
         <article>
-          <div class="game-preview">Превью Last Evasion</div>
+          <div class="game-preview" style="background-image: url('LastEvasion.png');"></div>
           <div>
             <h3>Last Evasion</h3>
             <div class="genre">Экшен / Выживание</div>
