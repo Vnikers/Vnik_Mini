@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vnik Mini Games — Портал игр</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 50% 10%, #322859 0%, #1e1738 55%, #100c21 100%);
+      color: #f2f1fa;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    #bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 50px 20px 80px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 50px;
+      padding: 25px 20px;
+    }
+    /* Перелив и эффект мерцающей неоновой лампочки на центральном лого */
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      font-weight: 800;
+      letter-spacing: 5px;
+      background: linear-gradient(90deg, #ffffff, #cfc9ff, #9b92ff, #ffffff, #dcd8ff);
+      background-size: 250% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: neonFlow 6s linear infinite, lampFlicker 4.5s infinite;
+    }
+    @keyframes neonFlow {
+      to { background-position: 250% center; }
+    }
+    @keyframes lampFlicker {
+      0%, 19%, 21%, 23%, 54%, 56%, 100% {
+        opacity: 1;
+        filter: drop-shadow(0 0 8px rgba(255, 255, 255, .85))
+                drop-shadow(0 0 22px rgba(168, 162, 255, .75))
+                drop-shadow(0 0 42px rgba(114, 102, 235, .55));
+      }
+      20%, 55% {
+        opacity: .68;
+        filter: drop-shadow(0 0 4px rgba(255, 255, 255, .4))
+                drop-shadow(0 0 12px rgba(140, 130, 255, .35));
+      }
+      22% {
+        opacity: .86;
+        filter: drop-shadow(0 0 6px rgba(255, 255, 255, .65))
+                drop-shadow(0 0 18px rgba(168, 162, 255, .55));
+      }
+    }
+    section { margin-bottom: 45px; }
+    h2 {
+      font-family: 'Orbitron', 'Inter', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #eae8ff;
+      margin-bottom: 22px;
+      padding-left: 14px;
+      border-left: 3px solid #968eff;
+      text-shadow: 0 0 12px #968effb3;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      justify-items: center;
+    }
+    article {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(24, 19, 46, .72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(152, 144, 255, .26);
+      border-radius: 16px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 10px 30px rgba(8, 6, 18, .55);
+      transition: .25s ease;
+    }
+    .grid.wide article { max-width: 100%; }
+    article:hover {
+      transform: translateY(-4px);
+      border-color: rgba(185, 180, 255, .65);
+      box-shadow: 0 14px 35px rgba(8, 6, 18, .7), 0 0 24px rgba(125, 115, 255, .35);
+    }
+    h3 {
+      font-family: 'Orbitron', 'Inter', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #fff;
+      margin-bottom: 10px;
+      text-shadow: 0 0 10px #a8a2ff80;
+    }
+    article.no-desc h3 {
+      margin-bottom: 20px;
+    }
+    article p {
+      font-size: .95rem;
+      font-weight: 400;
+      line-height: 1.55;
+      color: #c5c1e0;
+      margin-bottom: 22px;
+    }
+    a {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      padding: 13px 20px;
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: .9rem;
+      line-height: 1.2;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: #fff;
+      background: linear-gradient(135deg, rgba(108, 98, 214, .55), rgba(74, 65, 168, .68));
+      border: 1px solid rgba(186, 180, 255, .55);
+      box-shadow: 0 0 14px rgba(130, 120, 255, .4), inset 0 0 10px rgba(255, 255, 255, .18);
+      transition: .25s ease;
+    }
+    a.dl { background: linear-gradient(135deg, rgba(84, 76, 175, .48), rgba(56, 50, 130, .6)); }
+    a:hover {
+      background: linear-gradient(135deg, rgba(132, 122, 240, .82), rgba(94, 84, 196, .88));
+      border-color: #fff;
+      box-shadow: 0 0 14px #fffc, 0 0 28px #8c82ffbf;
+      transform: scale(1.02);
+    }
+    /* Надпись слева снизу с холстом для желтого искрения */
+    footer {
+      position: fixed;
+      bottom: 16px;
+      left: 20px;
+      z-index: 10;
+      font-family: 'Orbitron', sans-serif;
+      font-size: .85rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: rgba(225, 222, 250, .85);
+      text-shadow: 0 0 10px rgba(130, 120, 255, .4);
+      pointer-events: none;
+    }
+    #sparks {
+      position: absolute;
+      left: -30px;
+      bottom: -16px;
+      width: 260px;
+      height: 130px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg"></canvas>
+
+  <main>
+    <header>
+      <h1>VNIK MINI GAMES</h1>
+    </header>
+
+    <section>
+      <h2>БРАУЗЕРНЫЕ ИГРЫ (HTML5)</h2>
+      <div class="grid wide">
+        <article class="no-desc">
+          <div>
+            <h3>NeonTank.V2</h3>
+          </div>
+          <a href="NeonTank.V2.html">Играть</a>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>ПРОГРАММЫ ДЛЯ WINDOWS (СКАЧАТЬ)</h2>
+      <div class="grid wide">
+        <article>
+          <div>
+            <h3>Ugadaika.exe</h3>
+            <p>Классическая игра-угадайка для Windows.</p>
+          </div>
+          <a href="Ugadaika.exe" download class="dl">Скачать (.exe)</a>
+        </article>
+        <article>
+          <div>
+            <h3>VnikWall</h3>
+            <p>ЛКМ (двойной клик) — открыть приложение, ПКМ — действие. Закрывается также левой кнопкой мыши.</p>
+          </div>
+          <a href="VnikWalp.exe" download class="dl">Скачать (.exe)</a>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <canvas id="sparks" width="260" height="130"></canvas>
+    <span id="badge">Vnik Mini Games</span>
+  </footer>
+
+  <script>
+    const bg = document.getElementById('bg'), bCtx = bg.getContext('2d');
+    const sp = document.getElementById('sparks'), sCtx = sp.getContext('2d');
+    const badge = document.getElementById('badge');
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+*#';
+    let rows = [], sparks = [], burstTimer = 0;
+
+    function makeLine(len) {
+      return Array.from({ length: len }, () => chars[Math.random() * chars.length | 0]).join('   ');
+    }
+
+    function resize() {
+      bg.width = innerWidth;
+      bg.height = innerHeight;
+      bCtx.font = '600 13px monospace';
+
+      const gap = 28;
+      const count = Math.ceil(bg.height / gap);
+      rows = Array.from({ length: count }, (_, i) => {
+        const text = makeLine(Math.ceil(bg.width / 18) + 20);
+        const w = bCtx.measureText(text).width;
+        const dir = i % 2 === 0 ? -1 : 1;
+        return {
+          y: i * gap + 18,
+          x: dir === -1 ? 0 : -w / 2,
+          w,
+          speed: dir * (.25 + (i % 4) * .12),
+          bright: i % 3 === 0,
+          text: text + '   ' + text
+        };
+      });
+    }
+
+    function emitSparks(count) {
+      const originX = 35 + Math.random() * (badge.offsetWidth - 10);
+      const originY = sp.height - 22;
+      for (let i = 0; i < count; i++) {
+        const angle = -Math.PI * (.15 + Math.random() * .7);
+        const speed = 1.4 + Math.random() * 3.4;
+        sparks.push({
+          x: originX,
+          y: originY,
+          px: originX,
+          py: originY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0,
+          max: 18 + Math.random() * 24,
+          hue: 44 + Math.random() * 14
+        });
+      }
+      badge.style.textShadow = '0 0 12px #ffe45e, 0 0 22px #ffbe0b';
+      setTimeout(() => {
+        badge.style.textShadow = '0 0 10px rgba(130, 120, 255, .4)';
+      }, 90);
+    }
+
+    function loop() {
+      bCtx.clearRect(0, 0, bg.width, bg.height);
+      for (const r of rows) {
+        r.x += r.speed;
+        if (r.speed < 0 && r.x <= -r.w) r.x += r.w;
+        if (r.speed > 0 && r.x >= 0) r.x -= r.w;
+        bCtx.fillStyle = r.bright ? 'rgba(155, 145, 255, 0.14)' : 'rgba(130, 120, 230, 0.06)';
+        bCtx.fillText(r.text, r.x, r.y);
+      }
+
+      sCtx.clearRect(0, 0, sp.width, sp.height);
+      if (--burstTimer <= 0) {
+        emitSparks(4 + (Math.random() * 6 | 0));
+        burstTimer = 60 + (Math.random() * 140 | 0);
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const p = sparks[i];
+        p.px = p.x;
+        p.py = p.y;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.14;
+        p.life++;
+        if (p.life >= p.max) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        const alpha = 1 - p.life / p.max;
+        sCtx.strokeStyle = `hsla(${p.hue}, 100%, 65%, ${alpha})`;
+        sCtx.lineWidth = 1.6;
+        sCtx.beginPath();
+        sCtx.moveTo(p.px, p.py);
+        sCtx.lineTo(p.x, p.y);
+        sCtx.stroke();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    resize();
+    addEventListener('resize', resize);
+    loop();
+  </script>
+</body>
+</html>
