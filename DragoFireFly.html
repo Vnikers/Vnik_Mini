@@ -979,7 +979,7 @@ function updateUI() {
 function spawnEnemy() {
   const gY = getGroundY();
   const isBoss = state.killsInWave >= 11 && enemies.every(e => !e.isBoss);
-  const waveMult = Math.pow(1.11, state.wave - 1);
+  const waveMult = Math.pow(1.13, state.wave - 1);
   const types = ['goblin', 'orc', 'knight'];
   const type = isBoss ? 'boss' : types[Math.min(types.length - 1, Math.floor(Math.random() * (1 + state.wave * 0.28)))];
 
