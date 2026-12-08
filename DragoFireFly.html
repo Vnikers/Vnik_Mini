@@ -668,7 +668,7 @@ function getStats() {
   const baseHp = Math.round(100 + (state.baseHpLv - 1) * 1000 * Math.pow(1.10, state.baseHpLv - 1));
   const regenRate = Math.round(baseHp * (0.020 + (state.baseHpLv - 1) * 0.0036));
   const turretDmg = Math.round((10 + (state.turretDmgLv - 1) * 18) * Math.pow(1.05, state.turretDmgLv - 1));
-  const lkmDmg = Math.round((12 + (state.lkmDmgLv - 1) * 32) * Math.pow(1.042, state.lkmDmgLv - 1));
+  const lkmDmg = Math.round((12 + (state.lkmDmgLv - 1) * 19) * Math.pow(1.042, state.lkmDmgLv - 1));
   const autoDmg = Math.round((8 + (state.autoDmgLv - 1) * 12) * Math.pow(1.045, state.autoDmgLv - 1));
   const turretRate = Math.max(0.18, 1.45 - (state.turretRateLv - 1) * 0.02);
   const lkmRate = Math.max(0.1, 0.6 - (state.lkmRateLv - 1) * 0.008);
