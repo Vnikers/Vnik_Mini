@@ -1371,7 +1371,7 @@ function update(dt) {
           state.isRegenerating = true;
           state.regenTimer = 20;
           document.getElementById('regenOverlay').classList.add('open');
-          document.getElementById('regenTimer').textContent = '60';
+          document.getElementById('regenTimer').textContent = '20';
           // Останавливаем всех врагов и снаряды
           for (const e of enemies) e.speed = 0;
           // Очищаем проектiles
