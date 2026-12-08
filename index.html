@@ -92,6 +92,7 @@
     article:nth-child(2) { animation-delay: 0.2s; }
     article:nth-child(3) { animation-delay: 0.3s; }
     article:nth-child(4) { animation-delay: 0.4s; }
+    article:nth-child(5) { animation-delay: 0.5s; }
 
     @keyframes fadeInUp {
       from { opacity: 0; transform: translateY(20px); }
@@ -128,6 +129,36 @@
       color: #c084fc;
       text-shadow: 0 0 14px rgba(56, 189, 248, 0.8), 0 0 28px rgba(192, 132, 252, 0.6);
     }
+    /* Неоновое превью для NeonSnake */
+    .preview-snake {
+      background: linear-gradient(135deg, #150d2e, #092032);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+    .snake-seg {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: linear-gradient(135deg, #a855f7, #38bdf8);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.75);
+    }
+    .snake-seg.head {
+      background: #38bdf8;
+      box-shadow: 0 0 16px #38bdf8, 0 0 28px rgba(168, 85, 247, 0.8);
+    }
+    .snake-orb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #f472b6;
+      margin-left: 16px;
+      box-shadow: 0 0 14px #f472b6, 0 0 26px #c084fc;
+    }
     h3 {
       font-family: 'Orbitron', 'Inter', sans-serif;
       font-size: 1.3rem;
@@ -152,7 +183,7 @@
       color: #c5c1e0;
       margin-bottom: 20px;
     }
-    /* Стили для списка в VnikWalp */
+    /* Стили для списка в VnikWall */
     .features {
       list-style: none;
       margin-bottom: 20px;
@@ -255,6 +286,22 @@
             <div class="genre">Классическая логика</div>
           </div>
           <a href="Ugadaika.html">Играть</a>
+        </article>
+
+        <!-- Игра 5: NeonSnake -->
+        <article>
+          <div class="game-preview preview-snake">
+            <div class="snake-seg" style="opacity: 0.45;"></div>
+            <div class="snake-seg" style="opacity: 0.7;"></div>
+            <div class="snake-seg" style="opacity: 0.9;"></div>
+            <div class="snake-seg head"></div>
+            <div class="snake-orb"></div>
+          </div>
+          <div>
+            <h3>NeonSnake</h3>
+            <div class="genre">Неоновая аркада</div>
+          </div>
+          <a href="NeonSnake.html">Играть</a>
         </article>
 
       </div>
