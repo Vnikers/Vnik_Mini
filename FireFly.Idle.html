@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Dragon Skies — Оборона Цитадели</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #141926;
+    font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+    color: #fff;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    cursor: crosshair;
+  }
+  /* Верхний HUD */
+  .hud-top {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; z-index: 10; gap: 10px; flex-wrap: wrap;
+  }
+  .hud-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .pill {
+    background: rgba(20, 24, 38, 0.82);
+    border: 2.5px solid #0e111a;
+    box-shadow: 0 4px 0 #0e111a, inset 0 2px 0 rgba(255,255,255,0.12);
+    padding: 7px 14px; border-radius: 14px;
+    font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 8px;
+    backdrop-filter: blur(6px);
+  }
+  .gold-text { color: #ffd166; text-shadow: 0 2px 0 #000; }
+  .wave-text { color: #70d6ff; text-shadow: 0 2px 0 #000; }
+  .base-hp-wrap {
+    width: 140px; height: 14px; background: #1a1016;
+    border: 2px solid #0e111a; border-radius: 8px; overflow: hidden;
+  }
+  .base-hp-fill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #ef476f, #06d6a0);
+    transition: width 0.2s;
+  }
+  /* Селектор магии */
+  .magic-bar {
+    pointer-events: auto;
+    display: flex; gap: 8px;
+  }
+  .spell-btn {
+    background: rgba(24, 29, 46, 0.9);
+    border: 2.5px solid #0e111a;
+    box-shadow: 0 4px 0 #0e111a;
+    color: #fff; border-radius: 12px;
+    padding: 7px 12px; font-weight: 800; font-size: 13px;
+    cursor: pointer; transition: transform 0.1s, border-color 0.15s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .spell-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #0e111a; }
+  .spell-btn.active { border-color: #ffd166; background: rgba(55, 48, 82, 0.95); }
+  .spell-btn.locked { opacity: 0.5; cursor: not-allowed; filter: grayscale(0.8); }
+
+  /* Нижняя панель прокачки */
+  .hud-bottom {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    width: min(960px, calc(100vw - 24px));
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    z-index: 10;
+  }
+  .upg-card {
+    background: linear-gradient(180deg, #2b324a 0%, #1d2233 100%);
+    border: 3px solid #0e111a;
+    box-shadow: 0 6px 0 #0e111a, inset 0 2px 0 rgba(255,255,255,0.14);
+    border-radius: 16px; padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    cursor: pointer; transition: transform 0.1s, filter 0.15s;
+  }
+  .upg-card:hover:not(.disabled) { filter: brightness(1.08); }
+  .upg-card:active:not(.disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #0e111a; }
+  .upg-card.disabled { opacity: 0.55; cursor: not-allowed; }
+  .upg-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .upg-title { font-weight: 900; font-size: 14px; color: #fff; text-shadow: 0 2px 0 #0e111a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .upg-desc { font-size: 11px; color: #b8c2e0; font-weight: 600; }
+  .upg-lv { font-size: 11px; color: #70d6ff; font-weight: 800; }
+  .upg-cost {
+    background: #ffd166; color: #1a1405;
+    border: 2.5px solid #0e111a; box-shadow: 0 3px 0 #0e111a;
+    border-radius: 10px; padding: 6px 10px;
+    font-weight: 900; font-size: 13px; white-space: nowrap;
+  }
+  .upg-card.disabled .upg-cost { background: #6c757d; color: #e9ecef; }
+
+  @media (max-width: 680px) {
+    .hud-bottom { grid-template-columns: 1fr; gap: 8px; bottom: 10px; }
+    .upg-card { padding: 8px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hud-top">
+  <div class="hud-group">
+    <div class="pill"><span class="gold-text" id="uiGold">0</span> 🪙</div>
+    <div class="pill"><span class="wave-text" id="uiWave">Волна 1</span></div>
+    <div class="pill">
+      <span>🏰 Цитадель</span>
+      <div class="base-hp-wrap"><div class="base-hp-fill" id="uiBaseHp"></div></div>
+    </div>
+  </div>
+  <div class="magic-bar" id="spellBar">
+    <button class="spell-btn active" data-spell="fire">🔥 Огонь</button>
+    <button class="spell-btn locked" data-spell="ice" id="btnIce">❄️ Лёд (Ур.3)</button>
+    <button class="spell-btn locked" data-spell="blood" id="btnBlood">🩸 Кровь (Ур.6)</button>
+  </div>
+</div>
+
+<canvas id="game"></canvas>
+
+<div class="hud-bottom">
+  <div class="upg-card" id="cardFeed">
+    <div class="upg-info">
+      <div class="upg-title">🍖 Кормление дракона</div>
+      <div class="upg-desc" id="descFeed">Рост, скорость огня и +HP</div>
+      <div class="upg-lv" id="lvFeed">Ур. 1</div>
+    </div>
+    <div class="upg-cost" id="costFeed">15 🪙</div>
+  </div>
+
+  <div class="upg-card" id="cardAtk">
+    <div class="upg-info">
+      <div class="upg-title">🔥 Сила магии</div>
+      <div class="upg-desc" id="descAtk">Урон шаров и новые стихии</div>
+      <div class="upg-lv" id="lvAtk">Ур. 1</div>
+    </div>
+    <div class="upg-cost" id="costAtk">20 🪙</div>
+  </div>
+
+  <div class="upg-card" id="cardBase">
+    <div class="upg-info">
+      <div class="upg-title">🏰 Укрепление ворот</div>
+      <div class="upg-desc" id="descBase">Броня, ремонт и авто-турель</div>
+      <div class="upg-lv" id="lvBase">Ур. 1</div>
+    </div>
+    <div class="upg-cost" id="costBase">25 🪙</div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+let W = 0, H = 0, dpr = 1;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Состояние игры + сохранение
+const DEFAULT_STATE = {
+  gold: 25,
+  wave: 1,
+  killsInWave: 0,
+  feedLv: 1,
+  atkLv: 1,
+  baseLv: 1,
+  spell: 'fire'
+};
+
+let state = { ...DEFAULT_STATE };
+try {
+  const saved = JSON.parse(localStorage.getItem('dragonSkiesSave'));
+  if (saved && typeof saved.gold === 'number') state = { ...DEFAULT_STATE, ...saved };
+} catch (e) {}
+
+function saveGame() {
+  try { localStorage.setItem('dragonSkiesSave', JSON.stringify(state)); } catch (e) {}
+}
+
+// Характеристики
+function getStats() {
+  const scale = Math.min(1.55, 1 + (state.feedLv - 1) * 0.045);
+  const fireRate = Math.max(0.28, 1.15 - (state.feedLv - 1) * 0.055);
+  const dmg = Math.round((18 + (state.atkLv - 1) * 14) * (1 + (state.feedLv - 1) * 0.08));
+  const baseMaxHp = 150 + (state.baseLv - 1) * 85;
+  const turretDmg = 8 + (state.baseLv - 1) * 9;
+  const turretRate = Math.max(0.35, 1.3 - (state.baseLv - 1) * 0.06);
+  const turretRange = Math.min(360, 190 + (state.baseLv - 1) * 14);
+  return { scale, fireRate, dmg, baseMaxHp, turretDmg, turretRate, turretRange };
+}
+
+function getCosts() {
+  return {
+    feed: Math.floor(15 * Math.pow(1.42, state.feedLv - 1)),
+    atk: Math.floor(20 * Math.pow(1.45, state.atkLv - 1)),
+    base: Math.floor(25 * Math.pow(1.4, state.baseLv - 1))
+  };
+}
+
+let baseHp = getStats().baseMaxHp;
+
+// Сущности
+const dragon = { x: 260, y: 170, vx: 0, vy: 0, wingPhase: 0, shootTimer: 0, recoil: 0, mouthOpen: 0 };
+let enemies = [];
+let projectiles = [];
+let particles = [];
+let bloodStains = [];
+let floatTexts = [];
+let coins = [];
+let spawnTimer = 0;
+let turretTimer = 0;
+let shake = 0;
+let manualTarget = null;
+
+// Координаты земли и ворот
+function getGroundY() { return H - (W < 680 ? 225 : 135); }
+function getGateX() { return Math.max(105, W * 0.11); }
+
+// Клик по экрану — прицеливание или ручной залп
+canvas.addEventListener('pointerdown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  // Проверяем попадание по врагу для приоритета
+  let clickedEnemy = null;
+  for (const en of enemies) {
+    if (Math.hypot(en.x - mx, (en.y - en.h * 0.5) - my) < en.r + 32) {
+      clickedEnemy = en;
+      break;
+    }
+  }
+  if (clickedEnemy) {
+    manualTarget = clickedEnemy;
+    if (dragon.shootTimer > 0.18) dragon.shootTimer = 0.18;
+  } else {
+    // Выстрел в точку клика
+    fireDragonBolt(mx, Math.min(my, getGroundY() + 10));
+  }
+});
+
+// Выбор стихии
+document.getElementById('spellBar').addEventListener('click', (e) => {
+  const btn = e.target.closest('.spell-btn');
+  if (!btn) return;
+  const sp = btn.dataset.spell;
+  if (sp === 'ice' && state.atkLv < 3) return;
+  if (sp === 'blood' && state.atkLv < 6) return;
+  state.spell = sp;
+  updateUI();
+  saveGame();
+});
+
+// Покупка улучшений
+document.getElementById('cardFeed').addEventListener('click', () => {
+  const c = getCosts().feed;
+  if (state.gold < c) return;
+  state.gold -= c;
+  state.feedLv++;
+  baseHp = Math.min(getStats().baseMaxHp, baseHp + 30);
+  spawnBurst(dragon.x, dragon.y, '#ffd166', 18);
+  addFloatText(dragon.x, dragon.y - 45, 'ДРАКОН ВЫРОС!', '#ffd166', 18);
+  updateUI();
+  saveGame();
+});
+
+document.getElementById('cardAtk').addEventListener('click', () => {
+  const c = getCosts().atk;
+  if (state.gold < c) return;
+  state.gold -= c;
+  state.atkLv++;
+  if (state.atkLv === 3) state.spell = 'ice';
+  if (state.atkLv === 6) state.spell = 'blood';
+  spawnBurst(dragon.x, dragon.y, '#ff7b00', 20);
+  addFloatText(dragon.x, dragon.y - 45, 'МАГИЯ УСИЛЕНА!', '#ff9e00', 18);
+  updateUI();
+  saveGame();
+});
+
+document.getElementById('cardBase').addEventListener('click', () => {
+  const c = getCosts().base;
+  if (state.gold < c) return;
+  state.gold -= c;
+  state.baseLv++;
+  baseHp = getStats().baseMaxHp;
+  spawnBurst(getGateX(), getGroundY() - 50, '#06d6a0', 22);
+  addFloatText(getGateX(), getGroundY() - 95, 'ВОРОТА УКРЕПЛЕНЫ!', '#06d6a0', 17);
+  updateUI();
+  saveGame();
+});
+
+function updateUI() {
+  const stats = getStats();
+  const costs = getCosts();
+  document.getElementById('uiGold').textContent = Math.floor(state.gold);
+  document.getElementById('uiWave').textContent = `Волна ${state.wave}`;
+  document.getElementById('uiBaseHp').style.width = `${Math.max(0, (baseHp / stats.baseMaxHp) * 100)}%`;
+
+  document.getElementById('lvFeed').textContent = `Ур. ${state.feedLv} (Размер ${Math.round(stats.scale * 100)}%)`;
+  document.getElementById('costFeed').textContent = `${costs.feed} 🪙`;
+  document.getElementById('cardFeed').classList.toggle('disabled', state.gold < costs.feed);
+
+  document.getElementById('lvAtk').textContent = `Ур. ${state.atkLv} (Урон ${stats.dmg})`;
+  document.getElementById('costAtk').textContent = `${costs.atk} 🪙`;
+  document.getElementById('cardAtk').classList.toggle('disabled', state.gold < costs.atk);
+
+  document.getElementById('lvBase').textContent = `Ур. ${state.baseLv} (Турель ${stats.turretDmg})`;
+  document.getElementById('costBase').textContent = `${costs.base} 🪙`;
+  document.getElementById('cardBase').classList.toggle('disabled', state.gold < costs.base);
+
+  const btnIce = document.getElementById('btnIce');
+  const btnBlood = document.getElementById('btnBlood');
+  btnIce.classList.toggle('locked', state.atkLv < 3);
+  btnIce.textContent = state.atkLv >= 3 ? '❄️ Лёд' : '❄️ Лёд (Ур.3)';
+  btnBlood.classList.toggle('locked', state.atkLv < 6);
+  btnBlood.textContent = state.atkLv >= 6 ? '🩸 Кровь' : '🩸 Кровь (Ур.6)';
+
+  document.querySelectorAll('.spell-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.spell === state.spell);
+  });
+}
+
+// Спавн врагов
+function spawnEnemy() {
+  const gY = getGroundY();
+  const isBoss = state.killsInWave >= 9 && enemies.every(e => !e.isBoss);
+  const waveMult = Math.pow(1.22, state.wave - 1);
+  const types = ['goblin', 'orc', 'knight'];
+  const type = isBoss ? 'boss' : types[Math.min(types.length - 1, Math.floor(Math.random() * (1 + state.wave * 0.35)))];
+
+  const baseHpVal = type === 'boss' ? 240 : type === 'knight' ? 85 : type === 'orc' ? 52 : 30;
+  const speed = type === 'boss' ? 32 : type === 'knight' ? 44 : type === 'orc' ? 56 : 74;
+  const r = type === 'boss' ? 34 : type === 'knight' ? 21 : type === 'orc' ? 19 : 16;
+
+  enemies.push({
+    type, isBoss,
+    x: W + 45,
+    y: gY + (Math.random() * 14 - 7),
+    r,
+    h: r * 2.1,
+    hp: Math.round(baseHpVal * waveMult),
+    maxHp: Math.round(baseHpVal * waveMult),
+    speed,
+    anim: Math.random() * 6,
+    slowTimer: 0,
+    hitFlash: 0,
+    atkCooldown: 0,
+    reward: Math.round((type === 'boss' ? 45 : type === 'knight' ? 12 : type === 'orc' ? 8 : 5) * (1 + (state.wave - 1) * 0.15))
+  });
+}
+
+// Выстрел дракона с наводкой
+function fireDragonBolt(tx, ty, targetObj = null) {
+  const stats = getStats();
+  const mouthX = dragon.x + 48 * stats.scale;
+  const mouthY = dragon.y + 8 * stats.scale;
+  const angle = Math.atan2(ty - mouthY, tx - mouthX);
+  const speed = 640;
+
+  dragon.recoil = 10;
+  dragon.mouthOpen = 1;
+
+  projectiles.push({
+    kind: state.spell,
+    from: 'dragon',
+    x: mouthX, y: mouthY,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    target: targetObj,
+    dmg: stats.dmg,
+    r: state.spell === 'blood' ? 15 : 13,
+    trail: []
+  });
+}
+
+// Выстрел авто-турели ворот
+function fireTurretBolt(targetObj) {
+  const stats = getStats();
+  const gx = getGateX() + 18;
+  const gy = getGroundY() - 96;
+  const angle = Math.atan2((targetObj.y - targetObj.r) - gy, targetObj.x - gx);
+  const speed = 560;
+  projectiles.push({
+    kind: 'turret',
+    from: 'turret',
+    x: gx, y: gy,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    target: targetObj,
+    dmg: stats.turretDmg,
+    r: 7,
+    trail: []
+  });
+}
+
+// Эффекты частиц и крови
+function spawnBlood(x, y, amount) {
+  const gY = getGroundY();
+  for (let i = 0; i < amount; i++) {
+    const ang = -Math.PI * Math.random();
+    const spd = 70 + Math.random() * 210;
+    particles.push({
+      type: 'blood',
+      x, y,
+      vx: Math.cos(ang) * spd + (Math.random() * 80 - 40),
+      vy: Math.sin(ang) * spd - 40,
+      r: 3 + Math.random() * 4.5,
+      color: Math.random() > 0.3 ? '#d90429' : '#8d0801',
+      life: 0.7 + Math.random() * 0.5,
+      maxLife: 1.2,
+      groundY: gY + Math.random() * 16 - 4
+    });
+  }
+  if (bloodStains.length > 70) bloodStains.shift();
+  bloodStains.push({
+    x: x + (Math.random() * 24 - 12),
+    y: gY + 4 + Math.random() * 10,
+    rx: 10 + Math.random() * 16,
+    ry: 3 + Math.random() * 4,
+    alpha: 0.85
+  });
+}
+
+function spawnBurst(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = 50 + Math.random() * 180;
+    particles.push({
+      type: 'spark',
+      x, y,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s,
+      r: 3 + Math.random() * 4,
+      color,
+      life: 0.45 + Math.random() * 0.35,
+      maxLife: 0.8
+    });
+  }
+}
+
+function addFloatText(x, y, text, color = '#fff', size = 16) {
+  floatTexts.push({ x, y, text, color, size, life: 0.85 });
+}
+
+// Основной цикл обновления
+let lastTime = performance.now();
+function update(dt) {
+  const stats = getStats();
+  const gY = getGroundY();
+  const gateX = getGateX();
+
+  if (shake > 0) shake = Math.max(0, shake - dt * 28);
+
+  // Плавное парение дракона в верхней части неба + слежение за целью
+  dragon.wingPhase += dt * (6.2 + state.feedLv * 0.15);
+  dragon.recoil = Math.max(0, dragon.recoil - dt * 35);
+  dragon.mouthOpen = Math.max(0, dragon.mouthOpen - dt * 3.5);
+
+  if (manualTarget && manualTarget.hp <= 0) manualTarget = null;
+  let target = manualTarget;
+  if (!target && enemies.length > 0) {
+    // Приоритет ближайшему к воротам врагу
+    target = enemies.reduce((best, cur) => (cur.x < best.x ? cur : best), enemies[0]);
+  }
+
+  const desiredX = target ? Math.min(W * 0.52, Math.max(gateX + 95, target.x - 190)) : gateX + 140;
+  const desiredY = Math.max(115, gY * 0.28) + Math.sin(dragon.wingPhase * 0.5) * 14;
+  dragon.x += (desiredX - dragon.x) * Math.min(1, dt * 2.6) - dragon.recoil * 0.15;
+  dragon.y += (desiredY - dragon.y) * Math.min(1, dt * 3.2);
+
+  // Авто-атака дракона
+  dragon.shootTimer -= dt;
+  if (target && dragon.shootTimer <= 0) {
+    dragon.shootTimer = stats.fireRate;
+    // Упреждение по движению врага
+    const leadX = target.x - target.speed * (target.slowTimer > 0 ? 0.45 : 1) * 0.25;
+    fireDragonBolt(leadX, target.y - target.r * 0.8, target);
+  }
+
+  // Авто-турель на воротах (ближняя/средняя дистанция)
+  turretTimer -= dt;
+  if (turretTimer <= 0 && enemies.length > 0) {
+    const inRange = enemies.filter(e => e.x - gateX <= stats.turretRange);
+    if (inRange.length > 0) {
+      inRange.sort((a, b) => a.x - b.x);
+      fireTurretBolt(inRange[0]);
+      turretTimer = stats.turretRate;
+    }
+  }
+
+  // Спавн волны
+  spawnTimer -= dt;
+  if (spawnTimer <= 0 && enemies.length < 14) {
+    spawnEnemy();
+    spawnTimer = Math.max(0.55, 2.0 - state.wave * 0.08);
+  }
+
+  // Снаряды с наводкой
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const p = projectiles[i];
+    p.trail.push({ x: p.x, y: p.y });
+    if (p.trail.length > 10) p.trail.shift();
+
+    // Подруливание (самонаведение)
+    if (p.target && p.target.hp > 0) {
+      const tx = p.target.x;
+      const ty = p.target.y - p.target.r * 0.8;
+      const desiredAng = Math.atan2(ty - p.y, tx - p.x);
+      const curAng = Math.atan2(p.vy, p.vx);
+      let diff = desiredAng - curAng;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      const spd = Math.hypot(p.vx, p.vy);
+      const newAng = curAng + diff * Math.min(1, dt * 8.5);
+      p.vx = Math.cos(newAng) * spd;
+      p.vy = Math.sin(newAng) * spd;
+    }
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    let hit = false;
+    for (const en of enemies) {
+      if (Math.hypot(p.x - en.x, p.y - (en.y - en.r * 0.8)) < p.r + en.r + 6) {
+        hit = true;
+        applyProjectileHit(p, en);
+        break;
+      }
+    }
+    if (!hit && p.y >= gY + 6) {
+      hit = true;
+      applyProjectileGround(p);
+    }
+    if (hit || p.x < -60 || p.x > W + 80 || p.y < -80) {
+      projectiles.splice(i, 1);
+    }
+  }
+
+  // Враги
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const en = enemies[i];
+    en.anim += dt * 9;
+    if (en.slowTimer > 0) en.slowTimer -= dt;
+    if (en.hitFlash > 0) en.hitFlash -= dt;
+
+    const stopX = gateX + 38 + en.r;
+    if (en.x > stopX) {
+      const spd = en.speed * (en.slowTimer > 0 ? 0.45 : 1);
+      en.x -= spd * dt;
+    } else {
+      // Атака ворот цитадели
+      en.atkCooldown -= dt;
+      if (en.atkCooldown <= 0) {
+        en.atkCooldown = 1.1;
+        const dmgToBase = en.isBoss ? 25 : 8 + state.wave * 2;
+        baseHp -= dmgToBase;
+        shake = 6;
+        spawnBurst(gateX + 34, gY - 35, '#ff595e', 10);
+        addFloatText(gateX + 30, gY - 75, `-${dmgToBase}`, '#ff595e', 15);
+
+        if (baseHp <= 0) {
+          // Откат на предыдущую волну при разрушении ворот
+          state.wave = Math.max(1, state.wave - 1);
+          state.killsInWave = 0;
+          baseHp = getStats().baseMaxHp;
+          enemies = [];
+          addFloatText(W * 0.5, H * 0.4, 'ВОРОТА ПРОРВАНЫ! ОТСТУПЛЕНИЕ', '#ff595e', 22);
+          saveGame();
+        }
+        updateUI();
+      }
+    }
+
+    if (en.hp <= 0) {
+      state.gold += en.reward;
+      state.killsInWave++;
+      spawnBlood(en.x, en.y - en.r, en.isBoss ? 32 : 16);
+      addFloatText(en.x, en.y - en.h - 10, `+${en.reward} 🪙`, '#ffd166', 16);
+
+      // Вылетающие монетки
+      for (let c = 0; c < (en.isBoss ? 8 : 3); c++) {
+        coins.push({
+          x: en.x, y: en.y - 20,
+          vx: (Math.random() - 0.5) * 180,
+          vy: -140 - Math.random() * 140,
+          life: 0.75
+        });
+      }
+
+      if (state.killsInWave >= 10) {
+        state.wave++;
+        state.killsInWave = 0;
+        baseHp = Math.min(getStats().baseMaxHp, baseHp + 25);
+        addFloatText(W * 0.5, H * 0.28, `ВОЛНА ${state.wave}!`, '#70d6ff', 26);
+      }
+      enemies.splice(i, 1);
+      updateUI();
+      saveGame();
+    }
+  }
+
+  // Частицы
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.life -= dt;
+    if (pt.type === 'blood') {
+      pt.vy += 580 * dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      if (pt.y >= pt.groundY) {
+        pt.y = pt.groundY;
+        pt.vx *= 0.3;
+        pt.vy = 0;
+      }
+    } else {
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vx *= 0.94;
+      pt.vy *= 0.94;
+    }
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+
+  // Монетки
+  for (let i = coins.length - 1; i >= 0; i--) {
+    const c = coins[i];
+    c.life -= dt;
+    c.vy += 450 * dt;
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+    if (c.y > gY) { c.y = gY; c.vy *= -0.45; }
+    if (c.life <= 0) coins.splice(i, 1);
+  }
+
+  // Всплывающий текст
+  for (let i = floatTexts.length - 1; i >= 0; i--) {
+    const ft = floatTexts[i];
+    ft.life -= dt;
+    ft.y -= 42 * dt;
+    if (ft.life <= 0) floatTexts.splice(i, 1);
+  }
+}
+
+function applyProjectileHit(p, target) {
+  if (p.kind === 'turret') {
+    target.hp -= p.dmg;
+    target.hitFlash = 0.12;
+    spawnBlood(target.x, target.y - target.r, 5);
+    addFloatText(target.x, target.y - target.h, `-${p.dmg}`, '#a8dadc', 14);
+    return;
+  }
+
+  const splashRadius = p.kind === 'fire' ? 75 : p.kind === 'blood' ? 90 : 65;
+  shake = p.kind === 'blood' ? 7 : 4.5;
+
+  const burstColor = p.kind === 'fire' ? '#ff7b00' : p.kind === 'ice' ? '#4cc9f0' : '#e63946';
+  spawnBurst(p.x, p.y, burstColor, 18);
+
+  for (const en of enemies) {
+    const dist = Math.hypot(en.x - p.x, (en.y - en.r * 0.8) - p.y);
+    if (dist <= splashRadius + en.r) {
+      const mult = en === target ? 1 : 0.6;
+      const dmg = Math.round(p.dmg * (p.kind === 'blood' ? 1.35 : 1) * mult);
+      en.hp -= dmg;
+      en.hitFlash = 0.15;
+      if (p.kind === 'ice') en.slowTimer = 3.2;
+      if (p.kind === 'blood') {
+        baseHp = Math.min(getStats().baseMaxHp, baseHp + Math.max(1, Math.round(dmg * 0.08)));
+      }
+      spawnBlood(en.x, en.y - en.r, en === target ? 11 : 5);
+      addFloatText(en.x, en.y - en.h, `-${dmg}`, burstColor, en === target ? 17 : 13);
+    }
+  }
+}
+
+function applyProjectileGround(p) {
+  const burstColor = p.kind === 'fire' ? '#ff7b00' : p.kind === 'ice' ? '#4cc9f0' : p.kind === 'blood' ? '#e63946' : '#ffd166';
+  spawnBurst(p.x, p.y, burstColor, 14);
+  if (p.from === 'dragon') {
+    for (const en of enemies) {
+      if (Math.hypot(en.x - p.x, en.y - p.y) < 70 + en.r) {
+        const dmg = Math.round(p.dmg * 0.65);
+        en.hp -= dmg;
+        en.hitFlash = 0.12;
+        if (p.kind === 'ice') en.slowTimer = 2.5;
+        spawnBlood(en.x, en.y - en.r, 6);
+        addFloatText(en.x, en.y - en.h, `-${dmg}`, burstColor, 14);
+      }
+    }
+  }
+}
+
+// ==================== ОТРИСОВКА (МУЛЬТЯШНЫЙ СТИЛЬ С ТЕНЯМИ) ====================
+function drawBackground() {
+  const gY = getGroundY();
+
+  // Небо с градиентом
+  const sky = ctx.createLinearGradient(0, 0, 0, gY);
+  sky.addColorStop(0, '#1f2947');
+  sky.addColorStop(0.55, '#3b4d7a');
+  sky.addColorStop(1, '#7a6f9b');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, gY);
+
+  // Луна / Солнце с мягким ореолом
+  const sunX = W * 0.78, sunY = gY * 0.24;
+  const glow = ctx.createRadialGradient(sunX, sunY, 15, sunX, sunY, 150);
+  glow.addColorStop(0, 'rgba(255, 232, 163, 0.55)');
+  glow.addColorStop(1, 'rgba(255, 232, 163, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(sunX, sunY, 150, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#fff3c4';
+  ctx.beginPath(); ctx.arc(sunX, sunY, 36, 0, Math.PI * 2); ctx.fill();
+
+  // Дальние горы (параллакс-слой с тенями)
+  ctx.fillStyle = '#2c3659';
+  ctx.beginPath();
+  ctx.moveTo(0, gY);
+  ctx.lineTo(0, gY - 140);
+  ctx.lineTo(W * 0.18, gY - 230);
+  ctx.lineTo(W * 0.36, gY - 150);
+  ctx.lineTo(W * 0.58, gY - 260);
+  ctx.lineTo(W * 0.82, gY - 165);
+  ctx.lineTo(W, gY - 220);
+  ctx.lineTo(W, gY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Передние холмы
+  ctx.fillStyle = '#232b47';
+  ctx.beginPath();
+  ctx.moveTo(0, gY);
+  ctx.quadraticCurveTo(W * 0.25, gY - 120, W * 0.52, gY - 65);
+  ctx.quadraticCurveTo(W * 0.8, gY - 135, W, gY - 75);
+  ctx.lineTo(W, gY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Земля / дорога
+  const groundGrad = ctx.createLinearGradient(0, gY - 10, 0, H);
+  groundGrad.addColorStop(0, '#3a5a40');
+  groundGrad.addColorStop(0.14, '#2d4732');
+  groundGrad.addColorStop(0.26, '#3d342c');
+  groundGrad.addColorStop(1, '#1e1916');
+  ctx.fillStyle = groundGrad;
+  ctx.fillRect(0, gY - 8, W, H - gY + 8);
+
+  // Тёмная контурная линия горизонта
+  ctx.strokeStyle = '#11161d';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, gY - 8);
+  ctx.lineTo(W, gY - 8);
+  ctx.stroke();
+
+  // Пятна крови на земле
+  for (const st of bloodStains) {
+    ctx.fillStyle = `rgba(145, 10, 22, ${st.alpha})`;
+    ctx.beginPath();
+    ctx.ellipse(st.x, st.y, st.rx, st.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// Цитадель и ворота в левой нижней части карты
+function drawCitadel() {
+  const gY = getGroundY();
+  const gx = getGateX();
+  const lv = state.baseLv;
+
+  // Падающая тень от башни
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+  ctx.beginPath();
+  ctx.ellipse(gx, gY + 8, 72, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = '#0e111a';
+
+  // Основная каменная башня
+  const towerW = 86, towerH = 118 + Math.min(36, lv * 3);
+  const tx = gx - towerW * 0.55;
+  const ty = gY - towerH + 4;
+
+  const wallGrad = ctx.createLinearGradient(tx, ty, tx + towerW, ty);
+  wallGrad.addColorStop(0, '#6c757d');
+  wallGrad.addColorStop(0.65, '#495057');
+  wallGrad.addColorStop(1, '#2b303a');
+  ctx.fillStyle = wallGrad;
+  ctx.beginPath();
+  ctx.roundRect(tx, ty, towerW, towerH, [10, 10, 2, 2]);
+  ctx.fill();
+  ctx.stroke();
+
+  // Зубцы сверху башни
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = i === 2 ? '#343a40' : '#6c757d';
+    ctx.beginPath();
+    ctx.roundRect(tx + 4 + i * 28, ty - 14, 22, 16, 4);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Деревянно-кованные ворота справа на башне
+  const gateW = 34, gateH = 56;
+  const doorX = tx + towerW - 22;
+  const doorY = gY - gateH + 4;
+  ctx.fillStyle = lv >= 4 ? '#7f4f24' : '#582f0e';
+  ctx.beginPath();
+  ctx.roundRect(doorX, doorY, gateW, gateH, [16, 16, 0, 0]);
+  ctx.fill();
+  ctx.stroke();
+
+  // Металлические полосы на воротах
+  ctx.fillStyle = lv >= 3 ? '#ffd166' : '#adb5bd';
+  ctx.fillRect(doorX + 3, doorY + 20, gateW - 6, 6);
+  ctx.fillRect(doorX + 3, doorY + 38, gateW - 6, 6);
+
+  // Авто-турель на крыше башни
+  const turX = gx + 14;
+  const turY = ty - 10;
+  ctx.fillStyle = '#3a86ff';
+  ctx.beginPath();
+  ctx.arc(turX, turY, 15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Кристалл турели с сиянием
+  ctx.fillStyle = '#90e0ef';
+  ctx.beginPath();
+  ctx.moveTo(turX, turY - 22);
+  ctx.lineTo(turX + 10, turY - 6);
+  ctx.lineTo(turX, turY + 4);
+  ctx.lineTo(turX - 10, turY - 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Радиус действия турели (едва заметный пунктир)
+  const range = getStats().turretRange;
+  ctx.strokeStyle = 'rgba(112, 214, 255, 0.16)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.arc(gx, gY, range, -Math.PI * 0.48, 0);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.restore();
+}
+
+// Огромный мультяшный дракон с крыльями и тенями
+function drawDragon() {
+  const stats = getStats();
+  const sc = stats.scale;
+  const gY = getGroundY();
+
+  // Падающая тень от дракона на земле внизу
+  const heightRatio = Math.max(0.35, 1 - (gY - dragon.y) / (H * 1.1));
+  ctx.fillStyle = `rgba(0, 0, 0, ${0.32 * heightRatio})`;
+  ctx.beginPath();
+  ctx.ellipse(dragon.x, gY + 6, 68 * sc * heightRatio, 13 * sc * heightRatio, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(dragon.x, dragon.y);
+  ctx.scale(sc, sc);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = '#0e111a';
+
+  const flap = Math.sin(dragon.wingPhase);
+  const flapBack = Math.sin(dragon.wingPhase - 0.6);
+
+  // Дальнее крыло (темнее для глубины)
+  ctx.save();
+  ctx.translate(-8, -10);
+  ctx.rotate(flapBack * 0.55 - 0.25);
+  ctx.fillStyle = '#6a1b29';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-35, -65, -75, -45);
+  ctx.quadraticCurveTo(-50, -15, -60, 12);
+  ctx.quadraticCurveTo(-25, 2, 0, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Хвост с шипами
+  const tailWag = Math.sin(dragon.wingPhase * 0.8) * 10;
+  ctx.fillStyle = '#c1121f';
+  ctx.beginPath();
+  ctx.moveTo(-36, 6);
+  ctx.quadraticCurveTo(-82, 12 + tailWag, -112, -4 + tailWag * 1.4);
+  ctx.quadraticCurveTo(-80, 26 + tailWag, -34, 22);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Наконечник хвоста
+  ctx.fillStyle = '#ffb703';
+  ctx.beginPath();
+  ctx.moveTo(-110, -4 + tailWag * 1.4);
+  ctx.lineTo(-126, -12 + tailWag * 1.5);
+  ctx.lineTo(-118, 4 + tailWag * 1.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Тело дракона с объёмным градиентом (свет сверху, тень снизу)
+  const bodyGrad = ctx.createLinearGradient(0, -28, 0, 32);
+  bodyGrad.addColorStop(0, '#e63946');
+  bodyGrad.addColorStop(0.65, '#c1121f');
+  bodyGrad.addColorStop(1, '#780000');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 44, 25, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Светлое брюхо с пластинами
+  ctx.fillStyle = '#fcbf49';
+  ctx.beginPath();
+  ctx.ellipse(6, 15, 32, 13, -0.1, 0.1, Math.PI - 0.1);
+  ctx.fill();
+  ctx.stroke();
+
+  // Лапы с когтями
+  ctx.fillStyle = '#9b111e';
+  ctx.beginPath();
+  ctx.roundRect(-18, 20, 14, 18, 6);
+  ctx.roundRect(14, 18, 14, 18, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Шея и голова
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.moveTo(26, -6);
+  ctx.quadraticCurveTo(44, -26, 56, -18);
+  ctx.quadraticCurveTo(64, 4, 34, 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Рога
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath();
+  ctx.moveTo(42, -22);
+  ctx.lineTo(24, -40);
+  ctx.lineTo(36, -16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Морда и пасть
+  const jawDrop = dragon.mouthOpen * 9;
+  // Нижняя челюсть
+  ctx.fillStyle = '#9b111e';
+  ctx.beginPath();
+  ctx.roundRect(46, -2 + jawDrop * 0.4, 26, 11, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Верхняя часть головы
+  ctx.fillStyle = '#e63946';
+  ctx.beginPath();
+  ctx.roundRect(42, -20, 34, 18, [8, 12, 4, 4]);
+  ctx.fill();
+  ctx.stroke();
+
+  // Светящийся глаз под цвет текущей стихии
+  const eyeColor = state.spell === 'fire' ? '#ffd166' : state.spell === 'ice' ? '#90e0ef' : '#ff4d6d';
+  ctx.fillStyle = eyeColor;
+  ctx.beginPath();
+  ctx.arc(56, -12, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#0e111a';
+  ctx.fillRect(56, -14.5, 2, 5);
+
+  // Ближнее мощное крыло
+  ctx.save();
+  ctx.translate(-4, -4);
+  ctx.rotate(flap * 0.65);
+  const wingGrad = ctx.createLinearGradient(0, -60, 0, 20);
+  wingGrad.addColorStop(0, '#ff4d6d');
+  wingGrad.addColorStop(1, '#800f2f');
+  ctx.fillStyle = wingGrad;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-20, -68, -72, -55);
+  ctx.quadraticCurveTo(-55, -25, -70, 5);
+  ctx.quadraticCurveTo(-42, -8, -32, 12);
+  ctx.quadraticCurveTo(-15, -2, 0, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.restore();
+}
+
+// Мультяшные враги с тенями и анимацией шага
+function drawEnemies() {
+  for (const en of enemies) {
+    const bob = Math.abs(Math.sin(en.anim)) * 6;
+    const tilt = Math.sin(en.anim) * 0.08;
+
+    // Падающая тень на земле
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(en.x, en.y + 4, en.r * 1.05, en.r * 0.32, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(en.x, en.y - bob);
+    ctx.rotate(tilt);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = '#0e111a';
+
+    // Цвета по типам врагов
+    let cTop = '#80ed99', cBot = '#38b000'; // goblin
+    if (en.type === 'orc') { cTop = '#f4a261'; cBot = '#bc4749'; }
+    else if (en.type === 'knight') { cTop = '#adb5bd'; cBot = '#495057'; }
+    else if (en.type === 'boss') { cTop = '#9d4edd'; cBot = '#3c096c'; }
+
+    if (en.hitFlash > 0) { cTop = '#ffffff'; cBot = '#ffd166'; }
+    else if (en.slowTimer > 0) { cTop = '#90e0ef'; cBot = '#0077b6'; }
+
+    const grad = ctx.createLinearGradient(0, -en.h, 0, 0);
+    grad.addColorStop(0, cTop);
+    grad.addColorStop(1, cBot);
+
+    // Тело
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(-en.r, -en.h + 8, en.r * 2, en.h - 8, [en.r, en.r, 6, 6]);
+    ctx.fill();
+    ctx.stroke();
+
+    // Злые глаза (смотрят влево, на ворота)
+    ctx.fillStyle = en.isBoss ? '#ffbe0b' : '#fff';
+    ctx.beginPath();
+    ctx.arc(-en.r * 0.38, -en.h * 0.58, en.r * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#0e111a';
+    ctx.beginPath();
+    ctx.arc(-en.r * 0.44, -en.h * 0.58, en.r * 0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Оружие / рога у крупных врагов
+    if (en.type === 'knight' || en.isBoss) {
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.moveTo(-en.r * 0.4, -en.h + 10);
+      ctx.lineTo(-en.r * 0.85, -en.h - 10);
+      ctx.lineTo(-en.r * 0.1, -en.h + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    // Полоска HP над врагом
+    if (en.hp < en.maxHp || en.isBoss) {
+      const bw = en.r * 2.1;
+      const bx = en.x - bw / 2;
+      const by = en.y - en.h - 14 - bob;
+      ctx.fillStyle = '#11161d';
+      ctx.beginPath(); ctx.roundRect(bx - 1.5, by - 1.5, bw + 3, 8, 4); ctx.fill();
+      ctx.fillStyle = en.isBoss ? '#ff006e' : '#ef476f';
+      ctx.beginPath(); ctx.roundRect(bx, by, bw * Math.max(0, en.hp / en.maxHp), 5, 3); ctx.fill();
+    }
+  }
+}
+
+// Снаряды (Огненный, Ледяной, Кровавый шары и разряды турели)
+function drawProjectiles() {
+  for (const p of projectiles) {
+    let core = '#ffd166', outer = '#ff5400';
+    if (p.kind === 'ice') { core = '#caf0f8'; outer = '#00b4d8'; }
+    else if (p.kind === 'blood') { core = '#ff758f'; outer = '#a4133c'; }
+    else if (p.kind === 'turret') { core = '#ffffff'; outer = '#3a86ff'; }
+
+    // Шлейф
+    for (let i = 0; i < p.trail.length; i++) {
+      const t = p.trail[i];
+      const ratio = (i + 1) / p.trail.length;
+      ctx.fillStyle = outer;
+      ctx.globalAlpha = ratio * 0.45;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, p.r * ratio * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Свечение шара
+    const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, p.r * 1.9);
+    g.addColorStop(0, core);
+    g.addColorStop(0.55, outer);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r * 1.9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ядро с мультяшным контуром
+    ctx.fillStyle = core;
+    ctx.strokeStyle = '#0e111a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r * 0.72, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+function drawParticlesAndEffects() {
+  for (const pt of particles) {
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Монетки
+  for (const c of coins) {
+    ctx.fillStyle = '#ffd166';
+    ctx.strokeStyle = '#0e111a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Цифры урона и награды
+  ctx.textAlign = 'center';
+  for (const ft of floatTexts) {
+    ctx.globalAlpha = Math.min(1, ft.life * 1.5);
+    ctx.font = `900 ${ft.size}px 'Segoe UI', sans-serif`;
+    ctx.strokeStyle = '#0e111a';
+    ctx.lineWidth = 4;
+    ctx.strokeText(ft.text, ft.x, ft.y);
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, ft.x, ft.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function render() {
+  ctx.save();
+  if (shake > 0) {
+    ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  }
+  drawBackground();
+  drawCitadel();
+  drawEnemies();
+  drawDragon();
+  drawProjectiles();
+  drawParticlesAndEffects();
+  ctx.restore();
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+updateUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
