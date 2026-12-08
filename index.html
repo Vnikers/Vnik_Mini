@@ -93,6 +93,7 @@
     article:nth-child(3) { animation-delay: 0.3s; }
     article:nth-child(4) { animation-delay: 0.4s; }
     article:nth-child(5) { animation-delay: 0.5s; }
+    article:nth-child(6) { animation-delay: 0.6s; }
 
     @keyframes fadeInUp {
       from { opacity: 0; transform: translateY(20px); }
@@ -158,6 +159,32 @@
       background: #f472b6;
       margin-left: 16px;
       box-shadow: 0 0 14px #f472b6, 0 0 26px #c084fc;
+    }
+    /* Неоновое превью для VRace */
+    .preview-race {
+      background: linear-gradient(135deg, #160c30, #0d2138);
+      border: 1px solid rgba(244, 114, 182, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 5px;
+      color: #38bdf8;
+      text-shadow: 0 0 12px #38bdf8, 0 0 24px #f472b6;
+    }
+    .preview-race::after {
+      content: '';
+      position: absolute;
+      bottom: 20px;
+      width: 60%;
+      height: 3px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, transparent, #38bdf8, #f472b6, transparent);
+      box-shadow: 0 0 10px #38bdf8;
     }
     h3 {
       font-family: 'Orbitron', 'Inter', sans-serif;
@@ -303,15 +330,17 @@
           </div>
           <a href="NeonSnake.html">Играть</a>
         </article>
+
         <!-- Игра 6: VRace -->
         <article>
-          <div class="game-preview" style="background-image: url('VRace.png');"></div>
+          <div class="game-preview preview-race">V-RACE</div>
           <div>
             <h3>VRace</h3>
             <div class="genre">Гоночная аркада</div>
           </div>
           <a href="VRace.html">Играть</a>
         </article>
+
       </div>
     </section>
 
