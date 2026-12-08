@@ -1348,9 +1348,9 @@ function update(dt) {
     if (en.poisonTimer > 0) {
       en.poisonTimer -= dt; en.poisonTick -= dt;
       if (en.poisonTick <= 0) {
-        en.poisonTick = 0.5; en.hp -= en.poisonDmg;
+        en.poisonTick = 2; en.hp -= en.poisonDmg;
         spawnBurst(en.x, en.y - en.r, '#52b788', 4);
-        addFloatText(en.x, en.y - en.h - 6, '☠️-' + en.poisonDmg, '#74c69d', 12);
+        addFloatText(en.x, en.y - en.h - 6, '-' + en.poisonDmg, '#74c69d', 12);
       }
     }
     const stopX = gateX + 36 + en.r;
