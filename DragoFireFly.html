@@ -68,6 +68,9 @@
     background: linear-gradient(90deg, #ef476f, #06d6a0);
     transition: width 0.2s;
   }
+  .base-hp-text {
+    font-size: 10px; color: #b8c2e0; margin-left: 2px;
+  }
 
   .magic-bar {
     pointer-events: auto; display: flex; gap: 4px;
@@ -127,32 +130,32 @@
     background: linear-gradient(180deg, rgba(43, 50, 74, 0.86) 0%, rgba(27, 32, 49, 0.92) 100%);
     border: 1.5px solid #0e111a;
     box-shadow: 0 2px 0 #0e111a, inset 0 1px 0 rgba(255,255,255,0.12);
-    border-radius: 9px; padding: 4px 6px;
+    border-radius: 9px; padding: 5px 7px;
     display: flex; align-items: center; justify-content: space-between; gap: 4px;
     cursor: pointer; transition: transform 0.08s, filter 0.12s, border-color 0.15s;
-    backdrop-filter: blur(4px); min-height: 38px;
+    backdrop-filter: blur(4px); min-height: 42px;
     position: relative;
   }
   .upg-card:not(.disabled) { border-color: rgba(255, 209, 102, 0.45); }
   .upg-card:hover:not(.disabled) { filter: brightness(1.08); }
   .upg-card:active:not(.disabled) { transform: translateY(1px) scale(0.98); box-shadow: 0 1px 0 #0e111a; }
   .upg-card.disabled { opacity: 0.52; cursor: not-allowed; }
-  .upg-info { display: flex; flex-direction: column; gap: 0px; min-width: 0; }
-  .upg-title { font-weight: 900; font-size: 10.5px; color: #fff; text-shadow: 0 1px 0 #0e111a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .upg-lv { font-size: 8.5px; color: #70d6ff; font-weight: 800; }
+  .upg-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .upg-title { font-weight: 900; font-size: 11px; color: #fff; text-shadow: 0 1px 0 #0e111a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .upg-lv { font-size: 9px; color: #70d6ff; font-weight: 800; }
   .upg-cost {
     background: #ffd166; color: #1a1405;
     border: 1.5px solid #0e111a; box-shadow: 0 1px 0 #0e111a;
-    border-radius: 6px; padding: 2px 5px;
-    font-weight: 900; font-size: 9.5px; white-space: nowrap;
+    border-radius: 6px; padding: 2px 6px;
+    font-weight: 900; font-size: 10px; white-space: nowrap;
   }
   .upg-card.disabled .upg-cost { background: #6c757d; color: #e9ecef; }
   .upg-key {
     position: absolute; top: -5px; left: -5px;
     background: #3a86ff; color: #fff; border: 1.5px solid #0e111a;
-    border-radius: 4px; width: 14px; height: 14px;
+    border-radius: 4px; width: 16px; height: 16px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 8px; font-weight: 900;
+    font-size: 9px; font-weight: 900;
   }
 
   /* Модальное окно магазина */
@@ -194,37 +197,38 @@
     margin-top: 4px;
   }
   .shop-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 8px; padding: 10px 14px; overflow-y: auto;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px; padding: 10px 14px; overflow-y: auto;
   }
   .skin-card {
     background: linear-gradient(180deg, rgba(43, 50, 74, 0.9), rgba(27, 32, 49, 0.95));
     border: 2px solid #0e111a; border-radius: 10px;
-    padding: 8px 6px; display: flex; flex-direction: column; align-items: center;
-    gap: 4px; cursor: pointer; transition: transform 0.1s, border-color 0.15s;
+    padding: 10px 8px; display: flex; flex-direction: column; align-items: center;
+    gap: 6px; cursor: pointer; transition: transform 0.1s, border-color 0.15s;
     position: relative;
   }
   .skin-card:hover { transform: translateY(-2px); }
   .skin-card.equipped { border-color: #ffd166; box-shadow: 0 0 12px rgba(255,209,102,0.5); }
   .skin-card.locked { opacity: 0.5; cursor: not-allowed; filter: grayscale(0.7); }
   .skin-card .skin-emoji { font-size: 28px; }
-  .skin-card .skin-name { font-weight: 900; font-size: 11px; color: #fff; text-align: center; }
-  .skin-card .skin-desc { font-size: 8px; color: #b8c2e0; text-align: center; line-height: 1.2; }
+  .skin-card .skin-name { font-weight: 900; font-size: 12px; color: #fff; text-align: center; }
+  .skin-card .skin-desc { font-size: 9px; color: #b8c2e0; text-align: center; line-height: 1.3; }
   .skin-card .skin-price {
     background: #ffd166; color: #1a1405; border: 1.5px solid #0e111a;
-    border-radius: 6px; padding: 1px 6px; font-weight: 900; font-size: 9.5px;
+    border-radius: 6px; padding: 2px 8px; font-weight: 900; font-size: 10.5px;
   }
   .skin-card .skin-price.owned { background: #06d6a0; }
   .skin-card .skin-price.equipped-tag { background: #b388ff; color: #1a1030; }
   .skin-card .skin-badge {
-    position: absolute; top: 3px; right: 3px;
-    font-size: 7px; font-weight: 900; padding: 1px 4px; border-radius: 5px;
+    position: absolute; top: 4px; right: 4px;
+    font-size: 8px; font-weight: 900; padding: 1px 4px; border-radius: 5px;
     background: #ef476f; color: #fff;
   }
   .skin-card .sell-btn {
     background: rgba(239, 71, 111, 0.25); border: 1px solid #ef476f;
-    color: #ffb3c1; border-radius: 4px; padding: 1px 6px;
-    font-size: 8px; font-weight: 900; margin-top: 2px;
+    color: #ffb3c1; border-radius: 4px; padding: 2px 8px;
+    font-size: 9px; font-weight: 900; margin-top: 4px;
+    cursor: pointer;
   }
   .skin-card .sell-btn:hover { background: rgba(239, 71, 111, 0.5); }
 
@@ -288,15 +292,42 @@
   }
   .surrender-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #3a0f0f; }
 
+  /* Таймер восстановления */
+  #regenOverlay {
+    display: none; position: fixed; inset: 0; z-index: 150;
+    background: rgba(5, 7, 12, 0.7);
+    backdrop-filter: blur(4px);
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px;
+  }
+  #regenOverlay.open { display: flex; }
+  .regen-timer {
+    font-size: 64px; font-weight: 900; color: #ffd166;
+    text-shadow: 0 0 20px #ffd166, 0 0 40px #ff7b00;
+    animation: pulseTimer 1s infinite alternate;
+  }
+  @keyframes pulseTimer {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.05); }
+  }
+  .regen-text {
+    font-size: 20px; color: #b8c2e0; font-weight: 700;
+    text-align: center;
+  }
+  .regen-sub {
+    font-size: 14px; color: #8b9bb4;
+  }
+
   @media (max-height: 460px) {
     .hud-bottom { bottom: 4px; gap: 3px; }
-    .upg-card { padding: 3px 5px; min-height: 32px; border-radius: 8px; }
-    .upg-title { font-size: 9px; }
-    .upg-lv { font-size: 7.5px; }
-    .upg-cost { font-size: 8.5px; padding: 1px 4px; }
+    .upg-card { padding: 3px 5px; min-height: 36px; border-radius: 8px; }
+    .upg-title { font-size: 10px; }
+    .upg-lv { font-size: 8px; }
+    .upg-cost { font-size: 9px; padding: 1px 4px; }
     .spell-btn { padding: 3px 6px; font-size: 10px; min-height: 23px; }
     .surrender-paper { padding: 20px 18px; }
     .surrender-paper .story { font-size: 12.5px; }
+    .regen-timer { font-size: 48px; }
   }
 </style>
 </head>
@@ -312,7 +343,7 @@
   <div class="hud-group">
     <div class="pill"><span class="gold-text" id="uiGold">0</span> 🪙</div>
     <div class="pill"><span class="wave-text" id="uiWave">Волна 1</span></div>
-    <div class="pill"><span>🏰</span><div class="base-hp-wrap"><div class="base-hp-fill" id="uiBaseHp"></div></div></div>
+    <div class="pill"><span>🏰</span><div class="base-hp-wrap"><div class="base-hp-fill" id="uiBaseHp"></div></div><span class="base-hp-text" id="uiBaseHpText">130</span></div>
     <button id="btnSurrender" title="Сдаться">🏳️ Сдаться</button>
   </div>
   <div class="magic-bar" id="spellBar">
@@ -370,6 +401,13 @@
     </div>
     <button class="surrender-btn" id="surrenderConfirm">Начать заново</button>
   </div>
+</div>
+
+<!-- Оверлей восстановления -->
+<div id="regenOverlay">
+  <div class="regen-timer" id="regenTimer">60</div>
+  <div class="regen-text">ВОССТАНОВЛЕНИЕ ЗАМКА</div>
+  <div class="regen-sub">Подождите, идёт ремонт...</div>
 </div>
 
 <div class="hud-bottom">
@@ -441,7 +479,8 @@ const Sound = {
     else if (kind === 'ice') { osc.type = 'triangle'; osc.frequency.setValueAtTime(880, t); osc.frequency.exponentialRampToValueAtTime(340, t + 0.16); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.17); }
     else if (kind === 'blood') { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(160, t); osc.frequency.exponentialRampToValueAtTime(52, t + 0.24); g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25); }
     else if (kind === 'poison') { osc.type = 'sine'; osc.frequency.setValueAtTime(310, t); osc.frequency.linearRampToValueAtTime(460, t + 0.07); osc.frequency.exponentialRampToValueAtTime(130, t + 0.2); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.21); }
-    else { osc.type = 'square'; osc.frequency.setValueAtTime(620, t); osc.frequency.exponentialRampToValueAtTime(220, t + 0.1); g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11); }
+    else if (kind === 'turret') { osc.type = 'square'; osc.frequency.setValueAtTime(620, t); osc.frequency.exponentialRampToValueAtTime(220, t + 0.1); g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11); }
+    else { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(440, t); osc.frequency.exponentialRampToValueAtTime(110, t + 0.3); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3); }
     osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + 0.26);
   },
   playExplosion(kind, x) {
@@ -546,6 +585,10 @@ const BOOSTS = [
     desc: 'Ледяной шарик 45с. -70% скор.', color: '#4cc9f0' },
   { id: 'threeheads', name: 'Три Головы лучше', emoji: '🐲', price: 25000, unlockLv: 60,
     desc: 'Вторая авто-атака на 120с.', color: '#ffd166' },
+  { id: 'icetower', name: 'Ледяная турель', emoji: '❄️', price: 2000, unlockLv: 10,
+    desc: 'Урон по области, 5 мин.', color: '#4cc9f0' },
+  { id: 'mgtower', name: 'Пулеметная турель', emoji: '🔫', price: 1000, unlockLv: 5,
+    desc: 'Быстрый урон по одной цели.', color: '#adb5bd' },
 ];
 
 const BOSS_IMMUNE_POOL = ['fire', 'stone', 'ice', 'poison', 'bone', 'lightning'];
@@ -562,6 +605,9 @@ const DEFAULT_STATE = {
   deaths: 0, totalKills: 0,
   minigunTimer: 0, fluffyTimer: 0, threeHeadsTimer: 0,
   regenAccum: 0,
+  icetowerTimer: 0, mgtowerTimer: 0,
+  regenTimer: 0, // таймер восстановления
+  isRegenerating: false,
 };
 let state = Object.assign({}, DEFAULT_STATE);
 try {
@@ -575,9 +621,7 @@ function saveGame() { try { localStorage.setItem('dragoFireFlyHardcoreV5', JSON.
 
 function getStats() {
   const baseHp = Math.round(130 + (state.baseHpLv - 1) * 85 * Math.pow(1.03, state.baseHpLv - 1));
-  // Регенерация ХП замка: 1% от макс. ХП в секунду + бонус от уровня
   const regenRate = Math.round(baseHp * (0.008 + (state.baseHpLv - 1) * 0.0006));
-  // Урон турели значительно усилен для лёгкой игры до каменного облика
   const turretDmg = Math.round((10 + (state.turretDmgLv - 1) * 18) * Math.pow(1.05, state.turretDmgLv - 1));
   const lkmDmg = Math.round((12 + (state.lkmDmgLv - 1) * 14) * Math.pow(1.042, state.lkmDmgLv - 1));
   const autoDmg = Math.round((8 + (state.autoDmgLv - 1) * 12) * Math.pow(1.045, state.autoDmgLv - 1));
@@ -585,7 +629,7 @@ function getStats() {
   const lkmRate = Math.max(0.1, 0.6 - (state.lkmRateLv - 1) * 0.008);
   const autoRate = Math.max(0.28, 1.25 - (state.autoRateLv - 1) * 0.014);
   const elementsMult = 1 + (state.elementsLv - 1) * 0.09;
-  const turretRange = Math.min(390, 175 + (state.turretDmgLv - 1) * 4.5);
+  const turretRange = 9999; // Неограниченный радиус для всех турелей
   return { baseHp, regenRate, turretDmg, lkmDmg, autoDmg, turretRate, lkmRate, autoRate, elementsMult, turretRange };
 }
 
@@ -670,6 +714,8 @@ function renderShop() {
       if (boost.id === 'minigun' && state.minigunTimer > 0) { state.minigunTimer = 0; state.gold += refund; }
       if (boost.id === 'fluffy' && state.fluffyTimer > 0) { state.fluffyTimer = 0; state.gold += refund; }
       if (boost.id === 'threeheads' && state.threeHeadsTimer > 0) { state.threeHeadsTimer = 0; state.gold += refund; }
+      if (boost.id === 'icetower' && state.icetowerTimer > 0) { state.icetowerTimer = 0; state.gold += refund; }
+      if (boost.id === 'mgtower' && state.mgtowerTimer > 0) { state.mgtowerTimer = 0; state.gold += refund; }
       saveGame(); updateUI(); renderShop();
       addFloatText(dragon.x, dragon.y - 40, 'ПРОДАНО +' + refund + '🪙', '#06d6a0', 14);
     });
@@ -681,6 +727,8 @@ function renderShop() {
       if (boost.id === 'minigun') state.minigunTimer = 60;
       if (boost.id === 'fluffy') state.fluffyTimer = 45;
       if (boost.id === 'threeheads') state.threeHeadsTimer = 120;
+      if (boost.id === 'icetower') state.icetowerTimer = 300;
+      if (boost.id === 'mgtower') state.mgtowerTimer = 300;
       saveGame(); updateUI(); renderShop(); Sound.playUpgrade();
       spawnBurst(dragon.x, dragon.y, boost.color, 30);
       addFloatText(dragon.x, dragon.y - 50, boost.name + ' АКТИВЕН!', boost.color, 18);
@@ -711,6 +759,7 @@ document.getElementById('surrenderConfirm').addEventListener('pointerdown', (e) 
   enemies = []; projectiles = []; particles = []; lightnings = []; bloodStains = []; floatTexts = []; coins = [];
   transform.rhinoTimer = 0; transform.rhinoCd = 0;
   spawnTimer = 0; turretTimer = 0; shake = 0; manualTarget = null;
+  state.isRegenerating = false;
   saveGame(); updateUI(); closeShop();
   addFloatText(W * 0.5, H * 0.4, 'НОВАЯ ИГРА', '#ffd166', 24);
 });
@@ -844,7 +893,9 @@ function updateUI() {
   const costs = getCosts();
   document.getElementById('uiGold').textContent = Math.floor(state.gold);
   document.getElementById('uiWave').textContent = 'Волна ' + state.wave;
-  document.getElementById('uiBaseHp').style.width = Math.max(0, (baseHp / stats.baseHp) * 100) + '%';
+  const hpPercent = Math.max(0, (baseHp / stats.baseHp) * 100);
+  document.getElementById('uiBaseHp').style.width = hpPercent + '%';
+  document.getElementById('uiBaseHpText').textContent = Math.round(baseHp) + '/' + stats.baseHp;
 
   document.getElementById('lvBaseHp').textContent = 'Ур. ' + state.baseHpLv + ' (' + Math.round(stats.baseHp) + 'HP +' + stats.regenRate + 'р/с)';
   document.getElementById('costBaseHp').textContent = costs.baseHp + ' 🪙';
@@ -1000,6 +1051,39 @@ function fireMinigunBolt(targetObj) {
   });
 }
 
+// Ледяная турель (по области)
+function fireIceTowerBolt(targetObj) {
+  const gx = getGateX() + 18;
+  const gy = getGroundY() - 92;
+  const angle = Math.atan2((targetObj.y - targetObj.r) - gy, targetObj.x - gx);
+  const speed = 500;
+  Sound.playShoot('ice', gx);
+  projectiles.push({
+    kind: 'ice', from: 'turret',
+    x: gx, y: gy,
+    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+    target: targetObj, dmg: Math.round(getStats().turretDmg * 0.8), // чуть слабее обычной, но по области
+    r: 10, trail: []
+  });
+}
+
+// Пулемётная турель
+function fireMGTowerBolt(targetObj) {
+  const gx = getGateX() + 30;
+  const gy = getGroundY() - 110;
+  const angle = Math.atan2((targetObj.y - targetObj.r) - gy, targetObj.x - gx);
+  const speed = 700;
+  const dmg = Math.round(getStats().turretDmg * 0.5); // меньше урона, но очень быстро
+  Sound.playShoot('turret', gx);
+  projectiles.push({
+    kind: 'mg', from: 'turret',
+    x: gx, y: gy,
+    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+    target: targetObj, dmg: dmg,
+    r: 4, trail: []
+  });
+}
+
 // ===== ЧАСТИЦЫ =====
 function spawnBlood(x, y, amount) {
   const gY = getGroundY();
@@ -1046,6 +1130,19 @@ let lastTime = performance.now();
 let uiSyncTimer = 0;
 
 function update(dt) {
+  // Обработка восстановления
+  if (state.isRegenerating) {
+    state.regenTimer -= dt;
+    document.getElementById('regenTimer').textContent = Math.ceil(state.regenTimer);
+    if (state.regenTimer <= 0) {
+      state.isRegenerating = false;
+      document.getElementById('regenOverlay').classList.remove('open');
+      baseHp = getStats().baseHp;
+      // Восстанавливаем врагов? Они были остановлены, просто продолжаем
+    }
+    return; // Пока идёт восстановление, ничего не обновляем
+  }
+
   const stats = getStats();
   const gY = getGroundY();
   const gateX = getGateX();
@@ -1076,6 +1173,8 @@ function update(dt) {
     }
   }
   if (state.threeHeadsTimer > 0) state.threeHeadsTimer = Math.max(0, state.threeHeadsTimer - dt);
+  if (state.icetowerTimer > 0) state.icetowerTimer = Math.max(0, state.icetowerTimer - dt);
+  if (state.mgtowerTimer > 0) state.mgtowerTimer = Math.max(0, state.mgtowerTimer - dt);
 
   if (transform.rhinoTimer > 0) {
     transform.rhinoTimer -= dt;
@@ -1131,17 +1230,25 @@ function update(dt) {
     }
   }
 
-  // Турель
+  // Турели
   turretTimer -= dt;
   if (turretTimer <= 0 && enemies.length > 0) {
-    const inRange = enemies.filter(e => e.x - gateX <= stats.turretRange);
+    const inRange = enemies; // радиус неограничен
     if (inRange.length > 0) {
       inRange.sort((a, b) => a.x - b.x);
+      const primaryTarget = inRange[0];
+      // Приоритет: миниган -> ледяная -> пулеметная -> обычная
       if (state.minigunTimer > 0) {
-        fireMinigunBolt(inRange[0]);
+        fireMinigunBolt(primaryTarget);
         turretTimer = 0.08;
+      } else if (state.icetowerTimer > 0) {
+        fireIceTowerBolt(primaryTarget);
+        turretTimer = stats.turretRate;
+      } else if (state.mgtowerTimer > 0) {
+        fireMGTowerBolt(primaryTarget);
+        turretTimer = 0.15;
       } else {
-        fireTurretBolt(inRange[0]);
+        fireTurretBolt(primaryTarget);
         turretTimer = stats.turretRate;
       }
     }
@@ -1215,17 +1322,21 @@ function update(dt) {
         spawnBurst(gateX + 34, gY - 35, '#ff595e', 10);
         addFloatText(gateX + 30, gY - 70, '-' + dmgToBase, '#ff595e', 14);
         if (baseHp <= 0) {
-          state.deaths++;
-          state.wave = Math.max(1, state.wave - 5);
-          state.killsInWave = 0;
-          baseHp = getStats().baseHp;
-          enemies = []; projectiles = []; particles = []; lightnings = []; bloodStains = []; floatTexts = []; coins = [];
-          transform.rhinoTimer = 0; transform.rhinoCd = 0;
-          const bonusGold = Math.round(state.gold * 0.5);
-          state.gold += bonusGold;
-          addFloatText(W * 0.5, H * 0.38, 'ВОРОТА ПРОРВАНЫ! ОТСТУПЛЕНИЕ НА 5 ВОЛН', '#ff595e', 20);
-          addFloatText(W * 0.5, H * 0.38 + 40, 'БОНУС ЗОЛОТА: +' + bonusGold + ' 🪙', '#ffd166', 18);
+          // Запуск восстановления
+          state.isRegenerating = true;
+          state.regenTimer = 60;
+          document.getElementById('regenOverlay').classList.add('open');
+          document.getElementById('regenTimer').textContent = '60';
+          // Останавливаем всех врагов и снаряды
+          for (const e of enemies) e.speed = 0;
+          // Очищаем проектiles
+          projectiles = [];
+          // Отключаем автоатаку и ЛКМ
+          isLkmHeld = false;
+          manualTarget = null;
+          // Звук?
           saveGame(); updateUI();
+          return; // Выходим из update
         } else {
           updateUI();
         }
@@ -1289,16 +1400,16 @@ function applyProjectileHit(p, target) {
     spawnBurst(p.x, p.y, '#6c757d', 8);
     return;
   }
-  if (p.kind === 'turret' || p.kind === 'minigun') {
+  if (p.kind === 'turret' || p.kind === 'minigun' || p.kind === 'mg') {
     target.hp -= p.dmg;
     target.hitFlash = 0.12;
-    if (p.kind === 'minigun') spawnBurst(p.x, p.y, '#ffd166', 4);
+    if (p.kind === 'minigun' || p.kind === 'mg') spawnBurst(p.x, p.y, '#ffd166', 4);
     spawnBlood(target.x, target.y - target.r, 5);
     addFloatText(target.x, target.y - target.h, '-' + p.dmg, '#a8dadc', 13);
     return;
   }
   Sound.playExplosion(p.kind, p.x);
-  const splashRadius = p.kind === 'poison' ? 105 : p.kind === 'bone' ? 100 : p.kind === 'lightning' ? 120 : p.kind === 'fire' ? 75 : p.kind === 'stone' ? 85 : p.kind === 'spiky' ? 90 : 65;
+  const splashRadius = p.kind === 'poison' ? 105 : p.kind === 'bone' ? 100 : p.kind === 'lightning' ? 120 : p.kind === 'fire' ? 75 : p.kind === 'stone' ? 85 : p.kind === 'ice' ? 100 : p.kind === 'spiky' ? 90 : 65;
   shake = 4.5;
   const burstColor = p.kind === 'fire' ? '#ff7b00' : p.kind === 'ice' ? '#4cc9f0' : p.kind === 'poison' ? '#52b788' : p.kind === 'bone' ? '#dee2e6' : p.kind === 'lightning' ? '#ffd166' : p.kind === 'stone' ? '#8d99ae' : p.kind === 'spiky' ? '#2d6a4f' : '#e63946';
   spawnBurst(p.x, p.y, burstColor, 18);
@@ -1418,12 +1529,25 @@ function drawCitadel() {
     ctx.fillStyle = '#ffd166'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(Math.ceil(state.minigunTimer) + 's', mx, my - 16);
   }
+  if (state.icetowerTimer > 0) {
+    const ix = gx + 18, iy = gY - 92;
+    ctx.fillStyle = '#4cc9f0'; ctx.strokeStyle = '#0e111a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(ix, iy, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e0f2fe';
+    ctx.beginPath(); ctx.arc(ix, iy, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffd166'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(Math.ceil(state.icetowerTimer / 60) + 'm', ix, iy - 16);
+  }
+  if (state.mgtowerTimer > 0) {
+    const mx = gx + 30, my = gY - 110;
+    ctx.fillStyle = '#adb5bd'; ctx.strokeStyle = '#0e111a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(mx - 15, my - 8, 30, 16, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd166'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(Math.ceil(state.mgtowerTimer / 60) + 'm', mx, my - 16);
+  }
 
   const range = getStats().turretRange;
-  ctx.strokeStyle = 'rgba(112, 214, 255, 0.16)'; ctx.lineWidth = 2;
-  ctx.setLineDash([6, 6]);
-  ctx.beginPath(); ctx.arc(gx, gY, range, -Math.PI * 0.48, 0); ctx.stroke();
-  ctx.setLineDash([]);
+  // Отключаем отрисовку радиуса, так как он неограничен, чтобы не мешать
   ctx.restore();
 }
 
@@ -1593,6 +1717,7 @@ function drawProjectiles() {
     else if (p.kind === 'spiky') { core = '#95d5b2'; outer = '#2d6a4f'; }
     else if (p.kind === 'turret') { core = '#ffffff'; outer = '#3a86ff'; }
     else if (p.kind === 'minigun') { core = '#ffd166'; outer = '#ff006e'; }
+    else if (p.kind === 'mg') { core = '#adb5bd'; outer = '#ffd166'; }
     for (let i = 0; i < p.trail.length; i++) {
       const t = p.trail[i];
       const ratio = (i + 1) / p.trail.length;
