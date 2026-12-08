@@ -1369,7 +1369,7 @@ function update(dt) {
         if (baseHp <= 0) {
           // Запуск восстановления
           state.isRegenerating = true;
-          state.regenTimer = 60;
+          state.regenTimer = 20;
           document.getElementById('regenOverlay').classList.add('open');
           document.getElementById('regenTimer').textContent = '60';
           // Останавливаем всех врагов и снаряды
