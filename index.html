@@ -8,353 +8,330 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{
-  background:radial-gradient(circle at 50% 8%,#1e1b4b 0%,#13183d 48%,#090d24 100%);
-  color:#eef2ff;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:radial-gradient(circle at 50% 10%,#0e1a33 0%,#060b18 55%,#02040a 100%);
+  color:#e2e8f8;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
   font-size:16px;line-height:1.5;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;position:relative
 }
-/* Нежно-пурпурный и барвинково-синий фон */
+/* Неоновая пурпурно-синяя дымка позади цифр */
 body::before{
-  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;filter:blur(52px);
+  content:"";position:fixed;inset:-10%;pointer-events:none;z-index:-2;filter:blur(75px);
   background:
-    radial-gradient(ellipse 68% 52% at 18% 28%,rgba(192,132,252,.28),transparent 72%),
-    radial-gradient(ellipse 62% 55% at 82% 62%,rgba(167,139,250,.25),transparent 72%),
-    radial-gradient(circle at 50% 85%,rgba(96,165,250,.24),transparent 68%),
-    radial-gradient(circle at 48% 18%,rgba(216,180,254,.20),transparent 65%);
-  animation:bgBreath 12s ease-in-out infinite alternate
+    radial-gradient(ellipse 55% 42% at 20% 32%,rgba(117,125,204,.24),transparent 70%),
+    radial-gradient(ellipse 50% 45% at 82% 62%,rgba(133,146,204,.20),transparent 70%),
+    radial-gradient(circle at 50% 85%,rgba(88,101,185,.22),transparent 65%);
+  animation:nebula 14s ease-in-out infinite alternate
 }
-@keyframes bgBreath{0%{opacity:.86;transform:scale(1)}100%{opacity:1;transform:scale(1.04)}}
-#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+@keyframes nebula{0%{transform:scale(1) translate(0,0);opacity:.85}100%{transform:scale(1.06) translate(-1%,1.5%);opacity:1}}
+#bg{position:fixed;inset:0;z-index:-1;pointer-events:none}
 
-/* Верхний логотип: белый с деликатным мерцанием и пурпурно-нежно-синими переливами */
-header{
-  text-align:center;padding:3.2rem 1rem 2rem;position:relative;z-index:2;
-  background:linear-gradient(180deg,rgba(196,181,253,.09) 0%,transparent 100%)
+/* Мини-радиоприёмник справа сверху */
+#radio{
+  position:fixed;top:16px;right:18px;z-index:20;width:48px;height:31px;border-radius:6px;cursor:pointer;
+  background:linear-gradient(180deg,#25324d,#121929);border:1px solid rgba(133,146,204,.35);
+  box-shadow:0 4px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.15);
+  display:flex;align-items:center;justify-content:space-between;padding:4px 6px;
+  transition:box-shadow .35s ease,border-color .35s ease,transform .2s ease
 }
+#radio::before{
+  content:"";position:absolute;top:-7px;right:9px;width:22px;height:2px;
+  background:linear-gradient(90deg,#757dcc,#cbd5e1);transform:rotate(-16deg);transform-origin:right center;border-radius:1px
+}
+#radio:hover{
+  border-color:rgba(125,211,252,.65);
+  box-shadow:0 4px 14px rgba(56,189,248,.28),inset 0 0 8px rgba(56,189,248,.2)
+}
+.r-dial{
+  width:23px;height:19px;border-radius:3px;background:#080d18;border:1px solid rgba(117,125,204,.25);
+  display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:3px 2px;overflow:hidden
+}
+.r-dial i{display:block;width:2px;height:3px;background:#5b6999;border-radius:1px;transition:background .3s}
+#radio.on .r-dial i{background:#7dd3fc;animation:eq .7s ease-in-out infinite alternate}
+#radio.on .r-dial i:nth-child(2){animation-delay:.18s}
+#radio.on .r-dial i:nth-child(3){animation-delay:.36s}
+#radio.on .r-dial i:nth-child(4){animation-delay:.12s}
+@keyframes eq{0%{height:3px}100%{height:12px}}
+.r-btn{
+  width:8px;height:8px;border-radius:50%;background:#5c1d28;border:1px solid rgba(248,113,113,.35);
+  box-shadow:0 0 4px rgba(220,38,38,.45);transition:all .3s ease
+}
+#radio.on .r-btn{
+  background:#ef4444;border-color:#fca5a5;
+  box-shadow:0 0 8px #ef4444,0 0 14px rgba(239,68,68,.75)
+}
+
+header{text-align:center;padding:2.9rem 1rem 1.7rem;position:relative;z-index:2}
 header h1{
-  display:inline-block;position:relative;
-  font-size:clamp(2rem,4.5vw,3rem);font-weight:800;letter-spacing:5px;text-transform:uppercase;
-  color:#ffffff;
-  text-shadow:0 0 12px rgba(255,255,255,.55),0 0 24px rgba(192,132,252,.45),0 0 38px rgba(96,165,250,.35);
-  animation:titleShimmer 5s ease-in-out infinite
+  display:inline-block;position:relative;font-size:clamp(2.3rem,5.2vw,3.55rem);font-weight:800;
+  letter-spacing:4px;text-transform:uppercase;color:#d6e4ff;
+  text-shadow:0 0 14px rgba(125,211,252,.38),0 0 28px rgba(56,189,248,.22);
+  animation:subtleFlicker 7s ease-in-out infinite
 }
+/* Встречные черно-белые переливы и голубой неоновый блик поверх заголовка */
 header h1::after{
   content:"VNIK MINI GAMES";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(110deg,transparent 25%,rgba(216,180,254,.85) 42%,rgba(255,255,255,.95) 50%,rgba(125,211,252,.85) 58%,transparent 75%);
-  background-size:240% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
-  animation:softWave 6s ease-in-out infinite
+  background:linear-gradient(105deg,
+    transparent 0%,
+    rgba(2,4,10,.78) 18%,
+    transparent 34%,
+    rgba(255,255,255,.92) 50%,
+    rgba(125,211,252,.85) 56%,
+    transparent 70%,
+    rgba(2,4,10,.75) 86%,
+    transparent 100%);
+  background-size:260% 100%;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:counterFlow 8.5s linear infinite
 }
-@keyframes titleShimmer{
-  0%,100%{opacity:.94;text-shadow:0 0 10px rgba(255,255,255,.45),0 0 22px rgba(192,132,252,.38),0 0 34px rgba(96,165,250,.28)}
-  35%{opacity:1;text-shadow:0 0 14px rgba(255,255,255,.65),0 0 28px rgba(216,180,254,.55),0 0 42px rgba(125,211,252,.42)}
-  70%{opacity:.88;text-shadow:0 0 9px rgba(255,255,255,.4),0 0 20px rgba(147,197,253,.45),0 0 32px rgba(192,132,252,.32)}
+@keyframes subtleFlicker{
+  0%,100%{opacity:.97;text-shadow:0 0 14px rgba(125,211,252,.36),0 0 26px rgba(56,189,248,.2)}
+  48%{opacity:1;text-shadow:0 0 18px rgba(125,211,252,.5),0 0 34px rgba(56,189,248,.3)}
+  50%{opacity:.93;text-shadow:0 0 11px rgba(125,211,252,.28)}
+  52%{opacity:1;text-shadow:0 0 17px rgba(125,211,252,.46),0 0 30px rgba(56,189,248,.26)}
 }
-@keyframes softWave{0%{background-position:130% 0}100%{background-position:-130% 0}}
+@keyframes counterFlow{
+  0%{background-position:130% 0}
+  50%{background-position:0% 0}
+  100%{background-position:-130% 0}
+}
+.sub-bg{
+  margin-top:.32rem;font-size:.66rem;letter-spacing:2.4px;text-transform:uppercase;
+  color:rgba(165,180,252,.26);font-weight:500;user-select:none
+}
 
-/* Основная сетка карточек */
-main{max-width:1080px;width:100%;margin:0 auto;padding:.6rem 1.5rem 6.5rem;flex:1;position:relative;z-index:2}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:1.3rem}
+main{max-width:1060px;width:100%;margin:0 auto;padding:.6rem 1.5rem 6.2rem;flex:1;position:relative;z-index:2}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.35rem}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:580px){.grid{grid-template-columns:1fr}}
 
+/* Металлические плитки в палитре LOOKCOLOR (индиго-барвинковый хром с потёртостью) */
 article{
-  background:linear-gradient(165deg,rgba(26,33,74,.92) 0%,rgba(14,19,48,.96) 100%);
-  backdrop-filter:blur(14px);
-  border:1px solid rgba(196,181,253,.14);border-radius:16px;padding:1.05rem;
-  display:flex;flex-direction:column;justify-content:space-between;gap:.85rem;
-  box-shadow:0 16px 34px -6px rgba(3,5,18,.88),0 6px 14px rgba(15,23,66,.55),inset 0 1px 0 rgba(255,255,255,.07);
-  transition:transform .35s cubic-bezier(.22,.61,.36,1),box-shadow .35s ease,border-color .35s ease
+  position:relative;border-radius:14px;padding:1.05rem;
+  display:flex;flex-direction:column;justify-content:space-between;gap:.82rem;
+  background:
+    radial-gradient(ellipse 80% 55% at 25% 18%,rgba(133,146,204,.16),transparent 65%),
+    radial-gradient(ellipse 70% 50% at 78% 82%,rgba(117,125,204,.12),transparent 65%),
+    repeating-linear-gradient(122deg,rgba(255,255,255,.025) 0px,rgba(255,255,255,.025) 1px,transparent 1px,transparent 6px),
+    repeating-linear-gradient(38deg,rgba(117,125,204,.02) 0px,rgba(117,125,204,.02) 1px,transparent 1px,transparent 11px),
+    linear-gradient(145deg,#202c47 0%,#141d31 52%,#0d1424 100%);
+  border:1px solid rgba(133,146,204,.32);
+  box-shadow:
+    0 14px 28px rgba(1,3,10,.78),
+    0 5px 12px rgba(5,10,24,.65),
+    inset 0 1px 0 rgba(203,213,245,.28),
+    inset 0 -1px 0 rgba(5,8,18,.8);
+  transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s ease,border-color .35s ease
 }
-/* Незаметное прижатие карточки при наведении */
-article:hover{
-  transform:translateY(2px) scale(.994);
-  border-color:rgba(196,181,253,.24);
-  box-shadow:0 9px 20px -4px rgba(3,5,18,.94),0 3px 8px rgba(15,23,66,.7),inset 0 1px 0 rgba(255,255,255,.04)
+/* При наведении на кнопку "Играть" карточка слегка приподнимается на 2px и выделяется */
+article:has(a:hover){
+  transform:translateY(-2px);
+  border-color:rgba(165,180,252,.52);
+  box-shadow:
+    0 18px 34px rgba(1,3,10,.88),
+    0 6px 16px rgba(117,125,204,.22),
+    inset 0 1px 0 rgba(224,231,255,.42),
+    inset 0 -1px 0 rgba(5,8,18,.85)
 }
 
-/* Углублённые окошки превью */
 .game-preview{
-  height:112px;border-radius:11px;display:flex;align-items:center;justify-content:center;
-  position:relative;overflow:hidden;border:1px solid rgba(147,197,253,.16);
-  background:radial-gradient(circle at 50% 45%,#15295c 0%,#08102b 100%);
-  box-shadow:inset 0 8px 20px rgba(2,4,15,.88),inset 0 0 12px rgba(56,189,248,.12)
+  height:122px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+  border:1px solid rgba(117,125,204,.26);
+  background:radial-gradient(circle at center,#0d1930,#050a14);
+  box-shadow:inset 0 4px 14px rgba(0,0,0,.75),0 1px 0 rgba(203,213,245,.15)
 }
 .game-preview::after{
   content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.05) 0%,transparent 45%,rgba(2,4,15,.4) 100%)
+  background:linear-gradient(180deg,rgba(255,255,255,.04) 0%,transparent 42%,rgba(0,0,0,.38) 100%)
 }
-h3{font-size:1.12rem;font-weight:700;color:#f8fafc;margin-bottom:.1rem;letter-spacing:.3px}
-.genre{font-size:.78rem;color:#c4b5fd;opacity:.85;text-transform:uppercase;letter-spacing:.7px}
 
-/* Кнопка Играть: плавное нежно-жёлтое свечение за 0.8с ТОЛЬКО при наведении на саму кнопку */
+h3{font-size:1.12rem;font-weight:700;color:#eef2ff;letter-spacing:.3px;margin-bottom:.12rem}
+.genre{font-size:.8rem;color:#a5b4fc;opacity:.82}
+
+/* Кнопка Играть: подсвечивается ТОЛЬКО само слово жёлтым за 0.8s */
 article a{
-  display:block;text-align:center;padding:.62rem 1rem;border-radius:10px;text-decoration:none;
-  font-weight:700;letter-spacing:1.1px;text-transform:uppercase;font-size:.82rem;color:#f5f3ff;
-  background:linear-gradient(135deg,rgba(99,102,241,.48) 0%,rgba(79,70,229,.38) 100%);
-  border:1px solid rgba(165,180,252,.36);
-  box-shadow:0 4px 12px rgba(15,23,66,.5),inset 0 1px 0 rgba(255,255,255,.15);
-  transition:border-color .8s ease,box-shadow .8s ease,color .8s ease,text-shadow .8s ease,background .8s ease,transform .25s ease
+  display:block;text-align:center;padding:.6rem .9rem;border-radius:8px;text-decoration:none;
+  font-weight:700;letter-spacing:1.1px;text-transform:uppercase;font-size:.82rem;
+  color:#dce6ff;
+  background:linear-gradient(180deg,rgba(46,61,99,.78) 0%,rgba(24,34,58,.92) 100%);
+  border:1px solid rgba(133,146,204,.34);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 8px rgba(0,0,0,.45);
+  transition:color .8s ease,text-shadow .8s ease,border-color .4s ease
 }
 article a:hover{
-  color:#fefce8;
-  background:linear-gradient(135deg,rgba(115,112,245,.58) 0%,rgba(92,84,235,.48) 100%);
-  border-color:rgba(254,240,138,.88);
-  text-shadow:0 0 9px rgba(254,249,195,.85),0 0 16px rgba(253,224,71,.5);
-  box-shadow:
-    0 0 14px rgba(254,240,138,.42),
-    0 0 26px rgba(253,224,71,.22),
-    inset 0 0 10px rgba(254,249,195,.25);
-  transform:translateY(-1px)
+  color:#fef08a;
+  text-shadow:0 0 8px rgba(254,240,138,.85),0 0 16px rgba(250,204,21,.55);
+  border-color:rgba(165,180,252,.5)
 }
 
-/* === Анимации и иконки игр === */
-/* 1. FireFly Idle */
-.preview-firefly{background:radial-gradient(circle at 50% 50%,#183b7a 0%,#07112b 100%)}
-.ff-core{width:12px;height:12px;border-radius:50%;background:#f0f9ff;box-shadow:0 0 14px 4px #7dd3fc,0 0 26px 8px rgba(192,132,252,.4);animation:ffPulse 2.4s ease-in-out infinite}
-.ff-ring{position:absolute;width:30px;height:30px;border-radius:50%;border:1px solid rgba(186,230,253,.5);animation:ffWave 2.6s ease-out infinite}
-.ff-orb{position:absolute;width:5px;height:5px;border-radius:50%;background:#e0f2fe;box-shadow:0 0 8px #7dd3fc}
-.ff-orb.o1{animation:ffOrbit1 4.2s linear infinite}
-.ff-orb.o2{width:4px;height:4px;background:#f3e8ff;box-shadow:0 0 8px #d8b4fe;animation:ffOrbit2 5.4s linear infinite}
-@keyframes ffPulse{0%,100%{transform:scale(.95)}50%{transform:scale(1.25)}}
-@keyframes ffWave{0%{transform:scale(.5);opacity:.85}100%{transform:scale(2.3);opacity:0}}
-@keyframes ffOrbit1{0%{transform:rotate(0deg) translateX(28px)}100%{transform:rotate(360deg) translateX(28px)}}
-@keyframes ffOrbit2{0%{transform:rotate(180deg) translateX(20px)}100%{transform:rotate(-180deg) translateX(20px)}}
+/* Превью игр (непрерывные мягкие анимации) */
+.p-ff{background:radial-gradient(circle,#11264a,#050a14)}
+.ff-core{width:12px;height:12px;border-radius:50%;background:#e0f2fe;box-shadow:0 0 14px 4px #38bdf8;animation:ffPulse 2.6s ease-in-out infinite}
+.ff-ring{position:absolute;width:38px;height:38px;border-radius:50%;border:1px solid rgba(125,211,252,.35);animation:ffWave 2.6s ease-out infinite}
+.ff-sat{position:absolute;width:5px;height:5px;border-radius:50%;background:#bae6fd;box-shadow:0 0 8px #7dd3fc;animation:ffOrbit 5s linear infinite}
+@keyframes ffPulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.22);opacity:1}}
+@keyframes ffWave{0%{transform:scale(.5);opacity:.7}100%{transform:scale(1.7);opacity:0}}
+@keyframes ffOrbit{0%{transform:rotate(0deg) translateX(26px)}100%{transform:rotate(360deg) translateX(26px)}}
 
-/* 2 & 3. NeonTank V2 / V3 */
-.grid-bg{
-  position:absolute;inset:-20px;opacity:.25;
-  background-image:linear-gradient(rgba(147,197,253,.4) 1px,transparent 1px),linear-gradient(90deg,rgba(147,197,253,.4) 1px,transparent 1px);
-  background-size:18px 18px;animation:gridPan 6s linear infinite
+.p-grid{
+  background-image:linear-gradient(rgba(117,125,204,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(117,125,204,.12) 1px,transparent 1px);
+  background-size:18px 18px;animation:gridMove 8s linear infinite
 }
-@keyframes gridPan{0%{transform:translate(0,0)}100%{transform:translate(18px,18px)}}
-.tank-stage{display:flex;align-items:center;gap:34px;position:relative;z-index:1}
-.tank{
-  width:28px;height:18px;border-radius:4px;background:#38bdf8;position:relative;
-  box-shadow:0 0 12px rgba(125,211,252,.75),inset 0 0 4px #f0f9ff;
-  animation:tankIdle 2s ease-in-out infinite
-}
-.tank::before{content:"";position:absolute;top:4px;left:6px;width:10px;height:10px;border-radius:2px;border:1px solid #f0f9ff}
-.tank::after{content:"";position:absolute;top:7px;right:-10px;width:11px;height:4px;background:#f0f9ff;border-radius:2px}
-.tank-shot{
-  position:absolute;left:38px;width:9px;height:3px;border-radius:2px;background:#f0f9ff;
-  box-shadow:0 0 8px #7dd3fc;animation:tankFire 1.6s ease-in infinite
-}
-.tank-target{
-  width:16px;height:16px;border-radius:3px;border:1.5px solid #f472b6;
-  box-shadow:0 0 10px rgba(244,114,182,.6);animation:targetHit 1.6s ease-in-out infinite
-}
-.tank.v3{background:#7dd3fc;box-shadow:0 0 14px rgba(186,230,253,.85)}
-.tank-shield{
-  position:absolute;inset:-6px;border-radius:8px;border:1.5px dashed #e0f2fe;
-  box-shadow:0 0 10px rgba(125,211,252,.5);animation:shieldSpin 5s linear infinite
-}
-.tank-beam{
-  width:36px;height:3px;border-radius:2px;
-  background:linear-gradient(90deg,#f0f9ff,#c084fc,transparent);
-  box-shadow:0 0 10px #7dd3fc;animation:beamPulse 1.3s ease-in-out infinite
-}
+@keyframes gridMove{0%{background-position:0 0}100%{background-position:18px 18px}}
+.tank{width:30px;height:19px;background:#38bdf8;border-radius:4px;position:relative;box-shadow:0 0 10px rgba(56,189,248,.65);animation:tankIdle 2.4s ease-in-out infinite}
+.tank::after{content:"";position:absolute;top:7px;right:-11px;width:13px;height:4px;background:#e0f2fe;border-radius:2px}
+.shot{width:7px;height:3px;border-radius:2px;background:#bae6fd;box-shadow:0 0 8px #38bdf8;margin-left:14px;animation:shoot 2.2s linear infinite}
+.tank.v3{background:#7dd3fc;box-shadow:0 0 12px rgba(125,211,252,.75)}
+.tank.v3::before{content:"";position:absolute;inset:-5px;border:1px solid rgba(165,180,252,.65);border-radius:7px;animation:shield 3s linear infinite}
 @keyframes tankIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
-@keyframes tankFire{0%{transform:translateX(0);opacity:1}75%{transform:translateX(38px);opacity:1}100%{transform:translateX(44px);opacity:0}}
-@keyframes targetHit{0%,70%{transform:scale(1)}82%{transform:scale(1.22);border-color:#fdf4ff}100%{transform:scale(1)}}
-@keyframes shieldSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
-@keyframes beamPulse{0%,100%{opacity:.4;transform:scaleX(.75)}50%{opacity:1;transform:scaleX(1.15)}}
+@keyframes shoot{0%{transform:translateX(0);opacity:1}80%{transform:translateX(42px);opacity:.9}100%{transform:translateX(50px);opacity:0}}
+@keyframes shield{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:.95;transform:scale(1.06)}}
 
-/* 4. Last Evasion */
-.preview-evasion{background:radial-gradient(circle at 68% 50%,#211c59 0%,#070e26 100%)}
-.ev-stars{position:absolute;inset:0;background-image:radial-gradient(#e0f2fe 1px,transparent 1px);background-size:24px 24px;opacity:.3;animation:starDrift 4s linear infinite}
-@keyframes starDrift{0%{background-position:0 0}100%{background-position:-48px 24px}}
-.evasion-ship{
-  width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:18px solid #bae6fd;
-  filter:drop-shadow(0 0 8px #7dd3fc);transform:translateX(-24px) rotate(35deg);
-  animation:shipDodge 2.8s ease-in-out infinite;z-index:1
+.p-ev{background:radial-gradient(circle at 70% 50%,#141d3b,#050914)}
+.ev-ship{
+  width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;
+  border-bottom:19px solid #7dd3fc;filter:drop-shadow(0 0 8px rgba(56,189,248,.75));
+  transform:translateX(-24px);animation:evade 3.2s ease-in-out infinite
 }
-.evasion-hole{
-  width:28px;height:28px;border-radius:50%;background:#030512;
-  border:2px solid #c084fc;box-shadow:0 0 16px #a855f7,inset 0 0 8px #7dd3fc;
-  transform:translateX(20px);animation:holePulse 2.4s ease-in-out infinite;z-index:1
+.ev-hole{
+  width:32px;height:32px;border-radius:50%;background:#02040a;
+  border:2px solid #8592cc;box-shadow:0 0 14px rgba(117,125,204,.65),inset 0 0 8px #757dcc;
+  transform:translateX(20px);animation:holeSpin 4s linear infinite
 }
-.evasion-hole::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid rgba(186,230,253,.4);animation:spinRing 3s linear infinite}
-@keyframes shipDodge{0%,100%{transform:translate(-26px,-7px) rotate(42deg)}50%{transform:translate(-18px,8px) rotate(22deg)}}
-@keyframes holePulse{0%,100%{transform:translateX(20px) scale(.95)}50%{transform:translateX(20px) scale(1.1)}}
-@keyframes spinRing{0%{transform:rotate(0deg) scaleX(.75)}100%{transform:rotate(360deg) scaleX(.75)}}
+@keyframes evade{0%,100%{transform:translate(-24px,-6px) rotate(12deg)}50%{transform:translate(-20px,7px) rotate(-10deg)}}
+@keyframes holeSpin{0%{transform:translateX(20px) rotate(0deg)}100%{transform:translateX(20px) rotate(360deg)}}
 
-/* 5. Угадайка */
-.ug-wrap{display:flex;gap:8px;align-items:center;z-index:1}
+.p-ug{gap:8px}
 .ug-card{
-  padding:5px 10px;border-radius:7px;font-weight:800;font-size:1.15rem;letter-spacing:1.5px;
-  color:#f0f9ff;background:rgba(56,189,248,.16);border:1px solid rgba(186,230,253,.45);
-  box-shadow:0 0 12px rgba(125,211,252,.25);animation:cardFloat 2.8s ease-in-out infinite
+  padding:5px 9px;border-radius:6px;font-weight:800;font-size:1.15rem;letter-spacing:1px;
+  color:#dbeafe;background:rgba(30,45,82,.75);border:1px solid rgba(133,146,204,.4);
+  box-shadow:0 4px 10px rgba(0,0,0,.45);animation:floatCard 3s ease-in-out infinite
 }
-.ug-card.mid{color:#f5d0fe;border-color:rgba(216,180,254,.55);background:rgba(192,132,252,.18);animation-delay:.4s}
-.ug-card.end{animation-delay:.8s}
-@keyframes cardFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.ug-card:nth-child(2){color:#fef08a;border-color:rgba(250,204,21,.45);animation-delay:.5s}
+.ug-card:nth-child(3){animation-delay:1s}
+@keyframes floatCard{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 
-/* 6. NeonSnake */
-.snake-wrap{display:flex;align-items:center;gap:5px;z-index:1}
-.snake-seg{width:13px;height:13px;border-radius:3px;background:#7dd3fc;box-shadow:0 0 8px rgba(125,211,252,.75);animation:snakeWave 1.8s ease-in-out infinite}
-.snake-seg:nth-child(2){animation-delay:.15s}
-.snake-seg:nth-child(3){animation-delay:.3s}
-.snake-seg.head{background:#f0f9ff;box-shadow:0 0 12px #bae6fd;animation-delay:.45s}
-.snake-orb{width:10px;height:10px;border-radius:50%;background:#f5d0fe;box-shadow:0 0 12px #d8b4fe;margin-left:14px;animation:orbBlink 1.4s ease-in-out infinite}
-@keyframes snakeWave{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}}
-@keyframes orbBlink{0%,100%{transform:scale(.9)}50%{transform:scale(1.28)}}
+.p-sn{gap:5px}
+.sn-s{width:13px;height:13px;border-radius:3px;background:#38bdf8;box-shadow:0 0 7px rgba(56,189,248,.6);animation:snakeWave 1.8s ease-in-out infinite}
+.sn-s:nth-child(2){animation-delay:.15s}
+.sn-s:nth-child(3){animation-delay:.3s}
+.sn-s.h{background:#e0f2fe;box-shadow:0 0 10px #7dd3fc;animation-delay:.45s}
+.sn-o{width:10px;height:10px;border-radius:50%;background:#c4b5fd;box-shadow:0 0 10px #a78bfa;margin-left:14px;animation:ffPulse 1.6s ease-in-out infinite}
+@keyframes snakeWave{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 
-/* 7. VRace */
-.preview-race{background:linear-gradient(180deg,#08112e 0%,#1a1852 100%)}
-.race-grid{
-  position:absolute;bottom:-12px;left:-20%;right:-20%;height:56%;
-  background-image:linear-gradient(rgba(186,230,253,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(192,132,252,.35) 1px,transparent 1px);
-  background-size:20px 12px;transform:perspective(110px) rotateX(58deg);
-  animation:roadMove .9s linear infinite
+.p-rc{flex-direction:column;justify-content:center;background:linear-gradient(180deg,#081124 0%,#122142 100%)}
+.rc-title{
+  font-size:1.45rem;font-weight:900;font-style:italic;letter-spacing:3px;color:#e0f2fe;
+  text-shadow:0 0 12px rgba(56,189,248,.75);z-index:1;animation:raceHover 2.2s ease-in-out infinite
 }
-@keyframes roadMove{0%{background-position:0 0}100%{background-position:0 24px}}
-.race-title{
-  position:relative;z-index:1;font-size:1.38rem;font-weight:900;font-style:italic;letter-spacing:3px;
-  background:linear-gradient(90deg,#f0f9ff,#bae6fd,#e9d5ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
-  filter:drop-shadow(0 0 10px rgba(125,211,252,.6));animation:raceHover 2s ease-in-out infinite
+.rc-road{
+  position:absolute;bottom:0;width:130%;height:46px;
+  background-image:linear-gradient(90deg,transparent 48%,rgba(125,211,252,.45) 50%,transparent 52%),
+                   repeating-linear-gradient(180deg,rgba(117,125,204,.22) 0px,rgba(117,125,204,.22) 2px,transparent 2px,transparent 10px);
+  transform:perspective(90px) rotateX(58deg);animation:roadRun .9s linear infinite
 }
-@keyframes raceHover{0%,100%{transform:translateY(-3px)}50%{transform:translateY(1px)}}
+@keyframes raceHover{0%,100%{transform:translateY(-2px)}50%{transform:translateY(2px)}}
+@keyframes roadRun{0%{background-position:0 0}100%{background-position:0 20px}}
 
-/* === Задний план внизу (под карточками игр) === */
-.bottom-corner{
-  position:fixed;bottom:10px;left:14px;z-index:1;pointer-events:none;
-  width:190px;height:52px;display:flex;align-items:flex-end
-}
+/* Нижний задний слой (уходит под карточки) */
+.bottom-layer{position:fixed;inset:auto 0 0 0;height:86px;z-index:1;pointer-events:none}
 #sparks{position:absolute;bottom:0;left:0;pointer-events:none}
 #badge{
-  position:relative;font-size:.74rem;font-weight:600;letter-spacing:1.4px;
-  color:rgba(224,242,254,.72);
-  text-shadow:0 0 6px rgba(125,211,252,.4);
-  animation:miniFlow 4s ease-in-out infinite
+  position:absolute;bottom:10px;left:14px;font-size:.58rem;font-weight:700;letter-spacing:1.4px;
+  text-transform:uppercase;color:rgba(165,180,252,.62);transition:text-shadow .14s ease
 }
-@keyframes miniFlow{
-  0%,100%{color:rgba(224,242,254,.68);text-shadow:0 0 5px rgba(125,211,252,.35)}
-  50%{color:rgba(245,208,254,.92);text-shadow:0 0 9px rgba(192,132,252,.65),0 0 14px rgba(125,211,252,.45)}
+.dragon-link{
+  position:absolute;bottom:12px;left:50%;transform:translateX(-50%);pointer-events:auto;
+  width:42px;height:42px;border-radius:50%;overflow:hidden;
+  border:1.5px solid rgba(133,146,204,.45);
+  box-shadow:0 4px 14px rgba(0,0,0,.75),0 0 12px rgba(117,125,204,.35);
+  transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease
 }
-
-.steam-center{
-  position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:1;
-  display:flex;align-items:center;justify-content:center
+.dragon-link:hover{
+  transform:translateX(-50%) scale(1.08);
+  border-color:#fef08a;
+  box-shadow:0 4px 16px rgba(0,0,0,.85),0 0 14px rgba(254,240,138,.55)
 }
-.steam-link{
-  display:inline-flex;align-items:center;justify-content:center;
-  width:36px;height:36px;border-radius:50%;overflow:hidden;
-  border:1.5px solid rgba(244,114,182,.65);
-  box-shadow:0 0 10px rgba(192,132,252,.35);
-  opacity:.82;transition:transform .3s ease,opacity .3s ease,box-shadow .3s ease
-}
-.steam-link:hover{
-  opacity:1;transform:scale(1.1);
-  box-shadow:0 0 14px rgba(244,114,182,.7),0 0 22px rgba(125,211,252,.45)
-}
-.steam-link img{width:100%;height:100%;object-fit:cover;display:block}
+.dragon-link img{width:100%;height:100%;object-fit:cover;display:block}
 </style>
 </head>
 <body>
 <canvas id="bg"></canvas>
 
+<button id="radio" type="button" title="Включить / выключить фоновую мелодию" aria-label="Радио">
+  <span class="r-dial"><i></i><i></i><i></i><i></i></span>
+  <span class="r-btn"></span>
+</button>
+
 <header>
   <h1>VNIK MINI GAMES</h1>
+  <div class="sub-bg">Браузерные авторские проекты.</div>
 </header>
 
 <main>
   <div class="grid">
     <article>
-      <div class="game-preview preview-firefly">
-        <div class="ff-ring"></div>
-        <div class="ff-core"></div>
-        <div class="ff-orb o1"></div>
-        <div class="ff-orb o2"></div>
-      </div>
+      <div class="game-preview p-ff"><div class="ff-ring"></div><div class="ff-core"></div><div class="ff-sat"></div></div>
       <div><h3>FireFly Idle</h3><div class="genre">Медитативный кликер</div></div>
       <a href="FireFly.Idle.html">Играть</a>
     </article>
 
     <article>
-      <div class="game-preview">
-        <div class="grid-bg"></div>
-        <div class="tank-stage">
-          <div class="tank"></div>
-          <div class="tank-shot"></div>
-          <div class="tank-target"></div>
-        </div>
-      </div>
+      <div class="game-preview p-grid"><div class="tank"></div><div class="shot"></div></div>
       <div><h3>NeonTank V2</h3><div class="genre">Танковая аркада</div></div>
       <a href="NeonTank.V2.html">Играть</a>
     </article>
 
     <article>
-      <div class="game-preview">
-        <div class="grid-bg"></div>
-        <div class="tank-stage">
-          <div class="tank v3"><div class="tank-shield"></div></div>
-          <div class="tank-beam"></div>
-        </div>
-      </div>
+      <div class="game-preview p-grid"><div class="tank v3"></div><div class="shot"></div></div>
       <div><h3>NeonTank V3</h3><div class="genre">Улучшенная танковая аркада</div></div>
       <a href="NeonTank.V3.html">Играть</a>
     </article>
 
     <article>
-      <div class="game-preview preview-evasion">
-        <div class="ev-stars"></div>
-        <div class="evasion-ship"></div>
-        <div class="evasion-hole"></div>
-      </div>
+      <div class="game-preview p-ev"><div class="ev-ship"></div><div class="ev-hole"></div></div>
       <div><h3>Last Evasion</h3><div class="genre">Экшен / Выживание</div></div>
       <a href="LastEvasion.html">Играть</a>
     </article>
 
     <article>
-      <div class="game-preview">
-        <div class="ug-wrap">
-          <span class="ug-card">01</span>
-          <span class="ug-card mid">?</span>
-          <span class="ug-card end">99</span>
-        </div>
-      </div>
+      <div class="game-preview p-ug"><span class="ug-card">01</span><span class="ug-card">?</span><span class="ug-card">99</span></div>
       <div><h3>Угадайка</h3><div class="genre">Классическая логика</div></div>
       <a href="Ugadaika.html">Играть</a>
     </article>
 
     <article>
-      <div class="game-preview">
-        <div class="grid-bg"></div>
-        <div class="snake-wrap">
-          <div class="snake-seg" style="opacity:.5"></div>
-          <div class="snake-seg" style="opacity:.75"></div>
-          <div class="snake-seg" style="opacity:.92"></div>
-          <div class="snake-seg head"></div>
-          <div class="snake-orb"></div>
-        </div>
+      <div class="game-preview p-grid p-sn">
+        <div class="sn-s" style="opacity:.45"></div>
+        <div class="sn-s" style="opacity:.7"></div>
+        <div class="sn-s" style="opacity:.9"></div>
+        <div class="sn-s h"></div>
+        <div class="sn-o"></div>
       </div>
       <div><h3>NeonSnake</h3><div class="genre">Неоновая аркада</div></div>
       <a href="NeonSnake.html">Играть</a>
     </article>
 
     <article>
-      <div class="game-preview preview-race">
-        <div class="race-grid"></div>
-        <div class="race-title">V-RACE</div>
-      </div>
+      <div class="game-preview p-rc"><div class="rc-title">V-RACE</div><div class="rc-road"></div></div>
       <div><h3>VRace</h3><div class="genre">Гоночная аркада</div></div>
       <a href="VRace.html">Играть</a>
     </article>
   </div>
 </main>
 
-<div class="bottom-corner">
-  <canvas id="sparks" width="190" height="58"></canvas>
+<div class="bottom-layer">
+  <canvas id="sparks" width="180" height="86"></canvas>
   <span id="badge">Vnik Mini Games</span>
-</div>
-
-<div class="steam-center">
-  <a href="https://steamcommunity.com/profiles/76561199868106599/" target="_blank" rel="noopener noreferrer" class="steam-link" title="DragoVMG">
+  <a href="https://steamcommunity.com/profiles/76561199868106599/edit/info" target="_blank" rel="noopener noreferrer" class="dragon-link" title="DragoVMG — Профиль Steam">
     <img src="DragoVMG.jpg" alt="DragoVMG">
   </a>
 </div>
 
 <script>
+/* Бегущие цифры и символы в синих и пурпурных тонах + искры внизу слева */
 const bg=document.getElementById('bg'),bCtx=bg.getContext('2d'),
 sp=document.getElementById('sparks'),sCtx=sp.getContext('2d'),
-badge=document.getElementById('badge'),chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+*#';
+badge=document.getElementById('badge'),chars='0123456789ABCDEF+*#';
 let rows=[],sparks=[],burst=0;
 
 const makeLine=l=>Array.from({length:l},()=>chars[Math.random()*chars.length|0]).join('   ');
@@ -364,16 +341,19 @@ function resize(){
   bCtx.font='600 13px monospace';
   rows=Array.from({length:Math.ceil(bg.height/28)},(_,i)=>{
     const t=makeLine(Math.ceil(bg.width/18)+20),w=bCtx.measureText(t).width,d=i%2?-1:1;
-    return{y:i*28+18,x:d<0?0:-w/2,w,s:d*(.24+(i%4)*.11),b:i%3===0,t:t+'   '+t};
+    const palette=['rgba(125,211,252,.13)','rgba(117,125,204,.14)','rgba(167,139,250,.11)','rgba(96,165,250,.09)'];
+    return{y:i*28+18,x:d<0?0:-w/2,w,s:d*(.24+(i%4)*.11),c:palette[i%palette.length],t:t+'   '+t};
   });
 }
 
 function emit(n){
-  const ox=10+Math.random()*(badge.offsetWidth||110),oy=sp.height-12;
+  const ox=18+Math.random()*Math.max(40,badge.offsetWidth-10),oy=sp.height-16;
   for(let i=0;i<n;i++){
-    const a=-Math.PI*(.15+Math.random()*.7),v=.8+Math.random()*1.8;
-    sparks.push({x:ox,y:oy,px:ox,py:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:0,m:16+Math.random()*18,h:Math.random()>.45?210:275});
+    const a=-Math.PI*(.15+Math.random()*.7),v=1.1+Math.random()*2.4;
+    sparks.push({x:ox,y:oy,px:ox,py:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:0,m:16+Math.random()*20,h:215+Math.random()*45});
   }
+  badge.style.textShadow='0 0 8px #a5b4fc,0 0 14px #7dd3fc';
+  setTimeout(()=>badge.style.textShadow='',140);
 }
 
 function loop(){
@@ -382,21 +362,126 @@ function loop(){
     r.x+=r.s;
     if(r.s<0&&r.x<=-r.w)r.x+=r.w;
     if(r.s>0&&r.x>=0)r.x-=r.w;
-    bCtx.fillStyle=r.b?'rgba(196,181,253,.10)':'rgba(147,197,253,.05)';
+    bCtx.fillStyle=r.c;
     bCtx.fillText(r.t,r.x,r.y);
   }
   sCtx.clearRect(0,0,sp.width,sp.height);
-  if(--burst<=0){emit(2+(Math.random()*3|0));burst=55+(Math.random()*95|0)}
+  if(--burst<=0){emit(3+(Math.random()*4|0));burst=75+(Math.random()*130|0)}
   for(let i=sparks.length-1;i>=0;i--){
     const p=sparks[i];
-    p.px=p.x;p.py=p.y;p.x+=p.vx;p.y+=p.vy;p.vy+=.08;
+    p.px=p.x;p.py=p.y;p.x+=p.vx;p.y+=p.vy;p.vy+=.12;
     if(++p.l>=p.m){sparks.splice(i,1);continue}
-    sCtx.strokeStyle=`hsla(${p.h},95%,78%,${(1-p.l/p.m)*.75})`;
-    sCtx.lineWidth=1.1;sCtx.beginPath();sCtx.moveTo(p.px,p.py);sCtx.lineTo(p.x,p.y);sCtx.stroke();
+    sCtx.strokeStyle=`hsla(${p.h},90%,72%,${1-p.l/p.m})`;
+    sCtx.lineWidth=1.3;sCtx.beginPath();sCtx.moveTo(p.px,p.py);sCtx.lineTo(p.x,p.y);sCtx.stroke();
   }
   requestAnimationFrame(loop);
 }
 resize();addEventListener('resize',resize);loop();
+
+/* Радиоприёмник: релакс-мелодия с автопаузой при переключении вкладки/окна */
+const radioBtn=document.getElementById('radio');
+let ac=null,master=null,timer=null,playing=false,pausedByBlur=false,step=0;
+
+const chords=[
+  [174.61,220.00,261.63,329.63], // Fmaj7
+  [164.81,196.00,246.94,293.66], // Em7
+  [220.00,261.63,329.63,392.00], // Am7
+  [196.00,246.94,293.66,329.63]  // G6
+];
+const arp=[523.25,659.25,587.33,493.88,440.00,523.25,392.00,493.88];
+
+function initAudio(){
+  if(ac)return;
+  const Ctx=window.AudioContext||window.webkitAudioContext;
+  ac=new Ctx();
+  master=ac.createGain();
+  master.gain.value=0.0001;
+
+  const filter=ac.createBiquadFilter();
+  filter.type='lowpass';
+  filter.frequency.value=1450;
+
+  const delay=ac.createDelay();
+  delay.delayTime.value=0.38;
+  const fb=ac.createGain();
+  fb.gain.value=0.32;
+  delay.connect(fb);fb.connect(delay);
+
+  filter.connect(master);
+  filter.connect(delay);
+  delay.connect(master);
+  master.connect(ac.destination);
+  ac._in=filter;
+}
+
+function playStep(){
+  if(!playing||!ac||ac.state!=='running')return;
+  const now=ac.currentTime;
+  if(step%4===0){
+    const ch=chords[(step/4)%chords.length];
+    ch.forEach(freq=>{
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type='sine';o.frequency.setValueAtTime(freq,now);
+      g.gain.setValueAtTime(0.0001,now);
+      g.gain.linearRampToValueAtTime(0.032,now+0.45);
+      g.gain.exponentialRampToValueAtTime(0.0001,now+2.4);
+      o.connect(g);g.connect(ac._in);
+      o.start(now);o.stop(now+2.5);
+    });
+  }
+  const note=arp[step%arp.length];
+  const o2=ac.createOscillator(),g2=ac.createGain();
+  o2.type='triangle';o2.frequency.setValueAtTime(note,now);
+  g2.gain.setValueAtTime(0.0001,now);
+  g2.gain.linearRampToValueAtTime(0.026,now+0.06);
+  g2.gain.exponentialRampToValueAtTime(0.0001,now+0.85);
+  o2.connect(g2);g2.connect(ac._in);
+  o2.start(now);o2.stop(now+0.9);
+  step++;
+}
+
+function startRadio(){
+  initAudio();
+  if(ac.state==='suspended')ac.resume();
+  playing=true;
+  radioBtn.classList.add('on');
+  master.gain.cancelScheduledValues(ac.currentTime);
+  master.gain.setTargetAtTime(0.85,ac.currentTime,0.25);
+  if(!timer){playStep();timer=setInterval(playStep,620);}
+}
+
+function stopRadio(keepState){
+  if(!ac)return;
+  master.gain.cancelScheduledValues(ac.currentTime);
+  master.gain.setTargetAtTime(0.0001,ac.currentTime,0.12);
+  clearInterval(timer);timer=null;
+  if(!keepState){
+    playing=false;
+    pausedByBlur=false;
+    radioBtn.classList.remove('on');
+  }
+}
+
+radioBtn.addEventListener('click',()=>{
+  if(playing)stopRadio(false);
+  else startRadio();
+});
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    if(playing){pausedByBlur=true;stopRadio(true);}
+  }else if(pausedByBlur){
+    pausedByBlur=false;startRadio();
+  }
+});
+
+window.addEventListener('blur',()=>{
+  if(playing){pausedByBlur=true;stopRadio(true);}
+});
+
+window.addEventListener('focus',()=>{
+  if(pausedByBlur&&!document.hidden){pausedByBlur=false;startRadio();}
+});
 </script>
 </body>
 </html>
