@@ -2,468 +2,771 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vnik Mini Games — Портал игр</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cG9seWdvbiBwb2ludHM9IjUwLDEwIDkwLDkwIDEwLDkwIiBmaWxsPSIjMzRhZGZmIi8+PC9zdmc+">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><filter id='glow'><feGaussianBlur stdDeviation='3' result='blur'/><feMerge><feMergeNode in='blur'/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs><text x='50' y='75' font-family='Arial,sans-serif' font-weight='900' font-size='80' text-anchor='middle' fill='%2338bdf8' stroke='%23a78bfa' stroke-width='4' filter='url(%23glow)'>V</text></svg>">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: radial-gradient(circle at 50% 10%, #0e1a33 0%, #060b18 55%, #02040a 100%);
-    color: #e2e8f0;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    font-size: 16px;
-    line-height: 1.5;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    overflow-x: hidden;
-    position: relative;
-  }
-  
-  /* Неоновая пурпурно-синяя дымка позади цифр */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background: 
-      radial-gradient(ellipse at 20% 30%, rgba(138, 43, 226, 0.15) 0%, transparent 50%),
-      radial-gradient(ellipse at 80% 70%, rgba(0, 150, 255, 0.1) 0%, transparent 50%);
-    animation: bg-pulse 12s infinite alternate ease-in-out;
-  }
-  @keyframes bg-pulse {
-    0% { opacity: 0.7; transform: scale(1); }
-    100% { opacity: 1; transform: scale(1.05); }
-  }
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:radial-gradient(circle at 50% 10%,#0e1a33 0%,#060b18 55%,#02040a 100%);
+  color:#e2e8f8;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  font-size:16px;line-height:1.5;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;position:relative
+}
+body::before{
+  content:"";position:fixed;inset:-10%;pointer-events:none;z-index:-2;filter:blur(75px);
+  background:
+    radial-gradient(ellipse 55% 42% at 20% 32%,rgba(117,125,204,.24),transparent 70%),
+    radial-gradient(ellipse 50% 45% at 82% 62%,rgba(133,146,204,.20),transparent 70%),
+    radial-gradient(circle at 50% 85%,rgba(88,101,185,.22),transparent 65%);
+  animation:nebula 14s ease-in-out infinite alternate
+}
+@keyframes nebula{0%{transform:scale(1) translate(0,0);opacity:.85}100%{transform:scale(1.06) translate(-1%,1.5%);opacity:1}}
+#bg{position:fixed;inset:0;z-index:-1;pointer-events:none}
 
-  /* Сетка цифр на фоне */
-  .bg-grid {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    display: grid;
-    grid-template-columns: repeat(20, 1fr);
-    gap: 15px;
-    padding: 20px;
-    opacity: 0.2;
-    color: #4a90e2;
-    font-family: 'Courier New', monospace;
-    font-size: 10px;
-    font-weight: bold;
-    overflow: hidden;
-  }
+#radio{
+  position:fixed;top:16px;right:18px;z-index:20;width:48px;height:31px;border-radius:6px;cursor:pointer;
+  background:linear-gradient(180deg,#25324d,#121929);border:1px solid rgba(133,146,204,.35);
+  box-shadow:0 4px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.15);
+  display:flex;align-items:center;justify-content:space-between;padding:4px 6px;
+  transition:box-shadow .35s ease,border-color .35s ease,transform .2s ease
+}
+#radio::before{
+  content:"";position:absolute;top:-7px;right:9px;width:22px;height:2px;
+  background:linear-gradient(90deg,#757dcc,#cbd5e1);transform:rotate(-16deg);transform-origin:right center;border-radius:1px
+}
+#radio:hover{
+  border-color:rgba(125,211,252,.65);
+  box-shadow:0 4px 14px rgba(56,189,248,.28),inset 0 0 8px rgba(56,189,248,.2)
+}
+.r-dial{
+  width:23px;height:19px;border-radius:3px;background:#080d18;border:1px solid rgba(117,125,204,.25);
+  display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:3px 2px;overflow:hidden
+}
+.r-dial i{display:block;width:2px;height:3px;background:#5b6999;border-radius:1px;transition:background .3s}
+#radio.on .r-dial i{background:#7dd3fc;animation:eq .7s ease-in-out infinite alternate}
+#radio.on .r-dial i:nth-child(2){animation-delay:.18s}
+#radio.on .r-dial i:nth-child(3){animation-delay:.36s}
+#radio.on .r-dial i:nth-child(4){animation-delay:.12s}
+@keyframes eq{0%{height:3px}100%{height:12px}}
+.r-btn{
+  width:8px;height:8px;border-radius:50%;background:#5c1d28;border:1px solid rgba(248,113,113,.35);
+  box-shadow:0 0 4px rgba(220,38,38,.45);transition:all .3s ease
+}
+#radio.on .r-btn{
+  background:#ef4444;border-color:#fca5a5;
+  box-shadow:0 0 8px #ef4444,0 0 14px rgba(239,68,68,.75)
+}
 
-  /* Шапка */
-  header {
-    text-align: center;
-    padding: 60px 20px 40px;
-    position: relative;
-    z-index: 2;
-  }
-  h1 {
-    font-size: clamp(36px, 6vw, 64px);
-    font-weight: 900;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    background: linear-gradient(180deg, #ffffff 0%, #a0c4ff 60%, #4a90e2 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 0 15px rgba(74, 144, 226, 0.6)) drop-shadow(0 0 30px rgba(74, 144, 226, 0.3));
-    margin-bottom: 10px;
-    position: relative;
-  }
-  .subtitle {
-    font-size: 14px;
-    color: #6b7c93;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-  }
+header{text-align:center;padding:2.9rem 1rem 1.7rem;position:relative;z-index:2}
+header h1{
+  display:inline-block;position:relative;font-size:clamp(2.3rem,5.2vw,3.55rem);font-weight:800;
+  letter-spacing:4px;text-transform:uppercase;color:#d6e4ff;
+  text-shadow:0 0 14px rgba(125,211,252,.38),0 0 28px rgba(56,189,248,.22);
+  animation:subtleFlicker 7s ease-in-out infinite
+}
+header h1::after{
+  content:"VNIK MINI GAMES";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,
+    transparent 0%,
+    rgba(2,4,10,.78) 18%,
+    transparent 34%,
+    rgba(255,255,255,.92) 50%,
+    rgba(125,211,252,.85) 56%,
+    transparent 70%,
+    rgba(2,4,10,.75) 86%,
+    transparent 100%);
+  background-size:260% 100%;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:counterFlow 8.5s linear infinite
+}
+@keyframes subtleFlicker{
+  0%,100%{opacity:.97;text-shadow:0 0 14px rgba(125,211,252,.36),0 0 26px rgba(56,189,248,.2)}
+  48%{opacity:1;text-shadow:0 0 18px rgba(125,211,252,.5),0 0 34px rgba(56,189,248,.3)}
+  50%{opacity:.93;text-shadow:0 0 11px rgba(125,211,252,.28)}
+  52%{opacity:1;text-shadow:0 0 17px rgba(125,211,252,.46),0 0 30px rgba(56,189,248,.26)}
+}
+@keyframes counterFlow{
+  0%{background-position:130% 0}
+  50%{background-position:0% 0}
+  100%{background-position:-130% 0}
+}
+.sub-bg{
+  margin-top:.32rem;font-size:.66rem;letter-spacing:2.4px;text-transform:uppercase;
+  color:rgba(165,180,252,.26);font-weight:500;user-select:none
+}
 
-  /* Сетка карточек */
-  .container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 20px 80px;
-    position: relative;
-    z-index: 2;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 30px;
-  }
+main{max-width:1060px;width:100%;margin:0 auto;padding:.6rem 1.5rem 6.2rem;flex:1;position:relative;z-index:2}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.35rem}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:580px){.grid{grid-template-columns:1fr}}
 
-  /* Карточка */
-  .game-card {
-    background: linear-gradient(180deg, rgba(22, 30, 48, 0.9) 0%, rgba(11, 16, 28, 0.95) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 16px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
-    text-decoration: none;
-    color: inherit;
-  }
-  .game-card:hover {
-    transform: translateY(-4px);
-    border-color: rgba(74, 144, 226, 0.4);
-    box-shadow: 0 10px 30px -10px rgba(74, 144, 226, 0.3);
-  }
+article{
+  position:relative;border-radius:14px;padding:1.05rem;
+  display:flex;flex-direction:column;justify-content:space-between;gap:.82rem;
+  background:
+    radial-gradient(ellipse 80% 55% at 25% 18%,rgba(133,146,204,.16),transparent 65%),
+    radial-gradient(ellipse 70% 50% at 78% 82%,rgba(117,125,204,.12),transparent 65%),
+    repeating-linear-gradient(122deg,rgba(255,255,255,.025) 0px,rgba(255,255,255,.025) 1px,transparent 1px,transparent 6px),
+    repeating-linear-gradient(38deg,rgba(117,125,204,.02) 0px,rgba(117,125,204,.02) 1px,transparent 1px,transparent 11px),
+    linear-gradient(145deg,#202c47 0%,#141d31 52%,#0d1424 100%);
+  border:1px solid rgba(133,146,204,.32);
+  box-shadow:
+    0 14px 28px rgba(1,3,10,.78),
+    0 5px 12px rgba(5,10,24,.65),
+    inset 0 1px 0 rgba(203,213,245,.28),
+    inset 0 -1px 0 rgba(5,8,18,.8);
+  transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s ease,border-color .35s ease
+}
+article:has(a:hover){
+  transform:translateY(-2px);
+  border-color:rgba(165,180,252,.52);
+  box-shadow:
+    0 18px 34px rgba(1,3,10,.88),
+    0 6px 16px rgba(117,125,204,.22),
+    inset 0 1px 0 rgba(224,231,255,.42),
+    inset 0 -1px 0 rgba(5,8,18,.85)
+}
 
-  /* Превью */
-  .card-preview {
-    height: 160px;
-    background: #0a0f1c;
-    position: relative;
-    overflow: hidden;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
+.game-preview{
+  height:122px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+  border:1px solid rgba(117,125,204,.26);
+  background:radial-gradient(circle at center,#0d1930,#050a14);
+  box-shadow:inset 0 4px 14px rgba(0,0,0,.75),0 1px 0 rgba(203,213,245,.15)
+}
+.game-preview::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.04) 0%,transparent 42%,rgba(0,0,0,.38) 100%)
+}
 
-  /* Стили для превью DragoFireFly */
-  .preview-drago {
-    background: radial-gradient(circle at 50% 100%, #2a1010 0%, #0a0f1c 70%);
-  }
-  
-  /* Дракон */
-  .df-dragon {
-    position: absolute;
-    width: 60px;
-    height: 40px;
-    z-index: 3;
-    animation: df-fly 4s infinite ease-in-out alternate;
-  }
-  .df-dragon-body {
-    position: absolute;
-    width: 40px;
-    height: 24px;
-    background: #e63946;
-    border-radius: 12px 20px 10px 10px;
-    top: 8px;
-    left: 10px;
-    box-shadow: 0 0 10px rgba(230, 57, 70, 0.6);
-  }
-  .df-dragon-wing {
-    position: absolute;
-    width: 30px;
-    height: 30px;
-    background: #c1121f;
-    top: 0;
-    left: -10px;
-    clip-path: polygon(100% 0, 0 100%, 100% 100%);
-    transform-origin: bottom right;
-    animation: df-flap 0.3s infinite alternate ease-in-out;
-    border-radius: 2px;
-  }
-  .df-dragon-eye {
-    position: absolute;
-    width: 6px;
-    height: 6px;
-    background: #ffd166;
-    border-radius: 50%;
-    top: 14px;
-    left: 40px;
-    box-shadow: 0 0 5px #ffd166;
-    z-index: 4;
-  }
+h3{font-size:1.12rem;font-weight:700;color:#eef2ff;letter-spacing:.3px;margin-bottom:.12rem}
+.genre{font-size:.8rem;color:#a5b4fc;opacity:.82}
 
-  /* Огненный шлейф */
-  .df-fire {
-    position: absolute;
-    width: 120px;
-    height: 40px;
-    right: 20px;
-    bottom: 40px;
-    background: linear-gradient(90deg, transparent 0%, #ff7b00 40%, #ffd166 100%);
-    filter: blur(4px);
-    border-radius: 50%;
-    opacity: 0.8;
-    animation: df-fire-pulse 0.15s infinite alternate;
-    z-index: 2;
-  }
+article a{
+  display:block;text-align:center;padding:.6rem .9rem;border-radius:8px;text-decoration:none;
+  font-weight:700;letter-spacing:1.1px;text-transform:uppercase;font-size:.82rem;
+  color:#dce6ff;
+  background:linear-gradient(180deg,rgba(46,61,99,.78) 0%,rgba(24,34,58,.92) 100%);
+  border:1px solid rgba(133,146,204,.34);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 8px rgba(0,0,0,.45);
+  transition:color .8s ease,text-shadow .8s ease,border-color .4s ease
+}
+article a:hover{
+  color:#fef08a;
+  text-shadow:0 0 8px rgba(254,240,138,.85),0 0 16px rgba(250,204,21,.55);
+  border-color:rgba(165,180,252,.5)
+}
 
-  /* Молнии на фоне */
-  .df-lightning {
-    position: absolute;
-    width: 2px;
-    height: 100%;
-    background: #4cc9f0;
-    box-shadow: 0 0 10px #4cc9f0, 0 0 20px #4cc9f0;
-    opacity: 0;
-    z-index: 1;
-  }
-  .df-lightning.l1 {
-    left: 20%;
-    transform: rotate(15deg);
-    animation: df-flash 2.5s infinite;
-    animation-delay: 0.5s;
-  }
-  .df-lightning.l2 {
-    left: 70%;
-    transform: rotate(-20deg);
-    animation: df-flash 3.1s infinite;
-    animation-delay: 1.2s;
-  }
-  .df-lightning.l3 {
-    left: 85%;
-    transform: rotate(10deg);
-    animation: df-flash 1.9s infinite;
-    animation-delay: 2s;
-  }
+/* ========================================= */
+/* НОВОЕ ПРЕВЬЮ ДЛЯ DRAGOFIREFly             */
+/* ========================================= */
+.p-drago {
+  background: radial-gradient(circle at 30% 80%, #1a1030 0%, #050a14 80%);
+}
 
-  /* Анимации DragoFireFly */
-  @keyframes df-fly {
-    0% { transform: translate(0, 0); }
-    100% { transform: translate(0, -15px); }
-  }
-  @keyframes df-flap {
-    0% { transform: rotate(-10deg) scaleY(0.8); }
-    100% { transform: rotate(20deg) scaleY(1.1); }
-  }
-  @keyframes df-fire-pulse {
-    0% { transform: scale(1) translateX(0); opacity: 0.6; }
-    100% { transform: scale(1.1) translateX(10px); opacity: 1; }
-  }
-  @keyframes df-flash {
-    0%, 90%, 100% { opacity: 0; }
-    92%, 96% { opacity: 1; }
-    94% { opacity: 0.2; }
-  }
+/* Замок (Цитадель) */
+.df-castle {
+  position: absolute;
+  bottom: 15px;
+  left: 20px;
+  width: 40px;
+  height: 45px;
+  z-index: 2;
+}
+.df-castle-base {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 30px;
+  background: linear-gradient(180deg, #4a5568 0%, #2d3748 100%);
+  border-radius: 2px;
+  border: 1px solid #0e111a;
+}
+.df-castle-tower {
+  position: absolute;
+  bottom: 30px;
+  left: 10px;
+  width: 20px;
+  height: 15px;
+  background: linear-gradient(180deg, #718096 0%, #4a5568 100%);
+  border-radius: 2px 2px 0 0;
+  border: 1px solid #0e111a;
+}
+.df-castle-flag {
+  position: absolute;
+  top: -10px;
+  left: 17px;
+  width: 2px;
+  height: 10px;
+  background: #cbd5e1;
+}
+.df-castle-flag::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 2px;
+  width: 8px;
+  height: 6px;
+  background: #38bdf8;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
 
-  /* Превью для остальных игр (сохранено) */
-  .preview-idle {
-    background: radial-gradient(circle at center, #1a2a4a 0%, #0a0f1c 70%);
-  }
-  .idle-core {
-    width: 30px; height: 30px;
-    background: #fff;
-    border-radius: 50%;
-    box-shadow: 0 0 20px 10px rgba(160, 196, 255, 0.4), 0 0 40px 20px rgba(74, 144, 226, 0.2);
-    animation: pulse-core 2s infinite alternate;
-  }
-  @keyframes pulse-core {
-    0% { transform: scale(0.9); box-shadow: 0 0 20px 5px rgba(160, 196, 255, 0.3); }
-    100% { transform: scale(1.1); box-shadow: 0 0 30px 15px rgba(160, 196, 255, 0.6); }
-  }
-  .preview-tank {
-    background-image: 
-      linear-gradient(rgba(74, 144, 226, 0.1) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(74, 144, 226, 0.1) 1px, transparent 1px);
-    background-size: 20px 20px;
-    background-position: center;
-    background-color: #0a0f1c;
-  }
-  .tank-icon {
-    width: 50px; height: 20px;
-    background: #4cc9f0;
-    border-radius: 4px;
-    position: relative;
-    box-shadow: 0 0 10px rgba(76, 201, 240, 0.5);
-  }
-  .tank-icon::after {
-    content: '';
-    position: absolute; right: -15px; top: 5px;
-    width: 20px; height: 6px;
-    background: #4cc9f0;
-  }
-  .preview-snake {
-    background: #0a0f1c;
-  }
-  .snake-body {
-    display: flex; gap: 4px;
-  }
-  .snake-px {
-    width: 10px; height: 10px;
-    background: #52b788;
-    border-radius: 2px;
-    box-shadow: 0 0 5px rgba(82, 183, 136, 0.5);
-  }
-  .snake-px:nth-child(1) { opacity: 0.4; }
-  .snake-px:nth-child(2) { opacity: 0.7; }
-  .snake-px:nth-child(3) { background: #ffd166; box-shadow: 0 0 8px #ffd166; }
+/* Пушка и снаряд */
+.df-cannon {
+  position: absolute;
+  bottom: 35px;
+  left: 35px;
+  width: 15px;
+  height: 8px;
+  background: #a0aec0;
+  border-radius: 4px;
+  border: 1px solid #0e111a;
+  z-index: 3;
+  transform: rotate(-15deg);
+}
+.df-cannon::after {
+  content: "";
+  position: absolute;
+  top: -2px; right: -4px;
+  width: 6px; height: 12px;
+  background: #cbd5e1;
+  border-radius: 2px;
+}
+.df-projectile {
+  position: absolute;
+  bottom: 45px;
+  left: 45px;
+  width: 8px;
+  height: 8px;
+  background: #fef08a;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #fef08a, 0 0 20px #ff7b00;
+  z-index: 3;
+  animation: shootProjectile 1.5s linear infinite;
+}
 
-  /* Инфо и кнопка */
-  .card-info {
-    padding: 20px;
-    flex-grow: 1;
-    display: flex;
-    flex-direction: column;
-  }
-  .card-title {
-    font-size: 20px;
-    font-weight: 700;
-    color: #fff;
-    margin-bottom: 4px;
-  }
-  .card-desc {
-    font-size: 13px;
-    color: #8b9bb4;
-    margin-bottom: 20px;
-    flex-grow: 1;
-  }
-  .btn-play {
-    display: block;
-    width: 100%;
-    padding: 12px;
-    background: rgba(74, 144, 226, 0.1);
-    border: 1px solid rgba(74, 144, 226, 0.3);
-    border-radius: 8px;
-    color: #a0c4ff;
-    text-align: center;
-    font-weight: 600;
-    font-size: 14px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    transition: background 0.2s, border-color 0.2s, color 0.2s;
-  }
-  .game-card:hover .btn-play {
-    background: rgba(74, 144, 226, 0.2);
-    border-color: rgba(74, 144, 226, 0.6);
-    color: #fff;
-  }
+/* Враги (бегут справа налево) */
+.df-enemy {
+  position: absolute;
+  bottom: 15px;
+  width: 12px;
+  height: 16px;
+  background: #ef4444;
+  border-radius: 4px 4px 2px 2px;
+  border: 1px solid #0e111a;
+  z-index: 1;
+}
+.df-enemy.e1 { right: -20px; animation: runEnemy 2.5s linear infinite; animation-delay: 0s; }
+.df-enemy.e2 { right: -20px; animation: runEnemy 2.5s linear infinite; animation-delay: 0.8s; background: #a78bfa; }
+.df-enemy.e3 { right: -20px; animation: runEnemy 2.5s linear infinite; animation-delay: 1.6s; background: #4ade80; }
 
-  /* Футер */
-  footer {
-    text-align: center;
-    padding: 20px;
-    color: #4a5a72;
-    font-size: 12px;
-    position: relative;
-    z-index: 2;
-    margin-top: auto;
-  }
+/* Дракон (Бэт-силуэт) */
+.df-dragon {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 30px;
+  z-index: 4;
+  animation: dragonFly 3s ease-in-out infinite alternate;
+}
+.df-bat-wing-left, .df-bat-wing-right {
+  position: absolute;
+  width: 25px;
+  height: 20px;
+  background: #38bdf8;
+  top: 5px;
+  filter: drop-shadow(0 0 6px rgba(56,189,248,0.8));
+}
+.df-bat-wing-left {
+  left: 5px;
+  clip-path: polygon(100% 20%, 0 0, 20% 50%, 0 100%, 100% 80%);
+  transform-origin: right center;
+  animation: flapLeft 0.4s infinite alternate ease-in-out;
+}
+.df-bat-wing-right {
+  right: 5px;
+  clip-path: polygon(0 20%, 100% 0, 80% 50%, 100% 100%, 0 80%);
+  transform-origin: left center;
+  animation: flapRight 0.4s infinite alternate ease-in-out;
+}
+.df-bat-body {
+  position: absolute;
+  left: 25px;
+  top: 8px;
+  width: 10px;
+  height: 14px;
+  background: #e0f2fe;
+  border-radius: 50% 50% 20% 20%;
+  z-index: 5;
+  box-shadow: 0 0 8px #e0f2fe;
+}
+.df-bat-head {
+  position: absolute;
+  left: 27px;
+  top: 4px;
+  width: 6px;
+  height: 6px;
+  background: #e0f2fe;
+  border-radius: 50%;
+  z-index: 6;
+}
+.df-bat-eye {
+  position: absolute;
+  left: 29px;
+  top: 5px;
+  width: 2px;
+  height: 2px;
+  background: #a78bfa;
+  border-radius: 50%;
+  box-shadow: 0 0 4px #a78bfa;
+  z-index: 7;
+}
+
+@keyframes shootProjectile {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 1; }
+  20% { transform: translate(10px, -5px) scale(1); opacity: 1; }
+  100% { transform: translate(80px, -20px) scale(1); opacity: 0; }
+}
+@keyframes runEnemy {
+  0% { transform: translateX(0); opacity: 1; }
+  100% { transform: translateX(-120px); opacity: 0; }
+}
+@keyframes dragonFly {
+  0% { transform: translateX(-50%) translateY(0); }
+  100% { transform: translateX(-50%) translateY(-6px); }
+}
+@keyframes flapLeft {
+  0% { transform: rotate(-10deg) scaleY(0.8); }
+  100% { transform: rotate(15deg) scaleY(1.1); }
+}
+@keyframes flapRight {
+  0% { transform: rotate(10deg) scaleY(0.8); }
+  100% { transform: rotate(-15deg) scaleY(1.1); }
+}
+
+/* === ОСТАЛЬНЫЕ ПРЕВЬЮ === */
+.p-grid{
+  background-image:linear-gradient(rgba(117,125,204,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(117,125,204,.12) 1px,transparent 1px);
+  background-size:18px 18px;animation:gridMove 8s linear infinite
+}
+@keyframes gridMove{0%{background-position:0 0}100%{background-position:18px 18px}}
+.tank{width:30px;height:19px;background:#38bdf8;border-radius:4px;position:relative;box-shadow:0 0 10px rgba(56,189,248,.65);animation:tankIdle 2.4s ease-in-out infinite}
+.tank::after{content:"";position:absolute;top:7px;right:-11px;width:13px;height:4px;background:#e0f2fe;border-radius:2px}
+.shot{width:7px;height:3px;border-radius:2px;background:#bae6fd;box-shadow:0 0 8px #38bdf8;margin-left:14px;animation:shoot 2.2s linear infinite}
+.tank.v3{background:#7dd3fc;box-shadow:0 0 12px rgba(125,211,252,.75)}
+.tank.v3::before{content:"";position:absolute;inset:-5px;border:1px solid rgba(165,180,252,.65);border-radius:7px;animation:shield 3s linear infinite}
+@keyframes tankIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes shoot{0%{transform:translateX(0);opacity:1}80%{transform:translateX(42px);opacity:.9}100%{transform:translateX(50px);opacity:0}}
+@keyframes shield{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:.95;transform:scale(1.06)}}
+
+.p-ev{background:radial-gradient(circle at 70% 50%,#141d3b,#050914)}
+.ev-ship{
+  width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;
+  border-bottom:19px solid #7dd3fc;filter:drop-shadow(0 0 8px rgba(56,189,248,.75));
+  transform:translateX(-24px);animation:evade 3.2s ease-in-out infinite
+}
+.ev-hole{
+  width:32px;height:32px;border-radius:50%;background:#02040a;
+  border:2px solid #8592cc;box-shadow:0 0 14px rgba(117,125,204,.65),inset 0 0 8px #757dcc;
+  transform:translateX(20px);animation:holeSpin 4s linear infinite
+}
+@keyframes evade{0%,100%{transform:translate(-24px,-6px) rotate(12deg)}50%{transform:translate(-20px,7px) rotate(-10deg)}}
+@keyframes holeSpin{0%{transform:translateX(20px) rotate(0deg)}100%{transform:translateX(20px) rotate(360deg)}}
+
+.p-ug{gap:8px}
+.ug-card{
+  padding:5px 9px;border-radius:6px;font-weight:800;font-size:1.15rem;letter-spacing:1px;
+  color:#dbeafe;background:rgba(30,45,82,.75);border:1px solid rgba(133,146,204,.4);
+  box-shadow:0 4px 10px rgba(0,0,0,.45);animation:floatCard 3s ease-in-out infinite
+}
+.ug-card:nth-child(2){color:#fef08a;border-color:rgba(250,204,21,.45);animation-delay:.5s}
+.ug-card:nth-child(3){animation-delay:1s}
+@keyframes floatCard{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+
+.p-sn{gap:5px}
+.sn-s{width:13px;height:13px;border-radius:3px;background:#38bdf8;box-shadow:0 0 7px rgba(56,189,248,.6);animation:snakeWave 1.8s ease-in-out infinite}
+.sn-s:nth-child(2){animation-delay:.15s}
+.sn-s:nth-child(3){animation-delay:.3s}
+.sn-s.h{background:#e0f2fe;box-shadow:0 0 10px #7dd3fc;animation-delay:.45s}
+.sn-o{width:10px;height:10px;border-radius:50%;background:#c4b5fd;box-shadow:0 0 10px #a78bfa;margin-left:14px;animation:ffPulse 1.6s ease-in-out infinite}
+@keyframes snakeWave{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+
+/* === НОВОЕ ПРЕВЬЮ ДЛЯ VRACE === */
+.p-rc {
+  background: linear-gradient(180deg, #050a14 0%, #0d1930 100%);
+  perspective: 100px;
+  overflow: hidden;
+}
+.rc-sky {
+  position: absolute;
+  inset: 0;
+  background-image: 
+    radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.4) 0%, transparent 100%),
+    radial-gradient(1px 1px at 80% 30%, rgba(255,255,255,0.3) 0%, transparent 100%),
+    radial-gradient(1px 1px at 40% 10%, rgba(255,255,255,0.5) 0%, transparent 100%);
+}
+.rc-road {
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 150%;
+  height: 80px;
+  background: linear-gradient(180deg, #0f172a 0%, #020617 100%);
+  transform-origin: bottom center;
+  transform: perspective(100px) rotateX(60deg);
+  border-top: 2px solid #38bdf8;
+  box-shadow: 0 -5px 15px rgba(56,189,248,0.2);
+}
+.rc-line {
+  position: absolute;
+  left: 50%;
+  width: 4px;
+  height: 30px;
+  background: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
+  transform: translateX(-50%);
+  animation: roadMove 0.4s linear infinite;
+}
+.rc-line.l1 { animation-delay: 0s; top: 50px; }
+.rc-line.l2 { animation-delay: 0.15s; top: 50px; }
+.rc-line.l3 { animation-delay: 0.3s; top: 50px; }
+
+.rc-car {
+  position: absolute;
+  bottom: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30px;
+  height: 15px;
+  z-index: 3;
+  animation: carShake 0.1s infinite alternate;
+}
+.rc-car-body {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  border-radius: 4px 8px 2px 2px;
+  border: 1px solid #0e111a;
+  box-shadow: 0 0 15px rgba(56,189,248,0.6);
+}
+.rc-car-light {
+  position: absolute;
+  bottom: 2px;
+  left: -5px;
+  width: 10px;
+  height: 4px;
+  background: #fef08a;
+  box-shadow: 0 0 10px #fef08a;
+  border-radius: 2px;
+}
+.rc-speed {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0%, transparent 45%, rgba(255,255,255,0.1) 50%, transparent 55%, transparent 100%);
+  animation: speedLines 0.2s linear infinite;
+  opacity: 0.5;
+}
+
+@keyframes roadMove {
+  0% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, 40px) scale(0); opacity: 0; }
+}
+@keyframes carShake {
+  0% { transform: translateX(-50%) translateY(0); }
+  100% { transform: translateX(-50%) translateY(-1px); }
+}
+@keyframes speedLines {
+  0% { background-position: 0 0; }
+  100% { background-position: -200px 0; }
+}
+
+.bottom-layer{position:fixed;inset:auto 0 0 0;height:86px;z-index:1;pointer-events:none}
+#sparks{position:absolute;bottom:0;left:0;pointer-events:none}
+#badge{
+  position:absolute;bottom:10px;left:14px;font-size:.58rem;font-weight:700;letter-spacing:1.4px;
+  text-transform:uppercase;color:rgba(165,180,252,.62);transition:text-shadow .14s ease
+}
+.dragon-link{
+  position:absolute;bottom:12px;left:50%;transform:translateX(-50%);pointer-events:auto;
+  width:42px;height:42px;border-radius:50%;overflow:hidden;
+  border:1.5px solid rgba(133,146,204,.45);
+  box-shadow:0 4px 14px rgba(0,0,0,.75),0 0 12px rgba(117,125,204,.35);
+  transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease
+}
+.dragon-link:hover{
+  transform:translateX(-50%) scale(1.08);
+  border-color:#fef08a;
+  box-shadow:0 4px 16px rgba(0,0,0,.85),0 0 14px rgba(254,240,138,.55)
+}
+.dragon-link img{width:100%;height:100%;object-fit:cover;display:block}
 </style>
 </head>
 <body>
+<canvas id="bg"></canvas>
 
-<!-- Фоновая сетка цифр (генерируется скриптом для чистоты) -->
-<div class="bg-grid" id="bgGrid"></div>
+<button id="radio" type="button" title="Включить / выключить фоновую мелодию" aria-label="Радио">
+  <span class="r-dial"><i></i><i></i><i></i><i></i></span>
+  <span class="r-btn"></span>
+</button>
 
 <header>
   <h1>VNIK MINI GAMES</h1>
-  <div class="subtitle">Браузерные авторские проекты</div>
+  <div class="sub-bg">Браузерные авторские проекты.</div>
 </header>
 
-<div class="container">
-  <!-- DragoFireFly (Обновленная карточка) -->
-  <a href="DragoFireFly.html" class="game-card">
-    <div class="card-preview preview-drago">
-      <div class="df-lightning l1"></div>
-      <div class="df-lightning l2"></div>
-      <div class="df-lightning l3"></div>
-      <div class="df-fire"></div>
-      <div class="df-dragon">
-        <div class="df-dragon-wing"></div>
-        <div class="df-dragon-body"></div>
-        <div class="df-dragon-eye"></div>
+<main>
+  <div class="grid">
+    <!-- ОБНОВЛЕННАЯ ПЕРВАЯ КАРТОЧКА -->
+    <article>
+      <div class="game-preview p-drago">
+        <div class="df-castle">
+          <div class="df-castle-base"></div>
+          <div class="df-castle-tower"></div>
+          <div class="df-castle-flag"></div>
+        </div>
+        <div class="df-cannon"></div>
+        <div class="df-projectile"></div>
+        <div class="df-enemy e1"></div>
+        <div class="df-enemy e2"></div>
+        <div class="df-enemy e3"></div>
+        <div class="df-dragon">
+          <div class="df-bat-wing-left"></div>
+          <div class="df-bat-wing-right"></div>
+          <div class="df-bat-body"></div>
+          <div class="df-bat-head"></div>
+          <div class="df-bat-eye"></div>
+        </div>
       </div>
-    </div>
-    <div class="card-info">
-      <div class="card-title">DragoFireFly</div>
-      <div class="card-desc">Динамичный экшен с драконом, магазином обликов и боссами</div>
-      <div class="btn-play">Играть</div>
-    </div>
-  </a>
+      <div><h3>DragoFireFly</h3><div class="genre">Динамичный экшен с драконом</div></div>
+      <a href="DragoFireFly.html">Играть</a>
+    </article>
+    <!-- КОНЕЦ ПЕРВОЙ КАРТОЧКИ -->
 
-  <!-- NeonTank V2 -->
-  <a href="NeonTank.V2.html" class="game-card">
-    <div class="card-preview preview-tank">
-      <div class="tank-icon"></div>
-    </div>
-    <div class="card-info">
-      <div class="card-title">NeonTank V2</div>
-      <div class="card-desc">Танковая аркада</div>
-      <div class="btn-play">Играть</div>
-    </div>
-  </a>
+    <article>
+      <div class="game-preview p-grid"><div class="tank"></div><div class="shot"></div></div>
+      <div><h3>NeonTank V2</h3><div class="genre">Танковая аркада</div></div>
+      <a href="NeonTank.V2.html">Играть</a>
+    </article>
 
-  <!-- NeonTank V3 -->
-  <a href="NeonTank.V3.html" class="game-card">
-    <div class="card-preview preview-tank">
-      <div class="tank-icon" style="background: #a0c4ff; box-shadow: 0 0 15px rgba(160,196,255,0.6);"></div>
-    </div>
-    <div class="card-info">
-      <div class="card-title">NeonTank V3</div>
-      <div class="card-desc">Улучшенная танковая аркада</div>
-      <div class="btn-play">Играть</div>
-    </div>
-  </a>
+    <article>
+      <div class="game-preview p-grid"><div class="tank v3"></div><div class="shot"></div></div>
+      <div><h3>NeonTank V3</h3><div class="genre">Улучшенная танковая аркада</div></div>
+      <a href="NeonTank.V3.html">Играть</a>
+    </article>
 
-  <!-- NeonSnake -->
-  <a href="NeonSnake.html" class="game-card">
-    <div class="card-preview preview-snake">
-      <div class="snake-body">
-        <div class="snake-px"></div>
-        <div class="snake-px"></div>
-        <div class="snake-px"></div>
-        <div class="snake-px" style="background: #fff; box-shadow: 0 0 8px #fff;"></div>
+    <article>
+      <div class="game-preview p-ev"><div class="ev-ship"></div><div class="ev-hole"></div></div>
+      <div><h3>Last Evasion</h3><div class="genre">Экшен / Выживание</div></div>
+      <a href="LastEvasion.html">Играть</a>
+    </article>
+
+    <article>
+      <div class="game-preview p-ug"><span class="ug-card">01</span><span class="ug-card">?</span><span class="ug-card">99</span></div>
+      <div><h3>Угадайка</h3><div class="genre">Классическая логика</div></div>
+      <a href="Ugadaika.html">Играть</a>
+    </article>
+
+    <article>
+      <div class="game-preview p-grid p-sn">
+        <div class="sn-s" style="opacity:.45"></div>
+        <div class="sn-s" style="opacity:.7"></div>
+        <div class="sn-s" style="opacity:.9"></div>
+        <div class="sn-s h"></div>
+        <div class="sn-o"></div>
       </div>
-    </div>
-    <div class="card-info">
-      <div class="card-title">NeonSnake</div>
-      <div class="card-desc">Классическая змейка в неоновом стиле</div>
-      <div class="btn-play">Играть</div>
-    </div>
-  </a>
+      <div><h3>NeonSnake</h3><div class="genre">Неоновая аркада</div></div>
+      <a href="NeonSnake.html">Играть</a>
+    </article>
 
-  <!-- LastEvasion -->
-  <a href="LastEvasion.html" class="game-card">
-    <div class="card-preview preview-idle">
-      <div class="idle-core" style="background:#ffd166; box-shadow: 0 0 20px 10px rgba(255,209,102,0.4);"></div>
-    </div>
-    <div class="card-info">
-      <div class="card-title">LastEvasion</div>
-      <div class="card-desc">Уклонение от препятствий на время</div>
-      <div class="btn-play">Играть</div>
-    </div>
-  </a>
+    <!-- ОБНОВЛЕННАЯ КАРТОЧКА VRACE -->
+    <article>
+      <div class="game-preview p-rc">
+        <div class="rc-sky"></div>
+        <div class="rc-road">
+          <div class="rc-line l1"></div>
+          <div class="rc-line l2"></div>
+          <div class="rc-line l3"></div>
+        </div>
+        <div class="rc-speed"></div>
+        <div class="rc-car">
+          <div class="rc-car-light"></div>
+          <div class="rc-car-body"></div>
+        </div>
+      </div>
+      <div><h3>VRace</h3><div class="genre">Гоночная аркада</div></div>
+      <a href="VRace.html">Играть</a>
+    </article>
+    <!-- КОНЕЦ КАРТОЧКИ VRACE -->
+  </div>
+</main>
 
-  <!-- Ugadaika -->
-  <a href="Ugadaika.html" class="game-card">
-    <div class="card-preview preview-idle">
-       <div class="idle-core" style="background:#52b788; box-shadow: 0 0 20px 10px rgba(82,183,136,0.4);"></div>
-    </div>
-    <div class="card-info">
-      <div class="card-title">Ugadaika</div>
-      <div class="card-desc">Угадай число</div>
-      <div class="btn-play">Играть</div>
-    </div>
+<div class="bottom-layer">
+  <canvas id="sparks" width="180" height="86"></canvas>
+  <span id="badge">Vnik Mini Games</span>
+  <a href="https://steamcommunity.com/profiles/76561199868106599/edit/info" target="_blank" rel="noopener noreferrer" class="dragon-link" title="DragoVMG — Профиль Steam">
+    <img src="DragoVMG.jpg" alt="DragoVMG">
   </a>
-  
-  <!-- VRace -->
-  <a href="VRace.html" class="game-card">
-    <div class="card-preview preview-tank">
-       <div class="tank-icon" style="width: 40px; background: #ef476f; box-shadow: 0 0 15px rgba(239,71,111,0.6);"></div>
-    </div>
-    <div class="card-info">
-      <div class="card-title">VRace</div>
-      <div class="card-desc">Гонки</div>
-      <div class="btn-play">Играть</div>
-    </div>
-  </a>
-
 </div>
 
-<footer>
-  &copy; 2024 Vnik Mini Games. Все права защищены.
-</footer>
-
 <script>
-  // Генерация фоновой сетки цифр
-  const grid = document.getElementById('bgGrid');
-  const chars = '0123456789ABCDEF*';
-  let html = '';
-  for (let i = 0; i < 200; i++) {
-    const char = chars[Math.floor(Math.random() * chars.length)];
-    // Немного случайной яркости для каждой цифры
-    const opacity = (Math.random() * 0.5 + 0.1).toFixed(2);
-    html += `<span style="opacity:${opacity}">${char}</span>`;
-  }
-  grid.innerHTML = html;
-</script>
+/* Бегущие цифры и символы в синих и пурпурных тонах + искры внизу слева */
+const bg=document.getElementById('bg'),bCtx=bg.getContext('2d'),
+sp=document.getElementById('sparks'),sCtx=sp.getContext('2d'),
+badge=document.getElementById('badge'),chars='0123456789ABCDEF+*#';
+let rows=[],sparks=[],burst=0;
 
+const makeLine=l=>Array.from({length:l},()=>chars[Math.random()*chars.length|0]).join('   ');
+
+function resize(){
+  bg.width=innerWidth;bg.height=innerHeight;
+  bCtx.font='600 13px monospace';
+  rows=Array.from({length:Math.ceil(bg.height/28)},(_,i)=>{
+    const t=makeLine(Math.ceil(bg.width/18)+20),w=bCtx.measureText(t).width,d=i%2?-1:1;
+    const palette=['rgba(125,211,252,.13)','rgba(117,125,204,.14)','rgba(167,139,250,.11)','rgba(96,165,250,.09)'];
+    return{y:i*28+18,x:d<0?0:-w/2,w,s:d*(.24+(i%4)*.11),c:palette[i%palette.length],t:t+'   '+t};
+  });
+}
+
+function emit(n){
+  const ox=18+Math.random()*Math.max(40,badge.offsetWidth-10),oy=sp.height-16;
+  for(let i=0;i<n;i++){
+    const a=-Math.PI*(.15+Math.random()*.7),v=1.1+Math.random()*2.4;
+    sparks.push({x:ox,y:oy,px:ox,py:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:0,m:16+Math.random()*20,h:215+Math.random()*45});
+  }
+  badge.style.textShadow='0 0 8px #a5b4fc,0 0 14px #7dd3fc';
+  setTimeout(()=>badge.style.textShadow='',140);
+}
+
+function loop(){
+  bCtx.clearRect(0,0,bg.width,bg.height);
+  for(const r of rows){
+    r.x+=r.s;
+    if(r.s<0&&r.x<=-r.w)r.x+=r.w;
+    if(r.s>0&&r.x>=0)r.x-=r.w;
+    bCtx.fillStyle=r.c;
+    bCtx.fillText(r.t,r.x,r.y);
+  }
+  sCtx.clearRect(0,0,sp.width,sp.height);
+  if(--burst<=0){emit(3+(Math.random()*4|0));burst=75+(Math.random()*130|0)}
+  for(let i=sparks.length-1;i>=0;i--){
+    const p=sparks[i];
+    p.px=p.x;p.py=p.y;p.x+=p.vx;p.y+=p.vy;p.vy+=.12;
+    if(++p.l>=p.m){sparks.splice(i,1);continue}
+    sCtx.strokeStyle=`hsla(${p.h},90%,72%,${1-p.l/p.m})`;
+    sCtx.lineWidth=1.3;sCtx.beginPath();sCtx.moveTo(p.px,p.py);sCtx.lineTo(p.x,p.y);sCtx.stroke();
+  }
+  requestAnimationFrame(loop);
+}
+resize();addEventListener('resize',resize);loop();
+
+/* Радиоприёмник: релакс-мелодия с автопаузой при переключении вкладки/окна */
+const radioBtn=document.getElementById('radio');
+let ac=null,master=null,timer=null,playing=false,pausedByBlur=false,step=0;
+
+const chords=[
+  [174.61,220.00,261.63,329.63], // Fmaj7
+  [164.81,196.00,246.94,293.66], // Em7
+  [220.00,261.63,329.63,392.00], // Am7
+  [196.00,246.94,293.66,329.63]  // G6
+];
+const arp=[523.25,659.25,587.33,493.88,440.00,523.25,392.00,493.88];
+
+function initAudio(){
+  if(ac)return;
+  const Ctx=window.AudioContext||window.webkitAudioContext;
+  ac=new Ctx();
+  master=ac.createGain();
+  master.gain.value=0.0001;
+
+  const filter=ac.createBiquadFilter();
+  filter.type='lowpass';
+  filter.frequency.value=1450;
+
+  const delay=ac.createDelay();
+  delay.delayTime.value=0.38;
+  const fb=ac.createGain();
+  fb.gain.value=0.32;
+  delay.connect(fb);fb.connect(delay);
+
+  filter.connect(master);
+  filter.connect(delay);
+  delay.connect(master);
+  master.connect(ac.destination);
+  ac._in=filter;
+}
+
+function playStep(){
+  if(!playing||!ac||ac.state!=='running')return;
+  const now=ac.currentTime;
+  if(step%4===0){
+    const ch=chords[(step/4)%chords.length];
+    ch.forEach(freq=>{
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type='sine';o.frequency.setValueAtTime(freq,now);
+      g.gain.setValueAtTime(0.0001,now);
+      g.gain.linearRampToValueAtTime(0.032,now+0.45);
+      g.gain.exponentialRampToValueAtTime(0.0001,now+2.4);
+      o.connect(g);g.connect(ac._in);
+      o.start(now);o.stop(now+2.5);
+    });
+  }
+  const note=arp[step%arp.length];
+  const o2=ac.createOscillator(),g2=ac.createGain();
+  o2.type='triangle';o2.frequency.setValueAtTime(note,now);
+  g2.gain.setValueAtTime(0.0001,now);
+  g2.gain.linearRampToValueAtTime(0.026,now+0.06);
+  g2.gain.exponentialRampToValueAtTime(0.0001,now+0.85);
+  o2.connect(g2);g2.connect(ac._in);
+  o2.start(now);o2.stop(now+0.9);
+  step++;
+}
+
+function startRadio(){
+  initAudio();
+  if(ac.state==='suspended')ac.resume();
+  playing=true;
+  radioBtn.classList.add('on');
+  master.gain.cancelScheduledValues(ac.currentTime);
+  master.gain.setTargetAtTime(0.85,ac.currentTime,0.25);
+  if(!timer){playStep();timer=setInterval(playStep,620);}
+}
+
+function stopRadio(keepState){
+  if(!ac)return;
+  master.gain.cancelScheduledValues(ac.currentTime);
+  master.gain.setTargetAtTime(0.0001,ac.currentTime,0.12);
+  clearInterval(timer);timer=null;
+  if(!keepState){
+    playing=false;
+    pausedByBlur=false;
+    radioBtn.classList.remove('on');
+  }
+}
+
+radioBtn.addEventListener('click',()=>{
+  if(playing)stopRadio(false);
+  else startRadio();
+});
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    if(playing){pausedByBlur=true;stopRadio(true);}
+  }else if(pausedByBlur){
+    pausedByBlur=false;startRadio();
+  }
+});
+
+window.addEventListener('blur',()=>{
+  if(playing){pausedByBlur=true;stopRadio(true);}
+});
+
+window.addEventListener('focus',()=>{
+  if(pausedByBlur&&!document.hidden){pausedByBlur=false;startRadio();}
+});
+</script>
 </body>
 </html>
