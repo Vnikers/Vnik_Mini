@@ -329,6 +329,47 @@
     .surrender-paper .story { font-size: 12.5px; }
     .regen-timer { font-size: 48px; }
   }
+ /* ===== Подпись Vnik Mini Games (левый нижний угол) ===== */
+.vnik-signature {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 12;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  user-select: none;
+}
+.vnik-text {
+  font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: #ffd166;
+  text-shadow:
+    0 0 6px rgba(255, 209, 102, 0.9),
+    0 0 14px rgba(255, 180, 0, 0.6),
+    0 1px 0 #000;
+  animation: vnikFlicker 2.6s infinite ease-in-out;
+  position: relative;
+  z-index: 2;
+}
+@keyframes vnikFlicker {
+  0%, 100% { opacity: 0.92; text-shadow: 0 0 6px rgba(255,209,102,0.9), 0 0 14px rgba(255,180,0,0.6), 0 1px 0 #000; }
+  45%      { opacity: 1;    text-shadow: 0 0 10px rgba(255,230,140,1), 0 0 22px rgba(255,200,0,0.85), 0 1px 0 #000; }
+  50%      { opacity: 0.78; text-shadow: 0 0 4px rgba(255,209,102,0.5), 0 0 8px rgba(255,180,0,0.35), 0 1px 0 #000; }
+  55%      { opacity: 1;    text-shadow: 0 0 9px rgba(255,230,140,1), 0 0 20px rgba(255,200,0,0.8), 0 1px 0 #000; }
+}
+.vnik-sparks {
+  position: absolute;
+  left: -10px;
+  top: -22px;
+  width: 220px;
+  height: 60px;
+  pointer-events: none;
+  z-index: 1;
+}
 </style>
 </head>
 <body>
@@ -421,7 +462,11 @@
   <div class="upg-card" id="cardAutoDmg"><div class="upg-key">7</div><div class="upg-info"><div class="upg-title">🐉 Авто-урон</div><div class="upg-lv" id="lvAutoDmg">Ур. 1</div></div><div class="upg-cost" id="costAutoDmg">38 🪙</div></div>
   <div class="upg-card" id="cardAutoRate"><div class="upg-key">8</div><div class="upg-info"><div class="upg-title">🐉 Скор. авто</div><div class="upg-lv" id="lvAutoRate">Ур. 1</div></div><div class="upg-cost" id="costAutoRate">34 🪙</div></div>
 </div>
-
+<!-- Левый нижний угол: подпись Vnik Mini Games -->
+<div id="vnikSignature" class="vnik-signature">
+  <span class="vnik-text">Vnik Mini Games</span>
+  <canvas id="vnikSparks" class="vnik-sparks"></canvas>
+</div>
 <script>
 document.addEventListener('gesturestart', function(e) { e.preventDefault(); });
 document.addEventListener('dblclick', function(e) { e.preventDefault(); }, { passive: false });
@@ -1789,6 +1834,80 @@ function loop(now) {
 
 updateUI();
 requestAnimationFrame(loop);
+ /* ===== Искорки вокруг подписи Vnik Mini Games ===== */
+(function() {
+  const canvasSparks = document.getElementById('vnikSparks');
+  if (!canvasSparks) return;
+  const sCtx = canvasSparks.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const CW = 220, CH = 60;
+  canvasSparks.width = CW * dpr;
+  canvasSparks.height = CH * dpr;
+  sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  let sparks = [];
+  let burstTimer = 0;
+
+  function emitSparks(n) {
+    for (let i = 0; i < n; i++) {
+      const ox = CW * 0.5 + (Math.random() - 0.5) * 120;
+      const oy = CH * 0.65;
+      const angle = -Math.PI * (0.2 + Math.random() * 0.6);
+      const speed = 0.8 + Math.random() * 2.2;
+      sparks.push({
+        x: ox, y: oy,
+        px: ox, py: oy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0,
+        maxLife: 18 + Math.random() * 22,
+        size: 0.8 + Math.random() * 1.6,
+        hue: 45 + Math.random() * 15
+      });
+    }
+  }
+
+  function loopSparks() {
+    sCtx.clearRect(0, 0, CW, CH);
+
+    burstTimer--;
+    if (burstTimer <= 0) {
+      emitSparks(2 + Math.floor(Math.random() * 3));
+      burstTimer = 35 + Math.floor(Math.random() * 45);
+    }
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i];
+      p.px = p.x; p.py = p.y;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.045;
+      p.vx *= 0.995;
+      p.life++;
+
+      if (p.life >= p.maxLife || p.y > CH + 10) {
+        sparks.splice(i, 1);
+        continue;
+      }
+
+      const alpha = 1 - p.life / p.maxLife;
+      sCtx.strokeStyle = `hsla(${p.hue}, 100%, ${65 + Math.random() * 20}%, ${alpha})`;
+      sCtx.lineWidth = p.size;
+      sCtx.beginPath();
+      sCtx.moveTo(p.px, p.py);
+      sCtx.lineTo(p.x, p.y);
+      sCtx.stroke();
+
+      sCtx.fillStyle = `hsla(${p.hue}, 100%, 85%, ${alpha})`;
+      sCtx.beginPath();
+      sCtx.arc(p.x, p.y, p.size * 0.7, 0, Math.PI * 2);
+      sCtx.fill();
+    }
+
+    requestAnimationFrame(loopSparks);
+  }
+  loopSparks();
+})();
 </script>
 </body>
 </html>
