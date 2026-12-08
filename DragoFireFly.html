@@ -665,8 +665,8 @@ try {
 function saveGame() { try { localStorage.setItem('dragoFireFlyHardcoreV5', JSON.stringify(state)); } catch (e) {} }
 
 function getStats() {
-  const baseHp = Math.round(100 + (state.baseHpLv - 1) * 1000 * Math.pow(1.10, state.baseHpLv - 1));
-  const regenRate = Math.round(baseHp * (0.020 + (state.baseHpLv - 1) * 0.0036));
+  const baseHp = Math.round(100 + (state.baseHpLv - 1) * 200 * Math.pow(1.10, state.baseHpLv - 1));
+  const regenRate = Math.round(baseHp * (0.020 + (state.baseHpLv - 1) * 0.0025));
   const turretDmg = Math.round((10 + (state.turretDmgLv - 1) * 18) * Math.pow(1.05, state.turretDmgLv - 1));
   const lkmDmg = Math.round((12 + (state.lkmDmgLv - 1) * 19) * Math.pow(1.042, state.lkmDmgLv - 1));
   const autoDmg = Math.round((8 + (state.autoDmgLv - 1) * 12) * Math.pow(1.045, state.autoDmgLv - 1));
