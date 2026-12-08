@@ -115,7 +115,141 @@
       background-size: cover;
       background-position: center;
       border: none;
+      position: relative;
+      overflow: hidden;
     }
+
+    /* Неоновое превью для NeonTank.V2 */
+    .preview-tank2 {
+      background: linear-gradient(135deg, #0d1b33, #171038);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .tank-body-v2 {
+      width: 34px;
+      height: 24px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.8), inset 0 0 8px rgba(56, 189, 248, 0.4);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tank-body-v2::before {
+      content: '';
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid #38bdf8;
+    }
+    .tank-body-v2::after {
+      content: '';
+      position: absolute;
+      right: -14px;
+      width: 14px;
+      height: 4px;
+      background: #38bdf8;
+      border-radius: 2px;
+      box-shadow: 0 0 10px #38bdf8;
+    }
+    .tank-shot-v2 {
+      width: 10px;
+      height: 4px;
+      border-radius: 2px;
+      background: #fff;
+      margin-left: 14px;
+      box-shadow: 0 0 10px #38bdf8, 0 0 20px #38bdf8;
+    }
+    .tank-target-v2 {
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      border: 2px solid #f472b6;
+      background: rgba(244, 114, 182, 0.15);
+      box-shadow: 0 0 12px rgba(244, 114, 182, 0.75);
+      margin-left: 8px;
+    }
+
+    /* Неоновое превью для NeonTank.V3 */
+    .preview-tank3 {
+      background: linear-gradient(135deg, #1b0e36, #0a2538);
+      border: 1px solid rgba(192, 132, 252, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .tank-body-v3 {
+      width: 38px;
+      height: 26px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(56, 189, 248, 0.25));
+      border: 2px solid #c084fc;
+      box-shadow: 0 0 16px rgba(192, 132, 252, 0.85), inset 0 0 10px rgba(56, 189, 248, 0.4);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tank-body-v3::before {
+      content: '';
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+    }
+    .tank-body-v3::after {
+      content: '';
+      position: absolute;
+      right: -16px;
+      width: 16px;
+      height: 6px;
+      background: linear-gradient(90deg, #c084fc, #38bdf8);
+      border-radius: 2px;
+      box-shadow: 0 0 12px #38bdf8;
+    }
+    .tank-laser-v3 {
+      width: 46px;
+      height: 3px;
+      margin-left: 16px;
+      background: linear-gradient(90deg, #38bdf8, #f472b6, transparent);
+      box-shadow: 0 0 12px #38bdf8, 0 0 22px #c084fc;
+      border-radius: 2px;
+    }
+
+    /* Неоновое превью для Last Evasion */
+    .preview-evasion {
+      background: radial-gradient(circle at 68% 50%, #1d113b 0%, #090d1f 75%);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+    }
+    .evasion-ship {
+      width: 0;
+      height: 0;
+      border-top: 9px solid transparent;
+      border-bottom: 9px solid transparent;
+      border-left: 18px solid #38bdf8;
+      filter: drop-shadow(0 0 8px #38bdf8) drop-shadow(0 0 16px rgba(56, 189, 248, 0.8));
+      transform: rotate(-18deg);
+    }
+    .evasion-hole {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: #05040d;
+      border: 2px solid #a855f7;
+      box-shadow: 0 0 16px #a855f7, 0 0 32px rgba(236, 72, 153, 0.65), inset 0 0 14px #c084fc;
+    }
+
     /* Неоновое превью для Угадайки */
     .preview-ugadaika {
       background: linear-gradient(135deg, #1b1035, #0c263b);
@@ -277,7 +411,11 @@
         
         <!-- Игра 1: NeonTank.V2 -->
         <article>
-          <div class="game-preview" style="background-image: url('NeonTank.V2.png');"></div>
+          <div class="game-preview preview-tank2">
+            <div class="tank-body-v2"></div>
+            <div class="tank-shot-v2"></div>
+            <div class="tank-target-v2"></div>
+          </div>
           <div>
             <h3>NeonTank.V2</h3>
             <div class="genre">Танковая аркада</div>
@@ -287,7 +425,10 @@
 
         <!-- Игра 2: NeonTank.V3 -->
         <article>
-          <div class="game-preview" style="background-image: url('NeonTank.V3.png');"></div>
+          <div class="game-preview preview-tank3">
+            <div class="tank-body-v3"></div>
+            <div class="tank-laser-v3"></div>
+          </div>
           <div>
             <h3>NeonTank.V3</h3>
             <div class="genre">Танковая аркада</div>
@@ -297,7 +438,10 @@
 
         <!-- Игра 3: Last Evasion -->
         <article>
-          <div class="game-preview" style="background-image: url('LastEvasion.png');"></div>
+          <div class="game-preview preview-evasion">
+            <div class="evasion-ship"></div>
+            <div class="evasion-hole"></div>
+          </div>
           <div>
             <h3>Last Evasion</h3>
             <div class="genre">Экшен / Выживание</div>
