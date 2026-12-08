@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Neon Tank — Vnik Mini Games</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
@@ -13,11 +13,13 @@
     overflow: hidden;
     width: 100vw;
     height: 100vh;
+    touch-action: none;
   }
   canvas {
     display: block;
     width: 100%;
     height: 100%;
+    touch-action: none;
   }
 
   /* Компактный верхний HUD */
@@ -54,6 +56,8 @@
   .pill-btn {
     cursor: pointer;
     transition: 0.15s;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
   .pill-btn:hover {
     background: rgba(67, 56, 202, 0.55);
@@ -84,66 +88,115 @@
     gap: 5px;
   }
 
-  /* Максимально компактная нижняя панель (только прокачка и ремонт) */
+  /* --- УЛУЧШЕННЫЕ ТАЧ-КНОПКИ АПГРЕЙДОВ --- */
   #bottom-hud {
     position: fixed;
-    bottom: 10px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     left: 50%;
     transform: translateX(-50%);
     display: flex;
-    gap: 6px;
+    gap: 10px;
     z-index: 10;
     justify-content: center;
+    width: min(560px, calc(100vw - 24px));
+    pointer-events: none; /* контейнер не ловит, кнопки — да */
   }
   .skill-btn {
     position: relative;
     overflow: hidden;
-    background: rgba(17, 14, 42, 0.78);
-    border: 1px solid rgba(99, 102, 241, 0.4);
+    pointer-events: auto;
+    flex: 1 1 0;
+    min-height: 48px;
+    background: rgba(17, 14, 42, 0.82);
+    border: 1px solid rgba(99, 102, 241, 0.45);
     backdrop-filter: blur(6px);
     color: #e0e7ff;
-    padding: 5px 10px;
-    border-radius: 8px;
-    font-size: 11px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
     cursor: pointer;
     display: flex;
     align-items: center;
-    gap: 5px;
-    transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.05s;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    white-space: nowrap;
   }
   .skill-btn:hover:not(:disabled) {
     border-color: #a5b4fc;
-    background: rgba(49, 46, 129, 0.65);
+    background: rgba(49, 46, 129, 0.7);
   }
-  .skill-btn:active:not(:disabled) { transform: scale(0.96); }
+  .skill-btn:active:not(:disabled) {
+    background: rgba(67, 56, 202, 0.75);
+    border-color: #c7d2fe;
+    box-shadow: 0 0 14px rgba(129, 140, 248, 0.5);
+  }
   .skill-btn:disabled {
-    opacity: 0.48;
+    opacity: 0.45;
     cursor: not-allowed;
+  }
+  /* Вспышка при успешном действии */
+  .skill-btn.flash {
+    animation: btnFlash 0.18s ease-out;
+  }
+  @keyframes btnFlash {
+    0%   { box-shadow: 0 0 0 0 rgba(165, 180, 252, 0.9); }
+    100% { box-shadow: 0 0 0 10px rgba(165, 180, 252, 0); }
   }
   .key-badge {
     background: rgba(99, 102, 241, 0.3);
     border: 1px solid rgba(129, 140, 248, 0.5);
     color: #fff;
     font-weight: 700;
-    font-size: 10px;
-    padding: 1px 5px;
-    border-radius: 4px;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    flex-shrink: 0;
   }
   .cd-overlay {
     position: absolute;
     left: 0; top: 0; bottom: 0;
-    background: rgba(99, 102, 241, 0.25);
+    background: rgba(99, 102, 241, 0.28);
     width: 0%;
     pointer-events: none;
   }
 
-  /* Компактное стартовое / финальное окно */
+  /* На узких экранах — на всю ширину, без бейджей клавиш */
+  @media (max-width: 560px) {
+    #bottom-hud {
+      width: calc(100vw - 16px);
+      gap: 8px;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+    .skill-btn {
+      font-size: 12px;
+      padding: 10px 6px;
+      min-height: 52px;
+      border-radius: 14px;
+      flex-direction: column;
+      gap: 2px;
+      line-height: 1.15;
+    }
+    .skill-btn .key-badge { display: none; }
+  }
+
+  /* Крупные пальцевые зоны и на десктопе-таче */
+  @media (pointer: coarse) {
+    .skill-btn { min-height: 52px; }
+    .skill-btn:active:not(:disabled) { transform: scale(0.97); }
+  }
+
+  /* Компактное финальное окно */
   #overlay {
     position: fixed;
     inset: 0;
     background: radial-gradient(circle at center, rgba(22, 18, 58, 0.84), rgba(5, 4, 16, 0.94));
     backdrop-filter: blur(8px);
-    display: flex;
+    display: none;
     align-items: center;
     justify-content: center;
     z-index: 20;
@@ -179,21 +232,6 @@
     filter: drop-shadow(0 0 14px rgba(129, 140, 248, 0.45));
     margin-bottom: 12px;
   }
-  .ctrl-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 6px;
-    text-align: left;
-    background: rgba(25, 20, 62, 0.55);
-    border: 1px solid rgba(99, 102, 241, 0.25);
-    border-radius: 9px;
-    padding: 9px 11px;
-    font-size: 11.5px;
-    color: #cbd5e1;
-    line-height: 1.4;
-    margin-bottom: 10px;
-  }
-  .ctrl-grid b { color: #a5b4fc; }
   .loot-line {
     font-size: 11px;
     color: #94a3b8;
@@ -209,16 +247,20 @@
     background: linear-gradient(135deg, #4f46e5, #7c3aed, #db2777);
     color: #fff;
     border: none;
-    padding: 9px 20px;
-    border-radius: 9px;
-    font-size: 13px;
+    padding: 11px 20px;
+    border-radius: 10px;
+    font-size: 14px;
     font-weight: 700;
     letter-spacing: 1.2px;
     cursor: pointer;
     box-shadow: 0 0 18px rgba(124, 58, 237, 0.5);
     transition: 0.15s;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    min-height: 48px;
   }
   .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.1); }
+  .btn-primary:active { transform: scale(0.98); }
 </style>
 </head>
 <body>
@@ -254,14 +296,8 @@
   <div class="modal">
     <div class="brand-sub">VNIK MINI GAMES</div>
     <h1 id="modal-title">NEON TANK</h1>
-    <div class="ctrl-grid">
-      <div><b>ПК:</b> WASD — ход • Мышь — огонь • R — ремонт</div>
-      <div><b>Телефон:</b> Слева — стик • Справа — авто-огонь</div>
-    </div>
-    <div class="loot-line" id="modal-sub">
-      Редкие модули срабатывают <span>сразу при подборе</span>: молния, двойной/тройной ствол, двойной удар, ускорение, замедление времени и магнит.
-    </div>
-    <button class="btn-primary" id="btn-start">В БОЙ</button>
+    <div class="loot-line" id="modal-sub"></div>
+    <button class="btn-primary" id="btn-start">ИГРАТЬ СНОВА</button>
   </div>
 </div>
 
@@ -358,7 +394,7 @@ const state = {
   spdCost: 15,
   waveEnemiesLeft: 0,
   spawnTimer: 0,
-  lastDropTime: -20 // строгое ограничение: выпадение не чаще чем раз в 20 секунд
+  lastDropTime: -20
 };
 
 const player = {
@@ -443,14 +479,29 @@ canvas.addEventListener('touchend', e => {
     if (t.identifier === rightTouch.id) rightTouch.id = null;
   }
 });
+canvas.addEventListener('touchcancel', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === leftTouch.id) leftTouch = { id: null, sx: 0, sy: 0, dx: 0, dy: 0 };
+    if (t.identifier === rightTouch.id) rightTouch.id = null;
+  }
+});
 
 // --- ПРОКАЧКА И РЕМОНТ ---
+function flashBtn(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+}
+
 function upgradeDmg() {
   if (state.coins < state.dmgCost) return;
   state.coins -= state.dmgCost;
   state.dmgLvl++;
   state.dmgCost = Math.round(state.dmgCost * 1.45);
   playTone(520, 'triangle', 0.15, 0.08, 220);
+  flashBtn('btn-dmg');
   updateUI();
 }
 
@@ -460,27 +511,45 @@ function upgradeSpd() {
   state.spdLvl++;
   state.spdCost = Math.round(state.spdCost * 1.45);
   playTone(620, 'triangle', 0.15, 0.08, 260);
+  flashBtn('btn-spd');
   updateUI();
 }
 
 function triggerRepair() {
   if (player.repairCd > 0 || player.hp >= player.maxHp) return;
   player.repairCd = player.repairMaxCd;
-  player.repairTimer = 1.0; // 1 секунда замедления с дымкой
+  player.repairTimer = 1.0;
   player.hp = Math.min(player.maxHp, player.hp + 35);
   playTone(300, 'sine', 0.4, 0.1, 240);
+  flashBtn('btn-repair');
 }
 
-document.getElementById('btn-dmg').onclick = upgradeDmg;
-document.getElementById('btn-spd').onclick = upgradeSpd;
-document.getElementById('btn-repair').onclick = triggerRepair;
+// Защита от двойного тапа/клика (двойное списание)
+let lastBtnTime = { dmg: 0, spd: 0, repair: 0 };
+document.getElementById('btn-dmg').onclick = () => {
+  const now = performance.now();
+  if (now - lastBtnTime.dmg < 150) return;
+  lastBtnTime.dmg = now;
+  upgradeDmg();
+};
+document.getElementById('btn-spd').onclick = () => {
+  const now = performance.now();
+  if (now - lastBtnTime.spd < 150) return;
+  lastBtnTime.spd = now;
+  upgradeSpd();
+};
+document.getElementById('btn-repair').onclick = () => {
+  const now = performance.now();
+  if (now - lastBtnTime.repair < 150) return;
+  lastBtnTime.repair = now;
+  triggerRepair();
+};
 
 // --- РЕАЛИСТИЧНЫЕ ЭФФЕКТЫ ПРИ ПОДБОРЕ СКИЛЛОВ ---
 function addFloatingText(x, y, text, color) {
   floatingTexts.push({ x, y, text, color, life: 1.2, maxLife: 1.2 });
 }
 
-// Генерация ветвистой молнии между двумя точками
 function createLightningSegment(x1, y1, x2, y2, displace) {
   if (displace < 4) {
     return [{ x1, y1, x2, y2 }];
@@ -498,7 +567,6 @@ function castChainLightning() {
     shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: 150, alpha: 0.9, color: '#38bdf8', width: 3 });
     return;
   }
-  // Цепная молния бьёт до 6 ближайших врагов
   let currentX = player.x;
   let currentY = player.y;
   const hitSet = new Set();
@@ -521,7 +589,6 @@ function castChainLightning() {
 
     const segments = createLightningSegment(currentX, currentY, nearest.x, nearest.y, 48);
     lightningBolts.push({ segments, life: 0.28, maxLife: 0.28, color: '#38bdf8' });
-    // Ответвление искр
     for (let k = 0; k < 8; k++) {
       spawnParticle(nearest.x, nearest.y, '#7dd3fc', 160, 0.3, 2.2);
     }
@@ -533,7 +600,6 @@ function castChainLightning() {
 }
 
 function castDoubleStrike() {
-  // Двойной удар: две мощные последовательные ударные волны с плазменным кольцом и разлётом осколков
   const dmg = 60 + state.dmgLvl * 22;
   [0, 0.28].forEach((delay, idx) => {
     delayedStrikes.push({
@@ -631,7 +697,6 @@ function damageEnemy(en, dmg) {
     playTone(130, 'square', 0.12, 0.06, -60);
     for (let i = 0; i < 12; i++) spawnParticle(en.x, en.y, en.color, 150, 0.4, 3);
 
-    // Выпадение монеты на поле (чтобы магнит красиво её притягивал)
     coinDrops.push({
       x: en.x,
       y: en.y,
@@ -640,7 +705,6 @@ function damageEnemy(en, dmg) {
       life: 18
     });
 
-    // Редкое выпадение скилла: строго не чаще чем раз в 20 секунд
     const nowSec = performance.now() / 1000;
     if (nowSec - state.lastDropTime >= 20 && Math.random() < 0.28) {
       state.lastDropTime = nowSec;
@@ -677,7 +741,6 @@ function updateUI() {
 }
 
 function updateHUDTimers() {
-  // Кнопка ремонта
   const btn = document.getElementById('btn-repair');
   const st = document.getElementById('st-repair');
   const bar = document.getElementById('cd-repair');
@@ -691,7 +754,6 @@ function updateHUDTimers() {
     bar.style.width = '0%';
   }
 
-  // Плашки активных баффов
   const buffsContainer = document.getElementById('active-buffs');
   const activeList = [
     { key: 'gun_triple', label: 'Тройная пушка', color: '#c084fc' },
@@ -708,18 +770,22 @@ function updateHUDTimers() {
 }
 
 // --- ЗАПУСК И РЕСТАРТ ---
-document.getElementById('btn-start').onclick = () => {
+function startGame() {
   state.running = true;
   state.kills = 0;
   state.coins = 40;
   state.dmgLvl = 1; state.dmgCost = 15;
   state.spdLvl = 1; state.spdCost = 15;
-  state.lastDropTime = performance.now() / 1000 - 14; // первый редкий бонус сможет выпасть минимум через 6 сек боя
+  state.lastDropTime = performance.now() / 1000 - 14;
+  state.wave = 1;
+  state.spawnTimer = 0;
 
   player.x = W / 2; player.y = H / 2;
   player.hp = player.maxHp = 100;
   player.repairTimer = 0;
   player.repairCd = 0;
+  player.fireTimer = 0;
+  player.angle = 0;
   for (const k in player.buffs) player.buffs[k] = 0;
 
   bullets = []; enemies = []; pickups = []; coinDrops = [];
@@ -728,7 +794,11 @@ document.getElementById('btn-start').onclick = () => {
 
   document.getElementById('overlay').style.display = 'none';
   startWave(1);
-};
+  updateUI();
+  updateHUDTimers();
+}
+
+document.getElementById('btn-start').onclick = startGame;
 
 // --- ОСНОВНОЙ ЦИКЛ ---
 let lastTime = performance.now();
@@ -736,7 +806,6 @@ function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  // 1. Космический градиент индиго
   const bgGrad = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, Math.max(W, H) * 0.78);
   bgGrad.addColorStop(0, '#161042');
   bgGrad.addColorStop(0.5, '#0b0726');
@@ -744,7 +813,6 @@ function loop(now) {
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, W, H);
 
-  // Мерцающие космические звёзды
   stars.forEach(st => {
     st.phase += st.twinkleSpeed * dt;
     const alpha = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(st.phase));
@@ -756,7 +824,6 @@ function loop(now) {
   });
   ctx.globalAlpha = 1;
 
-  // Бегущие цифры на заднем фоне
   ctx.font = '13px monospace';
   ctx.textAlign = 'center';
   streams.forEach(s => {
@@ -777,14 +844,12 @@ function loop(now) {
     }
   });
 
-  // Лёгкая космическая дымка поверх цифр
   const mist = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.max(W, H) * 0.68);
   mist.addColorStop(0, 'rgba(79, 70, 229, 0.09)');
   mist.addColorStop(1, 'rgba(5, 4, 18, 0.45)');
   ctx.fillStyle = mist;
   ctx.fillRect(0, 0, W, H);
 
-  // Тонкая сетка поля
   ctx.strokeStyle = 'rgba(99, 102, 241, 0.06)';
   ctx.lineWidth = 1;
   const grid = 52;
@@ -803,7 +868,6 @@ function loop(now) {
 }
 
 function update(dt) {
-  // Таймеры кулдаунов и баффов
   player.repairCd = Math.max(0, player.repairCd - dt);
   const hadGunBuff = player.buffs.gun_double > 0 || player.buffs.gun_triple > 0;
   for (const k in player.buffs) {
@@ -812,7 +876,6 @@ function update(dt) {
   const hasGunBuff = player.buffs.gun_double > 0 || player.buffs.gun_triple > 0;
   if (hadGunBuff !== hasGunBuff) updateUI();
 
-  // Скорость игрока: ремонт замедляет на 1 сек и выпускает дымку; бафф "Ускорение" ускоряет
   let speedMult = 1;
   if (player.buffs.haste > 0) {
     speedMult *= 1.48;
@@ -838,7 +901,6 @@ function update(dt) {
     }
   }
 
-  // Движение танка
   let mx = 0, my = 0;
   if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
   if (keys['KeyS'] || keys['ArrowDown']) my += 1;
@@ -856,7 +918,6 @@ function update(dt) {
   player.x = Math.max(player.r + 8, Math.min(W - player.r - 8, player.x));
   player.y = Math.max(player.r + 8, Math.min(H - player.r - 8, player.y));
 
-  // Прицеливание и стрельба (одинарная / двойная / тройная пушка)
   const aimX = rightTouch.id !== null ? rightTouch.x : mouse.x;
   const aimY = rightTouch.id !== null ? rightTouch.y : mouse.y;
   player.angle = Math.atan2(aimY - player.y, aimX - player.x);
@@ -875,7 +936,6 @@ function update(dt) {
     const perpY = cos;
 
     if (player.buffs.gun_triple > 0) {
-      // Тройная модернизация пушки: центральный + два угловых ствола
       [-0.14, 0, 0.14].forEach(spread => {
         const a = player.angle + spread;
         bullets.push({
@@ -889,7 +949,6 @@ function update(dt) {
         });
       });
     } else if (player.buffs.gun_double > 0) {
-      // Двойная модернизация пушки: два параллельных ствола
       [-5.5, 5.5].forEach(offset => {
         bullets.push({
           x: player.x + cos * 20 + perpX * offset,
@@ -915,7 +974,6 @@ function update(dt) {
     playTone(760, 'sine', 0.06, 0.04, -320);
   }
 
-  // Пули
   bullets.forEach(b => {
     b.x += b.vx * dt;
     b.y += b.vy * dt;
@@ -923,7 +981,6 @@ function update(dt) {
   });
   bullets = bullets.filter(b => b.life > 0 && b.x > -30 && b.x < W + 30 && b.y > -30 && b.y < H + 30);
 
-  // Отложенные волны Двойного удара
   delayedStrikes.forEach(ds => {
     ds.delay -= dt;
     if (ds.delay <= 0 && !ds.done) {
@@ -946,7 +1003,6 @@ function update(dt) {
   });
   delayedStrikes = delayedStrikes.filter(ds => !ds.done);
 
-  // Спавн волн
   if (state.waveEnemiesLeft > 0) {
     state.spawnTimer -= dt;
     if (state.spawnTimer <= 0) {
@@ -958,10 +1014,8 @@ function update(dt) {
     startWave(state.wave + 1);
   }
 
-  // Замедление времени для врагов
   const enemyTimeScale = player.buffs.chrono > 0 ? 0.32 : 1.0;
 
-  // Враги
   enemies.forEach(en => {
     const ang = Math.atan2(player.y - en.y, player.x - en.x);
     en.x += Math.cos(ang) * en.speed * enemyTimeScale * dt;
@@ -980,7 +1034,6 @@ function update(dt) {
   });
   enemies = enemies.filter(en => en.hp > 0);
 
-  // Подбираемые монеты и магнит
   const magnetRange = player.buffs.magnet > 0 ? 340 : 52;
   const magnetPull = player.buffs.magnet > 0 ? 440 : 190;
   coinDrops.forEach(c => {
@@ -999,7 +1052,6 @@ function update(dt) {
   });
   coinDrops = coinDrops.filter(c => !c.collected && c.life > 0);
 
-  // Подбираемые редкие скиллы (сразу применяются при касании)
   pickups.forEach(p => {
     p.life -= dt;
     p.pulse += dt * 4;
@@ -1015,7 +1067,6 @@ function update(dt) {
   });
   pickups = pickups.filter(p => !p.collected && p.life > 0);
 
-  // Визуальные эффекты
   shockwaves.forEach(sw => {
     sw.r += (sw.maxR - sw.r) * 11 * dt;
     sw.alpha -= 2.1 * dt;
@@ -1039,7 +1090,6 @@ function update(dt) {
   });
   particles = particles.filter(p => p.life > 0);
 
-  // Поражение
   if (player.hp <= 0) {
     player.hp = 0;
     state.running = false;
@@ -1053,7 +1103,6 @@ function update(dt) {
 }
 
 function render() {
-  // Аура замедления времени или магнита вокруг игрока
   if (player.buffs.chrono > 0) {
     ctx.strokeStyle = 'rgba(96, 165, 250, 0.25)';
     ctx.lineWidth = 2;
@@ -1071,7 +1120,6 @@ function render() {
     ctx.setLineDash([]);
   }
 
-  // Монеты на поле
   coinDrops.forEach(c => {
     ctx.fillStyle = '#fbbf24';
     ctx.shadowColor = '#f59e0b';
@@ -1082,7 +1130,6 @@ function render() {
   });
   ctx.shadowBlur = 0;
 
-  // Подбираемые скиллы на поле
   pickups.forEach(p => {
     const glowR = p.r + Math.sin(p.pulse) * 3;
     ctx.save();
@@ -1090,20 +1137,17 @@ function render() {
     ctx.shadowColor = p.type.color;
     ctx.shadowBlur = 16;
 
-    // Внешнее кольцо
     ctx.strokeStyle = p.type.color;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(0, 0, glowR, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Подложка
     ctx.fillStyle = 'rgba(15, 12, 41, 0.88)';
     ctx.beginPath();
     ctx.arc(0, 0, p.r - 2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Иконка скилла
     ctx.shadowBlur = 0;
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 12px sans-serif';
@@ -1113,7 +1157,6 @@ function render() {
     ctx.restore();
   });
 
-  // Частицы
   particles.forEach(p => {
     ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
     ctx.fillStyle = p.color;
@@ -1123,7 +1166,6 @@ function render() {
   });
   ctx.globalAlpha = 1;
 
-  // Ударные волны
   shockwaves.forEach(sw => {
     ctx.strokeStyle = sw.color;
     ctx.globalAlpha = Math.max(0, sw.alpha);
@@ -1134,12 +1176,10 @@ function render() {
   });
   ctx.globalAlpha = 1;
 
-  // Реалистичные разряды цепной молнии
   lightningBolts.forEach(lb => {
     const alpha = Math.max(0, lb.life / lb.maxLife);
     ctx.save();
     ctx.globalAlpha = alpha;
-    // Внешнее голубое свечение
     ctx.strokeStyle = lb.color;
     ctx.shadowColor = '#38bdf8';
     ctx.shadowBlur = 14;
@@ -1151,14 +1191,12 @@ function render() {
     });
     ctx.stroke();
 
-    // Яркая белая сердцевина молнии
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.4;
     ctx.stroke();
     ctx.restore();
   });
 
-  // Пули
   bullets.forEach(b => {
     ctx.fillStyle = b.color || '#a5b4fc';
     ctx.shadowColor = b.color || '#6366f1';
@@ -1169,7 +1207,6 @@ function render() {
   });
   ctx.shadowBlur = 0;
 
-  // Враги
   enemies.forEach(en => {
     ctx.fillStyle = en.color;
     ctx.shadowColor = player.buffs.chrono > 0 ? '#60a5fa' : en.color;
@@ -1188,14 +1225,13 @@ function render() {
     }
   });
 
-  // --- ТАНК ИГРОКА (С ВИЗУАЛЬНОЙ МОДЕРНИЗАЦИЕЙ ПУШКИ) ---
+  // --- ТАНК ИГРОКА ---
   ctx.save();
   ctx.translate(player.x, player.y);
 
   ctx.shadowColor = player.repairTimer > 0 ? '#34d399' : '#6366f1';
   ctx.shadowBlur = 16;
 
-  // Корпус
   ctx.fillStyle = '#1e1b4b';
   ctx.strokeStyle = player.repairTimer > 0 ? '#6ee7b7' : '#818cf8';
   ctx.lineWidth = 2.5;
@@ -1204,7 +1240,6 @@ function render() {
   ctx.fill();
   ctx.stroke();
 
-  // Башня и стволы в зависимости от активной модернизации
   ctx.rotate(player.angle);
   if (player.buffs.gun_triple > 0) {
     ctx.fillStyle = '#c084fc';
@@ -1226,7 +1261,7 @@ function render() {
   ctx.fill();
   ctx.restore();
 
-  // --- МАЛЕНЬКАЯ ПРИЯТНАЯ ПОЛОСКА HP НАД ТАНКОМ ---
+  // --- ПОЛОСКА HP НАД ТАНКОМ ---
   const hpW = 36;
   const hpH = 4;
   const hpX = player.x - hpW / 2;
@@ -1243,6 +1278,32 @@ function render() {
   ctx.roundRect(hpX, hpY, hpW * hpRatio, hpH, 2);
   ctx.fill();
 
+  // --- ВИЗУАЛЬНЫЕ СТИКИ (только пока палец на экране) ---
+  if (leftTouch.id !== null) {
+    ctx.strokeStyle = 'rgba(129, 140, 248, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(leftTouch.sx, leftTouch.sy, 45, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(165, 180, 252, 0.55)';
+    ctx.beginPath();
+    ctx.arc(leftTouch.sx + leftTouch.dx * 45, leftTouch.sy + leftTouch.dy * 45, 18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (rightTouch.id !== null) {
+    ctx.strokeStyle = 'rgba(244, 114, 182, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(rightTouch.x, rightTouch.y, 36, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(244, 114, 182, 0.5)';
+    ctx.beginPath();
+    ctx.arc(rightTouch.x, rightTouch.y, 12, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   // Всплывающие названия подобранных модулей
   floatingTexts.forEach(ft => {
     ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
@@ -1254,6 +1315,8 @@ function render() {
   ctx.globalAlpha = 1;
 }
 
+// Автостарт без заставки
+startGame();
 requestAnimationFrame(loop);
 </script>
 </body>
