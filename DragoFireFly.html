@@ -653,7 +653,16 @@ function update(dt) {
           if (p.skin && p.skin.id === 'frost') p.target.slowTimer = 2;
           if (p.skin && p.skin.id === 'blood') baseHp = Math.min(stats.baseHpMax, baseHp + p.dmg * 0.1);
           
-          if (p.type === 'ice') p.target.slowTimer = 2;
+          if (p.type === 'ice') {
+            p.target.slowTimer = 2;
+            for (const e2 of enemies) {
+              if (e2 !== p.target && Math.hypot(e2.x - p.target.x, e2.y - p.target.y) < 55) {
+                e2.slowTimer = 2;
+                e2.hp -= p.dmg * 0.3;
+                addDamageNumber(e2.x, e2.y - e2.h - 10, p.dmg * 0.3, p.info.color);
+              }
+            }
+          }
           if (p.type === 'fire') {
             for (const e2 of enemies) {
               if (e2 !== p.target && Math.hypot(e2.x - p.target.x, e2.y - p.target.y) < 40) {
