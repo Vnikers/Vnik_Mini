@@ -431,11 +431,17 @@ function spawnEnemy() {
 let dragonShootAnim = 0;
 let mouthPos = { x: 0, y: 0 };
 
+function getClosestAliveEnemy() {
+  const alive = enemies.filter(en => en.hp > 0);
+  if (alive.length === 0) return null;
+  return alive.reduce((b, c) => (c.x < b.x ? c : b), alive[0]);
+}
+
 function fireDragon() {
-  if (enemies.length === 0) return;
+  const target = getClosestAliveEnemy();
+  if (!target) return;
   const skin = getCurrentSkin();
   const stats = getStats();
-  const target = enemies.reduce((b, c) => (c.x < b.x ? c : b), enemies[0]);
   
   Sound.playHit(skin.element);
   dragonShootAnim = 0.2;
@@ -452,25 +458,26 @@ function fireDragon() {
     from: 'dragon', skin: skin,
     x: mouthPos.x, y: mouthPos.y,
     target: target,
-    progress: 0, speed: 2.0,
+    progress: 0, speed: 3.5,
     dmg: dmg, r: pR, pierce: pierce, hitList: []
   });
 }
 
 function fireTurret() {
-  if (!state.currentTurret || enemies.length === 0) return;
+  if (!state.currentTurret) return;
+  const target = getClosestAliveEnemy();
+  if (!target) return;
   const stats = getStats();
-  const target = enemies.reduce((b, c) => (c.x < b.x ? c : b), enemies[0]);
   const turretInfo = TURRETS.find(t => t.id === state.currentTurret);
   if (!turretInfo) return;
 
   let dmg = stats.turretDmg;
-  let pSpeed = 2.5, pR = 6, pierce = 0;
+  let pSpeed = 4.0, pR = 6, pierce = 0;
   
-  if (state.currentTurret === 'arrow') { dmg *= 1; pSpeed = 3.5; }
-  if (state.currentTurret === 'ice') { dmg *= 0.5; pR = 8; pSpeed = 2.0; }
-  if (state.currentTurret === 'fire') { dmg *= 1.5; pR = 10; pSpeed = 2.0; }
-  if (state.currentTurret === 'dark') { dmg *= 3; pR = 5; pSpeed = 1.5; pierce = 5; }
+  if (state.currentTurret === 'arrow') { dmg *= 1; pSpeed = 5.0; }
+  if (state.currentTurret === 'ice') { dmg *= 0.5; pR = 8; pSpeed = 3.5; }
+  if (state.currentTurret === 'fire') { dmg *= 1.5; pR = 10; pSpeed = 3.5; }
+  if (state.currentTurret === 'dark') { dmg *= 3; pR = 5; pSpeed = 3.0; pierce = 5; }
 
   Sound.playHit(state.currentTurret === 'ice' ? 'ice' : state.currentTurret === 'fire' ? 'fire' : 'dark');
 
@@ -665,8 +672,12 @@ function update(dt) {
           projectiles.splice(i, 1);
         }
       } else {
-        // Если цель умерла, удаляем снаряд (он не должен лететь вдаль)
-        projectiles.splice(i, 1);
+        const nextTarget = getClosestAliveEnemy();
+        if (nextTarget) {
+          p.target = nextTarget;
+        } else {
+          projectiles.splice(i, 1);
+        }
       }
     }
   }
