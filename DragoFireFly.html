@@ -453,6 +453,7 @@ function fireDragon() {
   else if (skin.id === 'poison') { dmg *= 0.6; pR = 15; }
   else if (skin.id === 'storm') { dmg *= 0.8; pR = 10; }
   else if (skin.id === 'blood') { dmg *= 0.8; }
+  else if (skin.id === 'dark') { pierce += 2; }
 
   projectiles.push({
     from: 'dragon', skin: skin,
