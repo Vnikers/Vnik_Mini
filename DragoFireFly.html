@@ -726,17 +726,22 @@ function update(dt) {
 }
 
 // ===== ТАЛАНТЫ =====
+// ===== ТАЛАНТЫ =====
 const TALENTS = [
-  { id: 'baseHp', icon: '🏰', name: 'ХП Базы', desc: '+20% макс ХП', cost: 50, apply: () => { state.baseHpLv++; baseHp = getStats().baseHpMax; } },
-  { id: 'regen', icon: '💚', name: 'Реген ХП', desc: '+2 HP/сек', cost: 40, apply: () => { state.regenLv++; } },
-  { id: 'armor', icon: '🛡️', name: 'Броня стен', desc: '+5% защиты', cost: 60, apply: () => { state.armorLv++; } },
-  { id: 'dmg', icon: '⚔️', name: 'Урон', desc: '+15% урона дракона', cost: 45, apply: () => { state.dmgLv++; } },
-  { id: 'rate', icon: '⏱️', name: 'Скорость', desc: '+5% скор. атаки', cost: 40, apply: () => { state.rateLv++; } },
-  { id: 'pierce', icon: '➡️', name: 'Пробиваемость', desc: 'Пробивает +1 врага', cost: 70, apply: () => { state.pierceLv++; } },
-  { id: 'elements', icon: '🔮', name: 'Сила стихий', desc: '+15% эффекта облика', cost: 55, apply: () => { state.elementsLv++; } },
-  { id: 'turretDmg', icon: '🎯', name: 'Урон турелей', desc: '+15% урона турелей', cost: 50, apply: () => { state.turretDmgLv++; } },
-  { id: 'turretRate', icon: '⚡', name: 'Скор. турелей', desc: '+4% скорости', cost: 45, apply: () => { state.turretRateLv++; } }
+  { id: 'baseHp', icon: '🏰', name: 'ХП Базы', desc: '+20% макс ХП', baseCost: 150, getLv: () => state.baseHpLv, apply: () => { state.baseHpLv++; baseHp = getStats().baseHpMax; } },
+  { id: 'regen', icon: '💚', name: 'Реген ХП', desc: '+3 HP/сек', baseCost: 120, getLv: () => state.regenLv, apply: () => { state.regenLv++; } },
+  { id: 'armor', icon: '🛡️', name: 'Броня стен', desc: '+5% защиты', baseCost: 180, getLv: () => state.armorLv, apply: () => { state.armorLv++; } },
+  { id: 'dmg', icon: '⚔️', name: 'Урон', desc: '+12% урона дракона', baseCost: 140, getLv: () => state.dmgLv, apply: () => { state.dmgLv++; } },
+  { id: 'rate', icon: '⏱️', name: 'Скорость', desc: '+5% скор. атаки', baseCost: 130, getLv: () => state.rateLv, apply: () => { state.rateLv++; } },
+  { id: 'pierce', icon: '➡️', name: 'Пробиваемость', desc: 'Пробивает +1 врага', baseCost: 220, getLv: () => state.pierceLv, apply: () => { state.pierceLv++; } },
+  { id: 'elements', icon: '🔮', name: 'Сила стихий', desc: '+15% эффекта облика', baseCost: 160, getLv: () => state.elementsLv, apply: () => { state.elementsLv++; } },
+  { id: 'turretDmg', icon: '🎯', name: 'Урон турелей', desc: '+15% урона турелей', baseCost: 150, getLv: () => state.turretDmgLv, apply: () => { state.turretDmgLv++; } },
+  { id: 'turretRate', icon: '⚡', name: 'Скор. турелей', desc: '+4% скорости', baseCost: 135, getLv: () => state.turretRateLv, apply: () => { state.turretRateLv++; } }
 ];
+
+function getTalentCost(t) {
+  return Math.round(t.baseCost * Math.pow(1.35, t.getLv() - 1));
+}
 
 function showTalentModal() {
   isPaused = true;
@@ -748,16 +753,23 @@ function renderTalents() {
   const grid = document.getElementById('talentGrid');
   grid.innerHTML = '';
   for (const t of TALENTS) {
+    const cost = getTalentCost(t);
+    const lv = t.getLv();
+    const canAfford = state.gold >= cost;
     const el = document.createElement('div');
     el.className = 'tal-card';
-    el.innerHTML = `<div class="tal-icon">${t.icon}</div><div class="tal-info"><div class="tal-name">${t.name}</div><div class="tal-desc">${t.desc}</div></div><div class="tal-cost">${t.cost}🪙</div>`;
+    el.style.opacity = canAfford ? '1' : '0.6';
+    el.innerHTML = `<div class="tal-icon">${t.icon}</div><div class="tal-info"><div class="tal-name">${t.name} <span style="color:#06d6a0;font-size:12px;">(Ур. ${lv})</span></div><div class="tal-desc">${t.desc}</div></div><div class="tal-cost">${cost}🪙</div>`;
     el.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
-      if (state.gold >= t.cost) {
-        state.gold -= t.cost;
+      const currentCost = getTalentCost(t);
+      if (state.gold >= currentCost) {
+        state.gold -= currentCost;
         t.apply();
-        saveGame(); updateUI();
-        closeTalentModal();
+        Sound.playCoin();
+        saveGame();
+        updateUI();
+        renderTalents();
       }
     });
     grid.appendChild(el);
