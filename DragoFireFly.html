@@ -429,6 +429,7 @@ function spawnEnemy() {
 
 // ===== СТРЕЛЬБА =====
 let dragonShootAnim = 0;
+let turretShootAnim = 0;
 let mouthPos = { x: 0, y: 0 };
 
 function getClosestAliveEnemy() {
@@ -481,6 +482,7 @@ function fireTurret() {
   if (state.currentTurret === 'dark') { dmg *= 3; pR = 5; pSpeed = 3.0; pierce = 5; }
 
   Sound.playHit(state.currentTurret === 'ice' ? 'ice' : state.currentTurret === 'fire' ? 'fire' : 'dark');
+  turretShootAnim = 1.0;
 
   projectiles.push({
     from: 'tower', type: state.currentTurret, info: turretInfo,
@@ -550,6 +552,7 @@ function update(dt) {
   const gateX = getGateX();
 
   if (dragonShootAnim > 0) dragonShootAnim -= dt;
+  if (turretShootAnim > 0) turretShootAnim = Math.max(0, turretShootAnim - dt * 5.5);
   if (state.debuffTimer > 0) state.debuffTimer -= dt;
 
   for (const key in damageAccumulators) {
@@ -629,9 +632,86 @@ function update(dt) {
   if (!window.towerTimer) window.towerTimer = 0;
   window.towerTimer -= dt;
   if (window.towerTimer <= 0 && enemies.length > 0) {
-    if (state.currentTurret) {
-      fireTurret();
-      window.towerTimer = stats.turretRate;
+  if (state.currentTurret) {
+    const tInfo = TURRETS.find(t => t.id === state.currentTurret);
+    if (tInfo) {
+      const turX = gx;
+      const turY = ty - 16;
+
+      // Поворот ствола к ближайшему врагу
+      const target = getClosestAliveEnemy();
+      let angle = 0;
+      if (target) {
+        angle = Math.atan2((target.y - target.h * 0.5) - turY, target.x - turX);
+        angle = Math.max(-0.6, Math.min(0.8, angle));
+      }
+
+      // Опорная тренога/постамент на крыше башни
+      ctx.fillStyle = '#2b303a';
+      ctx.beginPath();
+      ctx.moveTo(turX - 16, ty - 2);
+      ctx.lineTo(turX - 8, turY + 2);
+      ctx.lineTo(turX + 8, turY + 2);
+      ctx.lineTo(turX + 16, ty - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Вращающаяся башня со стволом и отдачей
+      ctx.save();
+      ctx.translate(turX, turY);
+      ctx.rotate(angle);
+
+      // Отдача ствола назад и лёгкая встряска при выстреле
+      const recoil = turretShootAnim * 7;
+      const shakeY = turretShootAnim > 0.3 ? (Math.random() - 0.5) * 2.5 : 0;
+      ctx.translate(-recoil, shakeY);
+
+      // Ствол пушки
+      ctx.fillStyle = '#495057';
+      ctx.beginPath();
+      ctx.roundRect(4, -6, 26, 12, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Стихийный ободок на конце ствола
+      ctx.fillStyle = tInfo.color;
+      ctx.beginPath();
+      ctx.roundRect(24, -7.5, 7, 15, 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Вспышка из дула в момент выстрела
+      if (turretShootAnim > 0.55) {
+        const flashAlpha = (turretShootAnim - 0.55) / 0.45;
+        ctx.fillStyle = tInfo.color;
+        ctx.globalAlpha = flashAlpha;
+        ctx.beginPath();
+        ctx.moveTo(32, 0);
+        ctx.lineTo(48, -11);
+        ctx.lineTo(42, 0);
+        ctx.lineTo(48, 11);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      // Купол/основание турели
+      ctx.fillStyle = '#343a40';
+      ctx.beginPath();
+      ctx.arc(0, 0, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Пульсирующий стихийный кристалл в центре
+      const pulse = 1 + Math.sin(performance.now() / 200) * 0.12 + turretShootAnim * 0.25;
+      ctx.fillStyle = tInfo.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, 6.5 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
     }
   }
 
