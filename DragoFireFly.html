@@ -1420,20 +1420,43 @@ function render() {
   }
 }
 
+let uiTimer = 0;
+
 function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
   update(dt);
   render();
+
+  uiTimer += dt;
+  if (uiTimer >= 0.1) {
+    uiTimer = 0;
+    updateUI();
+  }
+
   requestAnimationFrame(loop);
 }
 
+const uiEls = {
+  gold: document.getElementById('uiGold'),
+  wave: document.getElementById('uiWave'),
+  hpBar: document.getElementById('uiBaseHp'),
+  hpText: document.getElementById('uiBaseHpText')
+};
+
 function updateUI() {
-  document.getElementById('uiGold').textContent = Math.floor(state.gold);
-  document.getElementById('uiWave').textContent = `Волна ${Math.min(state.wave, 100)}/100`;
+  const goldStr = String(Math.floor(state.gold));
+  if (uiEls.gold.textContent !== goldStr) uiEls.gold.textContent = goldStr;
+
+  const waveStr = `Волна ${Math.min(state.wave, 100)}/100`;
+  if (uiEls.wave.textContent !== waveStr) uiEls.wave.textContent = waveStr;
+
   const stats = getStats();
-  document.getElementById('uiBaseHp').style.width = Math.max(0, (baseHp / stats.baseHpMax) * 100) + '%';
-  document.getElementById('uiBaseHpText').textContent = Math.round(baseHp) + '/' + stats.baseHpMax;
+  const hpPct = Math.max(0, (baseHp / stats.baseHpMax) * 100).toFixed(1) + '%';
+  if (uiEls.hpBar.style.width !== hpPct) uiEls.hpBar.style.width = hpPct;
+
+  const hpStr = Math.max(0, Math.round(baseHp)) + '/' + stats.baseHpMax;
+  if (uiEls.hpText.textContent !== hpStr) uiEls.hpText.textContent = hpStr;
 }
 
 updateUI();
