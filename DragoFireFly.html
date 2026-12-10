@@ -1128,18 +1128,30 @@ function drawBackground() {
     ctx.beginPath(); ctx.arc(bodyX + 4, bodyY - 10, 3.5, 0, Math.PI * 2); ctx.fill();
   }
 
-  // 4. Облака с подсветкой от солнца или луны
+  // 4. Облака строго ПЕРЕД солнцем и луной (перекрывают их)
   const t = performance.now() / 1000;
-  ctx.fillStyle = isDay
-    ? (twilight > 0.3 ? 'rgba(255, 200, 170, 0.22)' : 'rgba(255, 255, 255, 0.22)')
-    : 'rgba(160, 190, 230, 0.08)';
   for (let i = 0; i < 5; i++) {
     const cx = ((t * (10 + i * 2.5) + i * 290) % (W + 320)) - 160;
     const cy = gY * (0.14 + (i % 3) * 0.11);
+
+    // Внешняя мягкая кайма облака
+    ctx.fillStyle = isDay
+      ? (twilight > 0.3 ? 'rgba(255, 195, 160, 0.55)' : 'rgba(255, 255, 255, 0.55)')
+      : 'rgba(45, 62, 95, 0.65)';
     ctx.beginPath();
     ctx.arc(cx, cy, 28, 0, Math.PI * 2);
     ctx.arc(cx + 26, cy - 8, 34, 0, Math.PI * 2);
     ctx.arc(cx + 56, cy, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Плотная сердцевина облака (не даёт солнцу и луне просвечивать насквозь)
+    ctx.fillStyle = isDay
+      ? (twilight > 0.3 ? 'rgba(245, 175, 145, 0.85)' : 'rgba(240, 248, 255, 0.85)')
+      : 'rgba(28, 40, 68, 0.88)';
+    ctx.beginPath();
+    ctx.arc(cx + 2, cy + 2, 22, 0, Math.PI * 2);
+    ctx.arc(cx + 26, cy - 4, 27, 0, Math.PI * 2);
+    ctx.arc(cx + 52, cy + 2, 20, 0, Math.PI * 2);
     ctx.fill();
   }
 
