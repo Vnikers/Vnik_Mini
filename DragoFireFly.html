@@ -780,6 +780,57 @@ function update(dt) {
     if (en.poisonTimer > 0) {
       en.poisonTimer -= dt;
       en.poisonTick -= dt;
+          if (p.skin && p.skin.id === 'poison') { p.target.poisonTimer = 3; p.target.poisonDmg = p.dmg * 0.2; }
+          if (p.skin && p.skin.id === 'frost') p.target.slowTimer = 2;
+          if (p.skin && p.skin.id === 'blood') baseHp = Math.min(stats.baseHpMax, baseHp + p.dmg * 0.1);
+          
+          if (p.type === 'ice') p.target.slowTimer = 2;
+          if (p.type === 'fire') {
+            for (const e2 of enemies) {
+              if (e2 !== p.target && Math.hypot(e2.x - p.target.x, e2.y - p.target.y) < 40) {
+                e2.hp -= p.dmg * 0.5;
+                addDamageNumber(e2.x, e2.y - e2.h - 10, p.dmg * 0.5, p.info.color);
+              }
+            }
+          }
+          
+          addDamageNumber(p.target.x, p.target.y - p.target.h - 10, p.dmg, p.skin ? p.skin.color : p.info.color);
+          
+          for (let j = 0; j < 4; j++) {
+            particles.push({ x: p.target.x, y: p.target.y - p.target.h * 0.5, vx: (Math.random()-0.5)*150, vy: (Math.random()-0.5)*150, life: 0.3, maxLife: 0.3, color: p.skin ? p.skin.color : p.info.color, size: 3 });
+          }
+
+          if (p.pierce > 0) {
+            p.pierce--;
+            const nextTargets = enemies.filter(en => en.hp > 0 && !p.hitList.includes(en));
+            if (nextTargets.length > 0) {
+              p.target = nextTargets.reduce((b, c) => (Math.hypot(c.x - p.x, c.y - p.y) < Math.hypot(b.x - p.x, b.y - p.y) ? c : b), nextTargets[0]);
+            } else {
+              projectiles.splice(i, 1);
+            }
+          } else {
+            projectiles.splice(i, 1);
+          }
+        }
+      } else {
+        const nextTargets = enemies.filter(en => en.hp > 0 && !p.hitList.includes(en));
+        if (nextTargets.length > 0) {
+          p.target = nextTargets.reduce((b, c) => (c.x < b.x ? c : b), nextTargets[0]);
+        } else {
+          projectiles.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const en = enemies[i];
+    en.anim += dt * 5;
+    if (en.slowTimer > 0) en.slowTimer -= dt;
+    if (en.hitFlash > 0) en.hitFlash -= dt;
+    if (en.poisonTimer > 0) {
+      en.poisonTimer -= dt;
+      en.poisonTick -= dt;
       if (en.poisonTick <= 0) { en.poisonTick = 1; en.hp -= en.poisonDmg; }
     }
 
@@ -804,7 +855,6 @@ function update(dt) {
       }
     }
 
-    if (en.hp <= 0) {
       state.gold += en.reward;
       state.totalKills++;
       Sound.playCoin();
