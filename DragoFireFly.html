@@ -453,6 +453,7 @@ function fireDragon() {
   else if (skin.id === 'poison') { dmg *= 0.6; pR = 15; }
   else if (skin.id === 'storm') { dmg *= 0.8; pR = 10; }
   else if (skin.id === 'blood') { dmg *= 0.8; }
+  else if (skin.id === 'dark') { pierce += 2; }
 
   projectiles.push({
     from: 'dragon', skin: skin,
@@ -648,6 +649,7 @@ function update(dt) {
         } else {
           p.target.hp -= p.dmg;
           p.target.hitFlash = 0.1;
+          p.hitList.push(p.target);
           
           if (p.skin && p.skin.id === 'poison') { p.target.poisonTimer = 3; p.target.poisonDmg = p.dmg * 0.2; }
           if (p.skin && p.skin.id === 'frost') p.target.slowTimer = 2;
@@ -662,6 +664,34 @@ function update(dt) {
               }
             }
           }
+          
+          addDamageNumber(p.target.x, p.target.y - p.target.h - 10, p.dmg, p.skin ? p.skin.color : p.info.color);
+          
+          for (let j = 0; j < 4; j++) {
+            particles.push({ x: p.target.x, y: p.target.y - p.target.h * 0.5, vx: (Math.random()-0.5)*150, vy: (Math.random()-0.5)*150, life: 0.3, maxLife: 0.3, color: p.skin ? p.skin.color : p.info.color, size: 3 });
+          }
+
+          if (p.pierce > 0) {
+            p.pierce--;
+            const nextTargets = enemies.filter(en => en.hp > 0 && !p.hitList.includes(en));
+            if (nextTargets.length > 0) {
+              p.target = nextTargets.reduce((b, c) => (Math.hypot(c.x - p.x, c.y - p.y) < Math.hypot(b.x - p.x, b.y - p.y) ? c : b), nextTargets[0]);
+            } else {
+              projectiles.splice(i, 1);
+            }
+          } else {
+            projectiles.splice(i, 1);
+          }
+        }
+      } else {
+        const nextTargets = enemies.filter(en => en.hp > 0 && !p.hitList.includes(en));
+        if (nextTargets.length > 0) {
+          p.target = nextTargets.reduce((b, c) => (c.x < b.x ? c : b), nextTargets[0]);
+        } else {
+          projectiles.splice(i, 1);
+        }
+      }
+    }
           
           addDamageNumber(p.target.x, p.target.y - p.target.h - 10, p.dmg, p.skin ? p.skin.color : p.info.color);
           
