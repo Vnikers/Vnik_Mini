@@ -106,8 +106,8 @@ header h1::after{
   color:rgba(165,180,252,.26);font-weight:500;user-select:none
 }
 
-main{max-width:1060px;width:100%;margin:0 auto;padding:.6rem 1.5rem 6.2rem;flex:1;position:relative;z-index:2}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.35rem}
+main{max-width:1060px;width:100%;margin:0 auto;padding:.6rem 1.5rem 6.2rem;flex:1;position:relative;z-index:10;pointer-events:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.35rem;pointer-events:auto}
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:580px){.grid{grid-template-columns:1fr}}
 
@@ -637,18 +637,6 @@ article a:hover{
       <a href="DragoFireFly.html">Играть</a>
     </article>
     <!-- КОНЕЦ ПЕРВОЙ КАРТОЧКИ -->
-
-    <article>
-      <div class="game-preview p-grid"><div class="tank"></div><div class="shot"></div></div>
-      <div><h3>NeonTank V2</h3><div class="genre">Танковая аркада</div></div>
-      <a href="NeonTank.V2.html">Играть</a>
-    </article>
-
-    <article>
-      <div class="game-preview p-grid"><div class="tank v3"></div><div class="shot"></div></div>
-      <div><h3>NeonTank V3</h3><div class="genre">Улучшенная танковая аркада</div></div>
-      <a href="NeonTank.V3.html">Играть</a>
-    </article>
 
     <article>
       <div class="game-preview p-ev"><div class="ev-ship"></div><div class="ev-hole"></div></div>
