@@ -7,469 +7,254 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>DragoFireFly</title>
 <style>
-  * {
-    box-sizing: border-box; margin: 0; padding: 0;
-    user-select: none; -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-  }
-  html, body {
-    width: 100%; height: 100%; overflow: hidden;
-    background: #141926;
-    font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
-    color: #fff;
-    overscroll-behavior: none;
-  }
-  canvas {
-    display: block; width: 100vw; height: 100vh;
-    cursor: crosshair; touch-action: none;
-  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #141926; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; color: #fff; overscroll-behavior: none; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; touch-action: none; }
 
-  #rotateHint {
-    display: none; position: fixed; inset: 0; z-index: 9999;
-    background: rgba(12, 15, 24, 0.96);
-    flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; padding: 24px; gap: 14px;
-  }
-  #rotateHint .icon { font-size: 54px; animation: rotPhone 1.8s ease-in-out infinite; }
-  #rotateHint h2 { font-size: 20px; color: #ffd166; }
-  #rotateHint p { font-size: 14px; color: #b8c2e0; max-width: 280px; }
-  @keyframes rotPhone {
-    0%, 100% { transform: rotate(0deg); }
-    50% { transform: rotate(-90deg); }
-  }
-  @media (orientation: portrait) and (max-width: 900px) {
-    #rotateHint { display: flex; }
-  }
-
-  .hud-top {
-    position: fixed; top: 6px; left: 10px; right: 8px;
-    display: flex; justify-content: space-between; align-items: flex-start;
-    pointer-events: none; z-index: 10; gap: 6px;
-  }
-  .hud-group { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; pointer-events: auto; }
-  .pill {
-    background: rgba(15, 19, 32, 0.48);
-    border: 1.5px solid rgba(14, 17, 26, 0.72);
-    box-shadow: 0 2px 0 rgba(14, 17, 26, 0.55);
-    padding: 3px 8px; border-radius: 9px;
-    font-weight: 800; font-size: 11.5px;
-    display: flex; align-items: center; gap: 5px;
-    backdrop-filter: blur(4px);
-  }
+  /* HUD */
+  .hud-top { position: fixed; top: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; gap: 6px; }
+  .hud-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; pointer-events: auto; }
+  .pill { background: rgba(15, 19, 32, 0.7); border: 1.5px solid rgba(14, 17, 26, 0.8); box-shadow: 0 2px 0 rgba(14, 17, 26, 0.6); padding: 4px 10px; border-radius: 10px; font-weight: 800; font-size: 12px; display: flex; align-items: center; gap: 6px; backdrop-filter: blur(4px); }
   .gold-text { color: #ffd166; text-shadow: 0 1px 0 #000; }
   .wave-text { color: #70d6ff; text-shadow: 0 1px 0 #000; }
-  .base-hp-wrap {
-    width: 86px; height: 9px; background: rgba(26, 16, 22, 0.68);
-    border: 1.5px solid #0e111a; border-radius: 5px; overflow: hidden;
-  }
-  .base-hp-fill {
-    height: 100%; width: 100%;
-    background: linear-gradient(90deg, #ef476f, #06d6a0);
-    transition: width 0.2s;
-  }
-  .base-hp-text {
-    font-size: 10px; color: #b8c2e0; margin-left: 2px;
-  }
+  .base-hp-wrap { width: 90px; height: 10px; background: rgba(26, 16, 22, 0.8); border: 1.5px solid #0e111a; border-radius: 5px; overflow: hidden; }
+  .base-hp-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ef476f, #06d6a0); transition: width 0.2s; }
+  .base-hp-text { font-size: 10px; color: #b8c2e0; margin-left: 2px; }
 
-  .magic-bar {
-    pointer-events: auto; display: flex; gap: 4px;
-    flex-wrap: wrap; align-items: center; justify-content: flex-end;
-    margin-left: auto;
-  }
-  .spell-btn {
-    background: rgba(18, 23, 38, 0.48);
-    border: 1.5px solid rgba(14, 17, 26, 0.78);
-    box-shadow: 0 2px 0 rgba(14, 17, 26, 0.65);
-    color: rgba(255, 255, 255, 0.88);
-    border-radius: 8px; padding: 4px 7px;
-    font-weight: 700; font-size: 10.5px;
-    cursor: pointer; transition: transform 0.08s, border-color 0.15s, background 0.15s, opacity 0.15s;
-    display: flex; align-items: center; gap: 3px;
-    backdrop-filter: blur(4px); min-height: 26px;
-  }
-  .spell-btn:hover:not(.locked) { background: rgba(34, 42, 66, 0.78); }
-  .spell-btn:active:not(.locked) { transform: scale(0.95); }
-  .spell-btn.active { border-color: #ffd166; background: rgba(58, 52, 92, 0.76); color: #fff; }
-  .spell-btn.locked { opacity: 0.34; cursor: not-allowed; filter: grayscale(0.85); }
-
-  #btnShop {
-    pointer-events: auto;
-    background: rgba(30, 20, 50, 0.7);
-    border: 2px solid #b388ff;
-    box-shadow: 0 0 12px rgba(179, 136, 255, 0.45), 0 2px 0 #0e111a;
-    color: #e0c3fc; border-radius: 10px;
-    padding: 5px 10px; font-weight: 900; font-size: 12px;
-    cursor: pointer; transition: transform 0.08s, background 0.15s;
-    backdrop-filter: blur(4px); min-height: 28px;
-  }
-  #btnShop:hover { background: rgba(60, 40, 90, 0.85); }
-  #btnShop:active { transform: scale(0.94); }
-
-  #btnSurrender {
-    pointer-events: auto;
-    background: rgba(80, 20, 20, 0.6);
-    border: 1.5px solid #ef476f;
-    box-shadow: 0 2px 0 #0e111a;
-    color: #ffb3c1; border-radius: 9px;
-    padding: 4px 9px; font-weight: 800; font-size: 11px;
-    cursor: pointer; transition: transform 0.08s, background 0.15s;
-    backdrop-filter: blur(4px);
-  }
-  #btnSurrender:hover { background: rgba(120, 30, 30, 0.8); }
-  #btnSurrender:active { transform: scale(0.94); }
-
-  /* Компактная нижняя панель прокачки: 2 ряда по 4 */
-  .hud-bottom {
-    position: fixed; bottom: 6px; left: 50%; transform: translateX(-50%);
-    width: min(700px, calc(100vw - 20px));
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
-    z-index: 10;
-  }
-  .upg-card {
-    background: linear-gradient(180deg, rgba(43, 50, 74, 0.86) 0%, rgba(27, 32, 49, 0.92) 100%);
-    border: 1.5px solid #0e111a;
-    box-shadow: 0 2px 0 #0e111a, inset 0 1px 0 rgba(255,255,255,0.12);
-    border-radius: 9px; padding: 5px 7px;
-    display: flex; align-items: center; justify-content: space-between; gap: 4px;
-    cursor: pointer; transition: transform 0.08s, filter 0.12s, border-color 0.15s;
-    backdrop-filter: blur(4px); min-height: 42px;
-    position: relative;
-  }
-  .upg-card:not(.disabled) { border-color: rgba(255, 209, 102, 0.45); }
-  .upg-card:hover:not(.disabled) { filter: brightness(1.08); }
-  .upg-card:active:not(.disabled) { transform: translateY(1px) scale(0.98); box-shadow: 0 1px 0 #0e111a; }
-  .upg-card.disabled { opacity: 0.52; cursor: not-allowed; }
-  .upg-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-  .upg-title { font-weight: 900; font-size: 11px; color: #fff; text-shadow: 0 1px 0 #0e111a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .upg-lv { font-size: 9px; color: #70d6ff; font-weight: 800; }
-  .upg-cost {
-    background: #ffd166; color: #1a1405;
-    border: 1.5px solid #0e111a; box-shadow: 0 1px 0 #0e111a;
-    border-radius: 6px; padding: 2px 6px;
-    font-weight: 900; font-size: 10px; white-space: nowrap;
-  }
-  .upg-card.disabled .upg-cost { background: #6c757d; color: #e9ecef; }
-  .upg-key {
-    position: absolute; top: -5px; left: -5px;
-    background: #3a86ff; color: #fff; border: 1.5px solid #0e111a;
-    border-radius: 4px; width: 16px; height: 16px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 9px; font-weight: 900;
-  }
-
-  /* Модальное окно магазина */
-  #shopModal {
-    display: none; position: fixed; inset: 0; z-index: 100;
-    background: rgba(8, 10, 18, 0.85);
-    backdrop-filter: blur(6px);
-    align-items: center; justify-content: center;
-    padding: 16px;
-  }
-  #shopModal.open { display: flex; }
-  .shop-panel {
-    background: linear-gradient(160deg, #1e2438 0%, #141926 100%);
-    border: 2px solid #b388ff;
-    box-shadow: 0 0 30px rgba(179, 136, 255, 0.25), 0 8px 0 rgba(0,0,0,0.5);
-    border-radius: 18px;
-    width: min(860px, 100%); max-height: 92vh;
-    display: flex; flex-direction: column;
-    overflow: hidden;
-  }
-  .shop-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 16px;
-    background: rgba(179, 136, 255, 0.12);
-    border-bottom: 1.5px solid rgba(179, 136, 255, 0.35);
-  }
-  .shop-header h2 { font-size: 17px; color: #e0c3fc; letter-spacing: 0.5px; }
-  .shop-close {
-    background: rgba(239, 71, 111, 0.2); border: 1.5px solid #ef476f;
-    color: #ffb3c1; border-radius: 8px; padding: 4px 10px;
-    font-weight: 900; font-size: 13px; cursor: pointer;
-  }
-  .shop-close:hover { background: rgba(239, 71, 111, 0.4); }
+  .top-btns { display: flex; gap: 12px; align-items: center; pointer-events: auto; }
   
-  .shop-section-title {
-    padding: 8px 16px 4px; font-size: 13px; font-weight: 900;
-    color: #b388ff; text-transform: uppercase; letter-spacing: 1px;
-    border-bottom: 1px dashed rgba(179, 136, 255, 0.3);
-    margin-top: 4px;
+  /* Крупные красивые кнопки */
+  .circle-btn { 
+    background: rgba(30, 20, 50, 0.7); border: 2px solid #b388ff; 
+    box-shadow: 0 0 15px rgba(179, 136, 255, 0.5), inset 0 2px 5px rgba(255,255,255,0.1); 
+    color: #e0c3fc; border-radius: 50%; width: 56px; height: 56px; font-size: 26px; 
+    display: flex; align-items: center; justify-content: center; cursor: pointer; 
+    backdrop-filter: blur(6px); transition: transform 0.1s, box-shadow 0.2s; 
   }
-  .shop-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 10px; padding: 10px 14px; overflow-y: auto;
-  }
-  .skin-card {
-    background: linear-gradient(180deg, rgba(43, 50, 74, 0.9), rgba(27, 32, 49, 0.95));
-    border: 2px solid #0e111a; border-radius: 10px;
-    padding: 10px 8px; display: flex; flex-direction: column; align-items: center;
-    gap: 6px; cursor: pointer; transition: transform 0.1s, border-color 0.15s;
-    position: relative;
-  }
-  .skin-card:hover { transform: translateY(-2px); }
-  .skin-card.equipped { border-color: #ffd166; box-shadow: 0 0 12px rgba(255,209,102,0.5); }
-  .skin-card.locked { opacity: 0.5; cursor: not-allowed; filter: grayscale(0.7); }
-  .skin-card .skin-emoji { font-size: 28px; }
-  .skin-card .skin-name { font-weight: 900; font-size: 12px; color: #fff; text-align: center; }
-  .skin-card .skin-desc { font-size: 9px; color: #b8c2e0; text-align: center; line-height: 1.3; }
-  .skin-card .skin-price {
-    background: #ffd166; color: #1a1405; border: 1.5px solid #0e111a;
-    border-radius: 6px; padding: 2px 8px; font-weight: 900; font-size: 10.5px;
-  }
-  .skin-card .skin-price.owned { background: #06d6a0; }
-  .skin-card .skin-price.equipped-tag { background: #b388ff; color: #1a1030; }
-  .skin-card .skin-badge {
-    position: absolute; top: 4px; right: 4px;
-    font-size: 8px; font-weight: 900; padding: 1px 4px; border-radius: 5px;
-    background: #ef476f; color: #fff;
-  }
-  .skin-card .sell-btn {
-    background: rgba(239, 71, 111, 0.25); border: 1px solid #ef476f;
-    color: #ffb3c1; border-radius: 4px; padding: 2px 8px;
-    font-size: 9px; font-weight: 900; margin-top: 4px;
-    cursor: pointer;
-  }
-  .skin-card .sell-btn:hover { background: rgba(239, 71, 111, 0.5); }
+  .circle-btn:active { transform: scale(0.9); }
+  .circle-btn.shop-btn { border-color: #ffd166; color: #ffd166; box-shadow: 0 0 15px rgba(255, 209, 102, 0.5); }
+  .circle-btn.turret-btn { border-color: #4cc9f0; color: #4cc9f0; box-shadow: 0 0 15px rgba(76, 201, 240, 0.5); }
+  .circle-btn.talent-btn { border-color: #06d6a0; color: #06d6a0; box-shadow: 0 0 15px rgba(6, 214, 160, 0.5); }
 
-  /* Экран сдачи */
-  #surrenderModal {
-    display: none; position: fixed; inset: 0; z-index: 200;
-    background: rgba(5, 7, 12, 0.9);
-    backdrop-filter: blur(8px);
-    align-items: center; justify-content: center;
-    padding: 20px;
-  }
+  /* Модалки */
+  .modal-overlay { display: none; position: fixed; inset: 0; z-index: 200; background: rgba(5, 7, 12, 0.6); backdrop-filter: blur(8px); align-items: center; justify-content: center; flex-direction: column; padding: 15px; }
+  .modal-overlay.open { display: flex; }
+  .modal-panel { background: rgba(20, 25, 40, 0.85); border: 2px solid rgba(112, 214, 255, 0.7); border-radius: 16px; width: min(900px, 100%); max-height: 90vh; overflow-y: auto; padding: 20px; box-shadow: 0 10px 50px rgba(0,0,0,0.8); display: flex; flex-direction: column; gap: 15px; backdrop-filter: blur(15px); }
+  .modal-header { text-align: center; font-size: 24px; font-weight: 900; color: #70d6ff; text-shadow: 0 0 15px rgba(112,214,255,0.6); margin-bottom: 5px; }
+  .modal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; }
+  
+  .tal-card { background: rgba(15, 20, 35, 0.9); border: 2px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 15px; display: flex; align-items: center; gap: 15px; cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.1s; }
+  .tal-card:hover { background: rgba(30, 40, 60, 1); border-color: #70d6ff; transform: translateY(-2px); }
+  .tal-icon { font-size: 36px; width: 45px; text-align: center; }
+  .tal-info { display: flex; flex-direction: column; flex: 1; }
+  .tal-name { font-weight: 900; font-size: 15px; color: #fff; }
+  .tal-desc { font-size: 12px; color: #a5b4fc; }
+  .tal-cost { font-weight: 900; font-size: 15px; color: #ffd166; }
+  
+  .turret-card { background: rgba(15, 20, 35, 0.9); border: 2px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 15px; display: flex; align-items: center; gap: 15px; cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.1s; position: relative; overflow: hidden; }
+  .turret-card:hover { background: rgba(30, 40, 60, 1); transform: translateY(-2px); }
+  .turret-card.selected { border-color: #4cc9f0; background: rgba(76, 201, 240, 0.15); box-shadow: 0 0 20px rgba(76, 201, 240, 0.3); }
+  .turret-icon { font-size: 36px; width: 45px; text-align: center; }
+  .turret-info { display: flex; flex-direction: column; flex: 1; }
+  .turret-name { font-weight: 900; font-size: 15px; color: #fff; }
+  .turret-desc { font-size: 12px; color: #a5b4fc; }
+  .turret-cost { font-weight: 900; font-size: 13px; color: #ffd166; margin-top: 4px; }
+  .equipped-badge { position: absolute; top: 10px; right: 10px; background: #06d6a0; color: #141926; font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 4px; }
+
+  #shopModal { display: none; position: fixed; top: 80px; right: 12px; z-index: 100; background: rgba(8, 10, 18, 0.95); backdrop-filter: blur(10px); border: 2px solid #ffd166; border-radius: 16px; width: min(380px, 90vw); max-height: 80vh; overflow-y: auto; padding: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.8); }
+  #shopModal.open { display: block; }
+  .shop-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid rgba(255,209,102,0.3); padding-bottom: 6px; }
+  .shop-header h2 { font-size: 18px; color: #ffd166; }
+  .shop-close { background: rgba(239, 71, 111, 0.3); border: 1px solid #ef476f; color: #ffb3c1; border-radius: 6px; padding: 4px 10px; font-weight: 900; cursor: pointer; }
+  .skin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .skin-card { background: rgba(43, 50, 74, 0.9); border: 2px solid #0e111a; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; transition: border-color 0.15s; }
+  .skin-card.equipped { border-color: #ffd166; box-shadow: 0 0 12px rgba(255,209,102,0.4); }
+  .skin-card .s-emoji { font-size: 28px; }
+  .skin-card .s-name { font-weight: 900; font-size: 12px; text-align: center; }
+  .skin-card .s-desc { font-size: 9px; color: #b8c2e0; text-align: center; line-height: 1.2; }
+
+  #regenOverlay { display: none; position: fixed; inset: 0; z-index: 150; background: rgba(5, 7, 12, 0.85); backdrop-filter: blur(8px); align-items: center; justify-content: center; flex-direction: column; gap: 12px; }
+  #regenOverlay.open { display: flex; }
+  .regen-timer { font-size: 64px; font-weight: 900; color: #ffd166; text-shadow: 0 0 20px #ffd166; animation: pulseTimer 1s infinite alternate; }
+  @keyframes pulseTimer { 0% { transform: scale(1); } 100% { transform: scale(1.05); } }
+
+  /* Сдаться */
+  #surrenderModal { display: none; position: fixed; inset: 0; z-index: 300; background: rgba(5, 7, 12, 0.92); backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 20px; }
   #surrenderModal.open { display: flex; }
-  .surrender-paper {
-    background: linear-gradient(170deg, #f4ead5 0%, #e8d9b8 60%, #d9c49a 100%);
-    color: #3a2a1a;
-    border-radius: 4px 4px 6px 6px;
-    width: min(560px, 100%); max-height: 90vh; overflow-y: auto;
-    padding: 30px 28px 26px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.7), inset 0 0 60px rgba(120, 90, 40, 0.15);
-    position: relative;
-    font-family: Georgia, 'Times New Roman', serif;
-    border: 1px solid #c9b48a;
-  }
-  .surrender-paper::before {
-    content: ''; position: absolute; inset: 8px;
-    border: 1px dashed rgba(120, 90, 40, 0.35); border-radius: 2px;
-    pointer-events: none;
-  }
-  .surrender-paper h1 {
-    font-size: 24px; text-align: center; color: #6b1f1f;
-    margin-bottom: 6px; letter-spacing: 1px;
-    text-shadow: 0 1px 0 rgba(255,255,255,0.4);
-  }
-  .surrender-paper .subtitle {
-    text-align: center; font-size: 12px; color: #7a5a3a;
-    font-style: italic; margin-bottom: 18px;
-  }
-  .surrender-paper .story {
-    font-size: 14.5px; line-height: 1.65; color: #3a2a1a;
-    margin-bottom: 14px; text-align: justify;
-  }
-  .surrender-paper .story em { color: #6b1f1f; font-weight: bold; }
-  .surrender-paper .story .big { font-size: 16px; font-weight: bold; color: #4a1a1a; }
-  .surrender-stats {
-    display: flex; justify-content: center; gap: 24px;
-    margin: 20px 0 18px; flex-wrap: wrap;
-  }
-  .surrender-stats .stat-box {
-    text-align: center; background: rgba(120, 90, 40, 0.12);
-    border: 1px solid rgba(120, 90, 40, 0.3); border-radius: 8px;
-    padding: 8px 18px; min-width: 100px;
-  }
+  .surrender-paper { background: linear-gradient(170deg, #f4ead5 0%, #e8d9b8 60%, #d9c49a 100%); color: #3a2a1a; border-radius: 4px 4px 6px 6px; width: min(560px, 100%); max-height: 90vh; overflow-y: auto; padding: 30px 28px 26px; box-shadow: 0 20px 60px rgba(0,0,0,0.7), inset 0 0 60px rgba(120, 90, 40, 0.15); position: relative; font-family: Georgia, 'Times New Roman', serif; border: 1px solid #c9b48a; transition: height 0.4s ease; overflow: hidden; }
+  .surrender-paper::before { content: ''; position: absolute; inset: 8px; border: 1px dashed rgba(120, 90, 40, 0.35); border-radius: 2px; pointer-events: none; }
+  .surrender-paper::after { content: ''; position: absolute; inset: 0; background-image: repeating-linear-gradient(45deg, rgba(120, 90, 40, 0.05) 0px, transparent 2px, transparent 10px); pointer-events: none; }
+  .surrender-paper h1 { font-size: 24px; text-align: center; color: #6b1f1f; margin-bottom: 6px; }
+  .surrender-paper .subtitle { text-align: center; font-size: 12px; color: #7a5a3a; font-style: italic; margin-bottom: 18px; }
+  .surrender-paper .story { font-size: 14.5px; line-height: 1.65; color: #3a2a1a; margin-bottom: 14px; text-align: justify; }
+  .surrender-stats { display: flex; justify-content: center; gap: 24px; margin: 20px 0 18px; flex-wrap: wrap; }
+  .surrender-stats .stat-box { text-align: center; background: rgba(120, 90, 40, 0.12); border: 1px solid rgba(120, 90, 40, 0.3); border-radius: 8px; padding: 8px 18px; min-width: 100px; }
   .surrender-stats .stat-val { font-size: 22px; font-weight: 900; color: #6b1f1f; }
   .surrender-stats .stat-label { font-size: 10px; color: #7a5a3a; text-transform: uppercase; letter-spacing: 0.5px; }
-  .surrender-btn {
-    display: block; margin: 0 auto; background: #6b1f1f; color: #f4ead5;
-    border: none; border-radius: 8px; padding: 10px 28px;
-    font-weight: 900; font-size: 14px; cursor: pointer;
-    font-family: 'Segoe UI', sans-serif; letter-spacing: 0.5px;
-    box-shadow: 0 3px 0 #3a0f0f;
-  }
-  .surrender-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #3a0f0f; }
+  .surrender-btn { display: block; margin: 0 auto; background: #6b1f1f; color: #f4ead5; border: none; border-radius: 8px; padding: 10px 28px; font-weight: 900; font-size: 14px; cursor: pointer; font-family: 'Segoe UI', sans-serif; letter-spacing: 0.5px; box-shadow: 0 3px 0 #3a0f0f; }
 
-  /* Таймер восстановления */
-  #regenOverlay {
-    display: none; position: fixed; inset: 0; z-index: 150;
-    background: rgba(5, 7, 12, 0.7);
-    backdrop-filter: blur(4px);
-    align-items: center; justify-content: center;
-    flex-direction: column; gap: 12px;
-  }
-  #regenOverlay.open { display: flex; }
-  .regen-timer {
-    font-size: 64px; font-weight: 900; color: #ffd166;
-    text-shadow: 0 0 20px #ffd166, 0 0 40px #ff7b00;
-    animation: pulseTimer 1s infinite alternate;
-  }
-  @keyframes pulseTimer {
-    0% { transform: scale(1); }
-    100% { transform: scale(1.05); }
-  }
-  .regen-text {
-    font-size: 20px; color: #b8c2e0; font-weight: 700;
-    text-align: center;
-  }
-  .regen-sub {
-    font-size: 14px; color: #8b9bb4;
-  }
+  /* Захват */
+  #captureModal { display: none; position: fixed; inset: 0; z-index: 250; background: rgba(5, 7, 12, 0.9); backdrop-filter: blur(6px); align-items: center; justify-content: center; flex-direction: column; padding: 20px; }
+  #captureModal.open { display: flex; }
+  .capture-panel { background: rgba(20, 30, 45, 0.95); border: 2px solid #4cc9f0; border-radius: 16px; width: min(900px, 100%); padding: 15px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 50px rgba(0,0,0,0.6); }
+  .cap-top { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.4); padding: 10px; border-radius: 8px; }
+  .cap-stat { display: flex; flex-direction: column; align-items: center; font-size: 13px; font-weight: 800; }
+  .cap-stat span { color: #a5b4fc; font-size: 10px; text-transform: uppercase; }
+  .cap-bars { flex: 1; display: flex; flex-direction: column; gap: 4px; margin: 0 20px; }
+  .bar-wrap { width: 100%; height: 10px; background: rgba(0,0,0,0.5); border-radius: 5px; overflow: hidden; position: relative; }
+  .bar-fill { height: 100%; transition: width 0.3s; }
+  .bar-fill.stress { background: linear-gradient(90deg, #ffd166, #ef476f); }
+  .bar-fill.capture { background: linear-gradient(90deg, #4cc9f0, #06d6a0); }
+  .cap-map { height: 400px; position: relative; border-radius: 12px; overflow: hidden; border: 3px solid #1e293b; box-shadow: inset 0 0 20px rgba(0,0,0,0.5); }
+  .cap-bg-sky { position: absolute; top: 0; left: 0; right: 0; height: 100%; background: linear-gradient(180deg, #87CEEB 0%, #b0e0e6 60%, #98FB98 100%); }
+  .cloud { position: absolute; background: rgba(255,255,255,0.8); border-radius: 50%; filter: blur(2px); }
+  .cloud::before, .cloud::after { content: ''; position: absolute; background: inherit; border-radius: 50%; }
+  .c1 { top: 15%; left: -20%; width: 100px; height: 40px; animation: moveClouds 20s linear infinite; }
+  .c1::before { width: 60px; height: 60px; top: -20px; left: 15px; }
+  .c1::after { width: 80px; height: 50px; top: -10px; left: 45px; }
+  .c2 { top: 25%; left: -30%; width: 80px; height: 30px; animation: moveClouds 25s linear infinite 5s; opacity: 0.6; }
+  .c2::before { width: 40px; height: 40px; top: -15px; left: 10px; }
+  .c2::after { width: 60px; height: 40px; top: -5px; left: 35px; }
+  @keyframes moveClouds { 0% { left: -20%; } 100% { left: 120%; } }
+  .mountain { position: absolute; bottom: 30%; width: 0; height: 0; border-left: 100px solid transparent; border-right: 100px solid transparent; border-bottom: 150px solid #6b7280; }
+  .m1 { left: 5%; opacity: 0.8; border-bottom-color: #4b5563; }
+  .m2 { left: 25%; opacity: 0.6; border-bottom-color: #6b7280; transform: scale(0.8); }
+  .m3 { right: 10%; opacity: 0.7; border-bottom-color: #374151; transform: scale(1.1); }
+  .river { position: absolute; bottom: 0; left: 40%; width: 200px; height: 60%; background: linear-gradient(180deg, transparent, #38bdf8, #0284c7); border-radius: 50% 50% 0 0 / 100% 100% 0 0; transform: skewX(-10deg); animation: riverFlow 3s linear infinite; }
+  @keyframes riverFlow { 0% { background-position: 0 0; } 100% { background-position: 200px 0; } }
+  .ground { position: absolute; bottom: 0; left: 0; right: 0; height: 35%; background: linear-gradient(180deg, #228B22, #006400); }
+  .tree { position: absolute; bottom: 25%; width: 30px; height: 60px; background: #553b2f; border-radius: 2px; }
+  .tree::before { content: ''; position: absolute; bottom: 20px; left: -15px; width: 0; height: 0; border-left: 30px solid transparent; border-right: 30px solid transparent; border-bottom: 50px solid #064e3b; }
+  .tree::after { content: ''; position: absolute; bottom: 45px; left: -10px; width: 0; height: 0; border-left: 20px solid transparent; border-right: 20px solid transparent; border-bottom: 35px solid #047857; }
+  .t1 { left: 2%; }
+  .t2 { left: 8%; transform: scale(1.2); }
+  .t3 { left: 15%; transform: scale(0.9); }
+  .t4 { right: 5%; }
+  .t5 { right: 12%; transform: scale(1.1); }
+  .t6 { right: 20%; transform: scale(0.8); }
+  .village { position: absolute; bottom: 30%; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: flex-end; cursor: pointer; transition: transform 0.2s; }
+  .village:hover { transform: translateX(-50%) scale(1.05); }
+  .house { width: 50px; height: 40px; background: #8B4513; position: relative; border: 2px solid #5c2e0b; }
+  .house::before { content: ''; position: absolute; top: -25px; left: -5px; width: 0; height: 0; border-left: 30px solid transparent; border-right: 30px solid transparent; border-bottom: 25px solid #A0522D; }
+  .house::after { content: ''; position: absolute; bottom: 0; left: 15px; width: 15px; height: 20px; background: #5c2e0b; }
+  .cap-cast-effect { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80px; height: 80px; border-radius: 50%; background: rgba(255, 209, 102, 0.8); box-shadow: 0 0 30px #ffd166, 0 0 60px #ffd166; opacity: 0; pointer-events: none; z-index: 10; }
+  .cap-cast-effect.active { animation: castAnim 0.5s ease-out forwards; }
+  @keyframes castAnim { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.2); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2); } }
+  .cap-result { position: absolute; top: 20%; left: 50%; transform: translateX(-50%); font-size: 32px; font-weight: 900; color: #fff; text-shadow: 0 4px 10px rgba(0,0,0,0.8); opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s; z-index: 11; }
+  .cap-result.show { opacity: 1; transform: translateX(-50%) translateY(-10px); }
+  .cap-close { background: #ef476f; color: #fff; border: none; border-radius: 8px; padding: 10px; font-weight: 900; cursor: pointer; margin-top: 5px; }
 
-  @media (max-height: 460px) {
-    .hud-bottom { bottom: 4px; gap: 3px; }
-    .upg-card { padding: 3px 5px; min-height: 36px; border-radius: 8px; }
-    .upg-title { font-size: 10px; }
-    .upg-lv { font-size: 8px; }
-    .upg-cost { font-size: 9px; padding: 1px 4px; }
-    .spell-btn { padding: 3px 6px; font-size: 10px; min-height: 23px; }
-    .surrender-paper { padding: 20px 18px; }
-    .surrender-paper .story { font-size: 12.5px; }
-    .regen-timer { font-size: 48px; }
-  }
- /* ===== Подпись Vnik Mini Games (левый нижний угол) ===== */
-.vnik-signature {
-  position: fixed;
-  left: 14px;
-  bottom: 14px;
-  z-index: 12;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  user-select: none;
-}
-.vnik-text {
-  font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
-  font-weight: 900;
-  font-size: 13px;
-  letter-spacing: 1.6px;
-  text-transform: uppercase;
-  color: #ffd166;
-  text-shadow:
-    0 0 6px rgba(255, 209, 102, 0.9),
-    0 0 14px rgba(255, 180, 0, 0.6),
-    0 1px 0 #000;
-  animation: vnikFlicker 2.6s infinite ease-in-out;
-  position: relative;
-  z-index: 2;
-}
-@keyframes vnikFlicker {
-  0%, 100% { opacity: 0.92; text-shadow: 0 0 6px rgba(255,209,102,0.9), 0 0 14px rgba(255,180,0,0.6), 0 1px 0 #000; }
-  45%      { opacity: 1;    text-shadow: 0 0 10px rgba(255,230,140,1), 0 0 22px rgba(255,200,0,0.85), 0 1px 0 #000; }
-  50%      { opacity: 0.78; text-shadow: 0 0 4px rgba(255,209,102,0.5), 0 0 8px rgba(255,180,0,0.35), 0 1px 0 #000; }
-  55%      { opacity: 1;    text-shadow: 0 0 9px rgba(255,230,140,1), 0 0 20px rgba(255,200,0,0.8), 0 1px 0 #000; }
-}
-.vnik-sparks {
-  position: absolute;
-  left: -10px;
-  top: -22px;
-  width: 220px;
-  height: 60px;
-  pointer-events: none;
-  z-index: 1;
-}
+  .vnik-signature { position: fixed; left: 14px; bottom: 14px; z-index: 12; pointer-events: none; display: flex; align-items: center; }
+  .vnik-text { font-family: 'Segoe UI', sans-serif; font-weight: 900; font-size: 13px; letter-spacing: 1.6px; text-transform: uppercase; color: #ffd166; text-shadow: 0 0 6px rgba(255, 209, 102, 0.9), 0 0 14px rgba(255, 180, 0, 0.6); animation: vnikFlicker 2.6s infinite ease-in-out; }
+  @keyframes vnikFlicker { 0%, 100% { opacity: 0.92; } 50% { opacity: 0.78; } 55% { opacity: 1; } }
+  .vnik-sparks { position: absolute; left: -10px; top: -22px; width: 220px; height: 60px; pointer-events: none; }
 </style>
 </head>
 <body>
 
-<div id="rotateHint">
-  <div class="icon">📱</div>
-  <h2>Поверните экран горизонтально</h2>
-  <p>Игра DragoFireFly оптимизирована для альбомного (горизонтального) режима.</p>
-</div>
-
 <div class="hud-top">
   <div class="hud-group">
     <div class="pill"><span class="gold-text" id="uiGold">0</span> 🪙</div>
-    <div class="pill"><span class="wave-text" id="uiWave">Волна 1</span></div>
-    <div class="pill"><span>🏰</span><div class="base-hp-wrap"><div class="base-hp-fill" id="uiBaseHp"></div></div><span class="base-hp-text" id="uiBaseHpText">130</span></div>
-    <button id="btnSurrender" title="Сдаться">🏳️ Сдаться</button>
+    <div class="pill"><span class="wave-text" id="uiWave">Волна 1/100</span></div>
+    <div class="pill"><span>🏰</span><div class="base-hp-wrap"><div class="base-hp-fill" id="uiBaseHp"></div></div><span class="base-hp-text" id="uiBaseHpText">200</span></div>
+    <button class="circle-btn" id="btnCapture" style="border-color:#06d6a0; color:#06d6a0; width:auto; border-radius:12px; padding:0 15px; font-size:14px; font-weight:900; height:42px; display:flex; gap:6px;">⚔️ Захват</button>
+    <button class="circle-btn" id="btnSurrender" style="border-color:#ef476f; color:#ffb3c1; width:auto; border-radius:12px; padding:0 15px; font-size:14px; font-weight:900; height:42px; display:flex; gap:6px;">🏳️ Сдаться</button>
   </div>
-  <div class="magic-bar" id="spellBar">
-    <button class="spell-btn" id="btnShop" title="Магазин обликов (Пробел)">🛒 Облики</button>
-    <button class="spell-btn" id="btnSound">🔇</button>
+  <div class="top-btns">
+    <button class="circle-btn shop-btn" id="btnShop" title="Облики">🎨</button>
+    <button class="circle-btn talent-btn" id="btnTalent" title="Таланты">💎</button>
+    <button class="circle-btn turret-btn" id="btnTurret" title="Турели">🗼</button>
   </div>
 </div>
 
 <canvas id="game"></canvas>
 
-<!-- Магазин обликов и прибавок -->
+<!-- Облики -->
 <div id="shopModal">
-  <div class="shop-panel">
-    <div class="shop-header">
-      <h2>🛒 Магазин обликов и прибавок</h2>
-      <button class="shop-close" id="shopClose">✕</button>
-    </div>
-    <div class="shop-section-title">Облики дракона</div>
-    <div class="shop-grid" id="shopGridSkins"></div>
-    <div class="shop-section-title">Прибавки (одноразовые усиления)</div>
-    <div class="shop-grid" id="shopGridBoosts"></div>
+  <div class="shop-header">
+    <h2>Облики дракона</h2>
+    <button class="shop-close" id="shopClose">✕</button>
+  </div>
+  <div class="skin-grid" id="shopGrid"></div>
+</div>
+
+<!-- Таланты -->
+<div id="talentModal" class="modal-overlay">
+  <div class="modal-panel">
+    <div class="modal-header">ВЫБЕРИТЕ ТАЛАНТ</div>
+    <div class="modal-grid" id="talentGrid"></div>
   </div>
 </div>
 
-<!-- Экран сдачи -->
-<div id="surrenderModal">
-  <div class="surrender-paper">
-    <h1>ПРОКЛЯТИЕ ДРАКОНА</h1>
-    <div class="subtitle">— последняя страница летописи DragoFireFly —</div>
-    <div class="story">
-      Принцесса была прекрасна. Её красота ослепительно убивала подходящих к Замку соперников — воины падали замертво, едва взглянув на её лик.
-    </div>
-    <div class="story">
-      Как жаль, что <em>ВЫ</em> — могучий Дракон — просто улетели в епеня, оставив Цитадель на растерзание.
-    </div>
-    <div class="story">
-      <span class="big">Монстры справили нужду на принцессу.</span>
-    </div>
-    <div class="story">
-      Она никогда <em>ВАС</em> не простит. Проклятие теперь всегда с вами — и в следующий раз Дракон вернётся лишь для того, чтобы снова бежать.
-    </div>
-    <div class="surrender-stats">
-      <div class="stat-box">
-        <div class="stat-val" id="surrenderKills">0</div>
-        <div class="stat-label">Убито врагов</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-val" id="surrenderDeaths">0</div>
-        <div class="stat-label">Смертей</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-val" id="surrenderWave">1</div>
-        <div class="stat-label">Волна</div>
-      </div>
-    </div>
-    <button class="surrender-btn" id="surrenderConfirm">Начать заново</button>
+<!-- Турели -->
+<div id="turretModal" class="modal-overlay">
+  <div class="modal-panel">
+    <div class="modal-header">ВЫБЕРИТЕ ТУРЕЛЬ</div>
+    <div class="modal-grid" id="turretGrid"></div>
   </div>
 </div>
 
-<!-- Оверлей восстановления -->
+<!-- Регенерация -->
 <div id="regenOverlay">
-  <div class="regen-timer" id="regenTimer">60</div>
-  <div class="regen-text">ВОССТАНОВЛЕНИЕ ЗАМКА</div>
-  <div class="regen-sub">Подождите, идёт ремонт...</div>
+  <div class="regen-timer" id="regenTimer">10</div>
+  <div style="font-size:20px; color:#b8c2e0; font-weight:700;">ВОССТАНОВЛЕНИЕ ЗАМКА</div>
 </div>
 
-<div class="hud-bottom">
-  <div class="upg-card" id="cardBaseHp"><div class="upg-key">1</div><div class="upg-info"><div class="upg-title">🏰 ХП и Рег.ХП</div><div class="upg-lv" id="lvBaseHp">Ур. 1</div></div><div class="upg-cost" id="costBaseHp">30 🪙</div></div>
-  <div class="upg-card" id="cardTurretDmg"><div class="upg-key">2</div><div class="upg-info"><div class="upg-title">🎯 Урон турели</div><div class="upg-lv" id="lvTurretDmg">Ур. 1</div></div><div class="upg-cost" id="costTurretDmg">35 🪙</div></div>
-  <div class="upg-card" id="cardTurretRate"><div class="upg-key">3</div><div class="upg-info"><div class="upg-title">⚡ Скор. турели</div><div class="upg-lv" id="lvTurretRate">Ур. 1</div></div><div class="upg-cost" id="costTurretRate">32 🪙</div></div>
-  <div class="upg-card" id="cardElements"><div class="upg-key">4</div><div class="upg-info"><div class="upg-title">🔥 Мощь стихий</div><div class="upg-lv" id="lvElements">Ур. 1</div></div><div class="upg-cost" id="costElements">45 🪙</div></div>
-  
-  <div class="upg-card" id="cardLkmDmg"><div class="upg-key">5</div><div class="upg-info"><div class="upg-title">🖱️ Урон ЛКМ</div><div class="upg-lv" id="lvLkmDmg">Ур. 1</div></div><div class="upg-cost" id="costLkmDmg">30 🪙</div></div>
-  <div class="upg-card" id="cardLkmRate"><div class="upg-key">6</div><div class="upg-info"><div class="upg-title">🖱️ Скор. ЛКМ</div><div class="upg-lv" id="lvLkmRate">Ур. 1</div></div><div class="upg-cost" id="costLkmRate">28 🪙</div></div>
-  <div class="upg-card" id="cardAutoDmg"><div class="upg-key">7</div><div class="upg-info"><div class="upg-title">🐉 Авто-урон</div><div class="upg-lv" id="lvAutoDmg">Ур. 1</div></div><div class="upg-cost" id="costAutoDmg">38 🪙</div></div>
-  <div class="upg-card" id="cardAutoRate"><div class="upg-key">8</div><div class="upg-info"><div class="upg-title">🐉 Скор. авто</div><div class="upg-lv" id="lvAutoRate">Ур. 1</div></div><div class="upg-cost" id="costAutoRate">34 🪙</div></div>
+<!-- Сдаться -->
+<div id="surrenderModal">
+  <div class="surrender-paper" id="surrenderContent"></div>
 </div>
-<!-- Левый нижний угол: подпись Vnik Mini Games -->
-<div id="vnikSignature" class="vnik-signature">
+
+<!-- Захват -->
+<div id="captureModal">
+  <div class="capture-panel">
+    <div class="cap-top">
+      <div class="cap-stat"><span>Доход</span><span id="capIncome">0 🪙/сек</span></div>
+      <div class="cap-bars">
+        <div style="font-size:10px;color:#a5b4fc;">Напряг</div>
+        <div class="bar-wrap"><div class="bar-fill stress" id="capStressBar" style="width:0%"></div></div>
+        <div style="font-size:10px;color:#a5b4fc;margin-top:4px;">Захват деревень</div>
+        <div class="bar-wrap"><div class="bar-fill capture" id="capCaptureBar" style="width:0%"></div></div>
+      </div>
+      <div class="cap-stat"><span>Усталость</span><span id="capFatigue">10/10</span></div>
+    </div>
+    
+    <div class="cap-map">
+      <div class="cap-bg-sky">
+        <div class="cloud c1"></div>
+        <div class="cloud c2"></div>
+        <div class="mountain m1"></div>
+        <div class="mountain m2"></div>
+        <div class="mountain m3"></div>
+        <div class="river"></div>
+        <div class="ground"></div>
+        <div class="tree t1"></div>
+        <div class="tree t2"></div>
+        <div class="tree t3"></div>
+        <div class="tree t4"></div>
+        <div class="tree t5"></div>
+        <div class="tree t6"></div>
+        <div class="village" id="capVillage">
+          <div class="house"></div>
+          <div class="house" style="transform: scale(0.8);"></div>
+        </div>
+      </div>
+      <div class="cap-cast-effect" id="capCastEffect"></div>
+      <div class="cap-result" id="capResult"></div>
+    </div>
+    
+    <button class="cap-close" id="capClose">Закрыть карту</button>
+  </div>
+</div>
+
+<div class="vnik-signature">
   <span class="vnik-text">Vnik Mini Games</span>
   <canvas id="vnikSparks" class="vnik-sparks"></canvas>
 </div>
+
 <script>
-document.addEventListener('gesturestart', function(e) { e.preventDefault(); });
-document.addEventListener('dblclick', function(e) { e.preventDefault(); }, { passive: false });
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -481,1022 +266,706 @@ function resize() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 window.addEventListener('resize', resize);
-window.addEventListener('orientationchange', function() { setTimeout(resize, 150); });
+window.addEventListener('orientationchange', () => setTimeout(resize, 150));
 resize();
 
+function getGroundY() { return H - (H < 460 ? 64 : 112); }
+function getGateX() { return Math.max(92, W * 0.11); }
+
+// ===== АУДИО =====
 const Sound = {
-  ctx: null, enabled: false, master: null, reverb: null, bgmTimer: null, step: 0,
+  ctx: null, enabled: true, master: null, bgmTimer: null, step: 0,
   init() {
     if (this.ctx) return;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AudioCtx();
-    this.master = this.ctx.createGain(); this.master.gain.value = 0.42;
-    const rate = this.ctx.sampleRate, len = Math.floor(rate * 1.1);
-    const impulse = this.ctx.createBuffer(2, len, rate);
-    for (let ch = 0; ch < 2; ch++) {
-      const data = impulse.getChannelData(ch);
-      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
-    }
-    this.reverb = this.ctx.createConvolver(); this.reverb.buffer = impulse;
-    const revGain = this.ctx.createGain(); revGain.gain.value = 0.25;
-    this.reverb.connect(revGain); revGain.connect(this.master); this.master.connect(this.ctx.destination);
+    this.master = this.ctx.createGain(); this.master.gain.value = 0.3;
+    this.master.connect(this.ctx.destination);
   },
-  toggle() {
-    this.init();
+  playTone(freq, type, dur, vol) {
+    if (!this.enabled || !this.ctx) return;
     if (this.ctx.state === 'suspended') this.ctx.resume();
-    this.enabled = !this.enabled;
-    const btn = document.getElementById('btnSound');
-    btn.textContent = this.enabled ? '🔊' : '🔇';
-    btn.classList.toggle('active', this.enabled);
-    if (this.enabled) { this.startBgm(); this.playUpgrade(); } else { this.stopBgm(); }
-  },
-  getPan(x) {
-    if (!this.ctx || !W) return null;
-    const p = this.ctx.createStereoPanner();
-    p.pan.value = Math.max(-0.85, Math.min(0.85, (x / W) * 2 - 1));
-    p.connect(this.master); p.connect(this.reverb);
-    return p;
-  },
-  playShoot(kind, x) {
-    if (!this.enabled || !this.ctx) return;
-    const t = this.ctx.currentTime, out = this.getPan(x), osc = this.ctx.createOscillator(), g = this.ctx.createGain();
-    if (kind === 'fire') { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(260, t); osc.frequency.exponentialRampToValueAtTime(75, t + 0.18); g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.19); }
-    else if (kind === 'ice') { osc.type = 'triangle'; osc.frequency.setValueAtTime(880, t); osc.frequency.exponentialRampToValueAtTime(340, t + 0.16); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.17); }
-    else if (kind === 'blood') { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(160, t); osc.frequency.exponentialRampToValueAtTime(52, t + 0.24); g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25); }
-    else if (kind === 'poison') { osc.type = 'sine'; osc.frequency.setValueAtTime(310, t); osc.frequency.linearRampToValueAtTime(460, t + 0.07); osc.frequency.exponentialRampToValueAtTime(130, t + 0.2); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.21); }
-    else if (kind === 'turret') { osc.type = 'square'; osc.frequency.setValueAtTime(620, t); osc.frequency.exponentialRampToValueAtTime(220, t + 0.1); g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11); }
-    else { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(440, t); osc.frequency.exponentialRampToValueAtTime(110, t + 0.3); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3); }
-    osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + 0.26);
-  },
-  playExplosion(kind, x) {
-    if (!this.enabled || !this.ctx) return;
-    const t = this.ctx.currentTime, out = this.getPan(x), osc = this.ctx.createOscillator(), g = this.ctx.createGain();
-    osc.type = kind === 'ice' ? 'triangle' : 'sawtooth';
-    osc.frequency.setValueAtTime(kind === 'ice' ? 420 : 130, t); osc.frequency.exponentialRampToValueAtTime(32, t + 0.22);
-    g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.23);
-    osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + 0.24);
-  },
-  playLightning(x) {
-    if (!this.enabled || !this.ctx) return;
-    const t = this.ctx.currentTime, out = this.getPan(x), osc = this.ctx.createOscillator(), g = this.ctx.createGain();
-    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(1400, t); osc.frequency.exponentialRampToValueAtTime(95, t + 0.15);
-    g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-    osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + 0.17);
-  },
-  playCoin(x) {
-    if (!this.enabled || !this.ctx) return;
-    const t = this.ctx.currentTime, out = this.getPan(x), osc = this.ctx.createOscillator(), g = this.ctx.createGain();
-    osc.type = 'sine'; osc.frequency.setValueAtTime(987.77, t); osc.frequency.setValueAtTime(1318.5, t + 0.05);
-    g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-    osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + 0.19);
-  },
-  playUpgrade() {
-    if (!this.enabled || !this.ctx) return;
-    const t = this.ctx.currentTime, freqs = [523.25, 659.25, 783.99];
-    freqs.forEach((freq, i) => {
-      const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
-      osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, t + i * 0.055);
-      g.gain.setValueAtTime(0.13, t + i * 0.055); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.055 + 0.25);
-      osc.connect(g); g.connect(this.master); g.connect(this.reverb); osc.start(t + i * 0.055); osc.stop(t + i * 0.055 + 0.26);
-    });
-  },
-  playTransform(isRhino) {
-    if (!this.enabled || !this.ctx) return;
     const t = this.ctx.currentTime, osc = this.ctx.createOscillator(), g = this.ctx.createGain();
-    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(isRhino ? 110 : 90, t); osc.frequency.exponentialRampToValueAtTime(isRhino ? 660 : 440, t + 0.45);
-    g.gain.setValueAtTime(0.26, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
-    osc.connect(g); g.connect(this.master); g.connect(this.reverb); osc.start(t); osc.stop(t + 0.52);
+    osc.type = type; osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + dur);
   },
-  startBgm() {
-    this.stopBgm();
-    const notes = [220, 261.63, 329.63, 293.66, 246.94, 293.66, 392.00, 329.63];
+  playHit(element) {
+    if (element === 'fire') this.playTone(300, 'sawtooth', 0.15, 0.08);
+    else if (element === 'ice') this.playTone(800, 'triangle', 0.15, 0.08);
+    else if (element === 'poison') this.playTone(400, 'sine', 0.2, 0.06);
+    else if (element === 'stone') this.playTone(150, 'square', 0.15, 0.1);
+    else if (element === 'lightning') this.playTone(1200, 'sawtooth', 0.1, 0.08);
+    else if (element === 'blood') this.playTone(250, 'sine', 0.2, 0.09);
+    else if (element === 'dark') this.playTone(100, 'sawtooth', 0.3, 0.1);
+    else this.playTone(500, 'square', 0.1, 0.08);
+  },
+  playCoin() { this.playTone(1000, 'sine', 0.1, 0.05); setTimeout(() => this.playTone(1300, 'sine', 0.15, 0.05), 50); },
+  playSuccess() { this.playTone(600, 'sine', 0.1, 0.08); setTimeout(() => this.playTone(800, 'sine', 0.15, 0.08), 100); setTimeout(() => this.playTone(1000, 'sine', 0.2, 0.08), 200); },
+  playFail() { this.playTone(300, 'sawtooth', 0.2, 0.08); setTimeout(() => this.playTone(200, 'sawtooth', 0.3, 0.08), 150); },
+  startBgm(wave) {
+    if (this.bgmTimer) clearInterval(this.bgmTimer);
+    const group = Math.ceil(wave / 20);
+    const notes = group % 3 === 1 ? [220, 261, 329, 392] : group % 3 === 2 ? [196, 246, 293, 349] : [174, 220, 261, 329];
     this.bgmTimer = setInterval(() => {
       if (!this.enabled || !this.ctx || document.hidden) return;
-      const t = this.ctx.currentTime, freq = notes[this.step % notes.length]; this.step++;
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      const t = this.ctx.currentTime, freq = notes[this.step % notes.length];
+      this.step++;
       const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
-      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, t);
-      g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.045, t + 0.12); g.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
-      osc.connect(g); g.connect(this.reverb); osc.start(t); osc.stop(t + 0.9);
-    }, 680);
-  },
-  stopBgm() { if (this.bgmTimer) { clearInterval(this.bgmTimer); this.bgmTimer = null; } }
+      osc.type = 'sine'; osc.frequency.setValueAtTime(freq / 2, t);
+      g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.03, t + 0.5); g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+      osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 1.6);
+    }, 600);
+  }
 };
-document.getElementById('btnSound').addEventListener('pointerdown', (e) => { e.stopPropagation(); Sound.toggle(); });
+document.body.addEventListener('pointerdown', () => { Sound.init(); if (!Sound.bgmTimer) Sound.startBgm(state.wave); }, { once: true });
 
 // ===== ОБЛИКИ =====
 const SKINS = [
-  { id: 'fire',   name: 'Огненный',   emoji: '🔥', price: 0,     unlockLv: 1,  element: 'fire',
-    desc: 'Урон +0%', color: '#e63946',
-    bodyTop: '#e63946', bodyMid: '#c1121f', bodyBot: '#780000',
-    belly: '#fcbf49', wingTop: '#ff4d6d', wingBot: '#800f2f',
-    wingBack: '#6a1b29', tail: '#c1121f', spike: '#ffb703', eye: '#ffd166' },
-  { id: 'stone',  name: 'Каменный',   emoji: '🪨', price: 2500,  unlockLv: 10, element: 'stone',
-    desc: 'Урон +15%', color: '#8d99ae',
-    bodyTop: '#adb5bd', bodyMid: '#6c757d', bodyBot: '#343a40',
-    belly: '#ced4da', wingTop: '#8d99ae', wingBot: '#495057',
-    wingBack: '#2b2d42', tail: '#6c757d', spike: '#e9ecef', eye: '#ffd166' },
-  { id: 'ice',    name: 'Ледяной',    emoji: '❄️', price: 6000,  unlockLv: 20, element: 'ice',
-    desc: 'Замедляет. Урон +30%', color: '#4cc9f0',
-    bodyTop: '#caf0f8', bodyMid: '#48cae4', bodyBot: '#0077b6',
-    belly: '#90e0ef', wingTop: '#00b4d8', wingBot: '#023e8a',
-    wingBack: '#03045e', tail: '#48cae4', spike: '#ffffff', eye: '#00f5d4' },
-  { id: 'poison', name: 'Ядовитый',   emoji: '☠️', price: 12000, unlockLv: 30, element: 'poison',
-    desc: 'Яд массово. Урон +50%', color: '#52b788',
-    bodyTop: '#52b788', bodyMid: '#2d6a4f', bodyBot: '#1b4332',
-    belly: '#b7e4c7', wingTop: '#74c69d', wingBot: '#1b4332',
-    wingBack: '#143628', tail: '#2d6a4f', spike: '#d8f3dc', eye: '#b7e4c7' },
-  { id: 'bone',   name: 'Костяной',   emoji: '💀', price: 20000, unlockLv: 45, element: 'bone',
-    desc: 'Яд по всем. Урон +80%', color: '#dee2e6',
-    bodyTop: '#f8f9fa', bodyMid: '#dee2e6', bodyBot: '#adb5bd',
-    belly: '#2d6a4f', wingTop: '#e9ecef', wingBot: '#6c757d',
-    wingBack: '#495057', tail: '#ced4da', spike: '#52b788', eye: '#52b788' },
-  { id: 'lightning', name: 'Молниевый', emoji: '⚡', price: 28000, unlockLv: 60, element: 'lightning',
-    desc: 'Молнии. Урон +100%', color: '#ffd166',
-    bodyTop: '#ffd166', bodyMid: '#ffb703', bodyBot: '#fb8500',
-    belly: '#fff3b0', wingTop: '#ff9e00', wingBot: '#9d0208',
-    wingBack: '#6a040f', tail: '#ffb703', spike: '#ffffff', eye: '#00f5d4' },
-  { id: 'spiky',  name: 'Шипастик',   emoji: '🌵', price: 40000, unlockLv: 80, element: 'spiky',
-    desc: 'Шипы. Урон +150%', color: '#2d6a4f',
-    bodyTop: '#2d6a4f', bodyMid: '#1b4332', bodyBot: '#081c15',
-    belly: '#95d5b2', wingTop: '#40916c', wingBot: '#081c15',
-    wingBack: '#040f0a', tail: '#2d6a4f', spike: '#ffd166', eye: '#ff006e' },
+  { id: 'fire', name: 'Огненный', emoji: '🔥', element: 'fire', desc: 'Огненный шар', color: '#e63946',
+    bodyTop: '#e63946', bodyMid: '#c1121f', bodyBot: '#780000', belly: '#fcbf49', wingTop: '#ff4d6d', wingBot: '#800f2f', wingBack: '#6a1b29', tail: '#c1121f', spike: '#ffb703', eye: '#ffd166' },
+  { id: 'frost', name: 'Морозный', emoji: '❄️', element: 'ice', desc: 'Замедляет', color: '#4cc9f0',
+    bodyTop: '#caf0f8', bodyMid: '#48cae4', bodyBot: '#0077b6', belly: '#90e0ef', wingTop: '#00b4d8', wingBot: '#023e8a', wingBack: '#03045e', tail: '#48cae4', spike: '#ffffff', eye: '#00f5d4' },
+  { id: 'stone', name: 'Каменный', emoji: '🪨', element: 'stone', desc: 'Сильный удар', color: '#8d99ae',
+    bodyTop: '#adb5bd', bodyMid: '#6c757d', bodyBot: '#343a40', belly: '#ced4da', wingTop: '#8d99ae', wingBot: '#495057', wingBack: '#2b2d42', tail: '#6c757d', spike: '#e9ecef', eye: '#ffd166' },
+  { id: 'poison', name: 'Ядовитый', emoji: '☠️', element: 'poison', desc: 'Яд по области', color: '#52b788',
+    bodyTop: '#52b788', bodyMid: '#2d6a4f', bodyBot: '#1b4332', belly: '#b7e4c7', wingTop: '#74c69d', wingBot: '#1b4332', wingBack: '#143628', tail: '#2d6a4f', spike: '#d8f3dc', eye: '#b7e4c7' },
+  { id: 'storm', name: 'Грозовой', emoji: '⚡', element: 'lightning', desc: 'Цепная молния', color: '#ffd166',
+    bodyTop: '#ffd166', bodyMid: '#ffb703', bodyBot: '#fb8500', belly: '#fff3b0', wingTop: '#ff9e00', wingBot: '#9d0208', wingBack: '#6a040f', tail: '#ffb703', spike: '#ffffff', eye: '#00f5d4' },
+  { id: 'blood', name: 'Кровавый', emoji: '🩸', element: 'blood', desc: 'Вампиризм', color: '#ff006e',
+    bodyTop: '#ff006e', bodyMid: '#c1121f', bodyBot: '#780000', belly: '#ffb3c1', wingTop: '#ff4d6d', wingBot: '#800f2f', wingBack: '#6a1b29', tail: '#c1121f', spike: '#ffd166', eye: '#ffffff' },
+  { id: 'dark', name: 'Чёрный', emoji: '🖤', element: 'dark', desc: 'Пробивает', color: '#6c757d',
+    bodyTop: '#343a40', bodyMid: '#212529', bodyBot: '#000000', belly: '#495057', wingTop: '#6c757d', wingBot: '#212529', wingBack: '#000000', tail: '#343a40', spike: '#adb5bd', eye: '#ff006e' },
+  { id: 'spiky', name: 'Шипастый', emoji: '🌵', element: 'spiky', desc: 'Осколки', color: '#2d6a4f',
+    bodyTop: '#2d6a4f', bodyMid: '#1b4332', bodyBot: '#081c15', belly: '#95d5b2', wingTop: '#40916c', wingBot: '#081c15', wingBack: '#040f0a', tail: '#2d6a4f', spike: '#ffd166', eye: '#ff006e' }
 ];
 
-// ===== ПРИБАВКИ =====
-const BOOSTS = [
-  { id: 'minigun', name: 'Миниган U-5500', emoji: '🔫', price: 40000, unlockLv: 70,
-    desc: 'Турель-терминатор 60с.', color: '#e63946' },
-  { id: 'fluffy',  name: 'Пушистик',       emoji: '⛄', price: 50000, unlockLv: 80,
-    desc: 'Ледяной шарик 45с. -70% скор.', color: '#4cc9f0' },
-  { id: 'threeheads', name: 'Три Головы лучше', emoji: '🐲', price: 25000, unlockLv: 60,
-    desc: 'Вторая авто-атака на 120с.', color: '#ffd166' },
-  { id: 'icetower', name: 'Ледяная турель', emoji: '❄️', price: 2000, unlockLv: 10,
-    desc: 'Урон по области, 5 мин.', color: '#4cc9f0' },
-  { id: 'mgtower', name: 'Пулеметная турель', emoji: '🔫', price: 1000, unlockLv: 5,
-    desc: 'Быстрый урон по одной цели.', color: '#adb5bd' },
+// ===== ТУРЕЛИ =====
+const TURRETS = [
+  { id: 'arrow', name: 'Стрелковая', icon: '🏹', desc: 'Быстрая струя пуль', color: '#adb5bd', cost: 100 },
+  { id: 'ice', name: 'Морозная', icon: '❄️', desc: 'Замедляет по области', color: '#4cc9f0', cost: 150 },
+  { id: 'fire', name: 'Огневая', icon: '🔥', desc: 'Взрывы по большой области', color: '#e63946', cost: 200 },
+  { id: 'dark', name: 'Тёмная', icon: '🖤', desc: 'Сквозной урон, редкие выстрелы', color: '#6c757d', cost: 300 }
 ];
-
-const BOSS_IMMUNE_POOL = ['fire', 'stone', 'ice', 'poison', 'bone', 'lightning'];
 
 // ===== СОСТОЯНИЕ =====
 const DEFAULT_STATE = {
-  gold: 30, wave: 1, killsInWave: 0,
-  baseHpLv: 1, turretDmgLv: 1,
-  lkmDmgLv: 1, autoDmgLv: 1,
-  turretRateLv: 1, lkmRateLv: 1, autoRateLv: 1,
-  elementsLv: 1,
+  gold: 200, wave: 1,
   currentSkin: 'fire',
-  ownedSkins: ['fire'],
-  deaths: 0, totalKills: 0,
-  minigunTimer: 0, fluffyTimer: 0, threeHeadsTimer: 0,
-  regenAccum: 0,
-  icetowerTimer: 0, mgtowerTimer: 0,
-  regenTimer: 0, // таймер восстановления
-  isRegenerating: false,
+  currentTurret: null,
+  baseHpLv: 1, regenLv: 1, armorLv: 1,
+  dmgLv: 1, rateLv: 1, pierceLv: 1, elementsLv: 1,
+  turretDmgLv: 1, turretRateLv: 1,
+  isRegenerating: false, regenTimer: 0,
+  totalKills: 0, totalDeaths: 0,
+  incomeBase: 0, fatigue: 10, stress: 0, captureLevel: 0, debuffTimer: 0
 };
 let state = Object.assign({}, DEFAULT_STATE);
 try {
-  const saved = JSON.parse(localStorage.getItem('dragoFireFlyHardcoreV5'));
-  if (saved && typeof saved.gold === 'number') {
-    state = Object.assign({}, DEFAULT_STATE, saved);
-    if (!Array.isArray(state.ownedSkins)) state.ownedSkins = ['fire'];
-  }
+  const saved = JSON.parse(localStorage.getItem('dragoV12'));
+  if (saved && typeof saved.gold === 'number') state = Object.assign({}, DEFAULT_STATE, saved);
 } catch (e) {}
-function saveGame() { try { localStorage.setItem('dragoFireFlyHardcoreV5', JSON.stringify(state)); } catch (e) {} }
+function saveGame() { try { localStorage.setItem('dragoV12', JSON.stringify(state)); } catch (e) {} }
+
+let baseHp = 0;
+let enemies = [], projectiles = [], particles = [], floatTexts = [];
+let spawnTimer = 0, waveTimer = 0, isPaused = false;
+let damageAccumulators = {};
 
 function getStats() {
-  const baseHp = Math.round(100 + (state.baseHpLv - 1) * 200 * Math.pow(1.10, state.baseHpLv - 1));
-  const regenRate = Math.round(baseHp * (0.020 + (state.baseHpLv - 1) * 0.0025));
-  const turretDmg = Math.round((10 + (state.turretDmgLv - 1) * 18) * Math.pow(1.05, state.turretDmgLv - 1));
-  const lkmDmg = Math.round((12 + (state.lkmDmgLv - 1) * 14) * Math.pow(1.042, state.lkmDmgLv - 1));
-  const autoDmg = Math.round((8 + (state.autoDmgLv - 1) * 12) * Math.pow(1.045, state.autoDmgLv - 1));
-  const turretRate = Math.max(0.18, 1.45 - (state.turretRateLv - 1) * 0.02);
-  const lkmRate = Math.max(0.1, 0.6 - (state.lkmRateLv - 1) * 0.008);
-  const autoRate = Math.max(0.28, 1.25 - (state.autoRateLv - 1) * 0.014);
-  const elementsMult = 1 + (state.elementsLv - 1) * 0.09;
-  const turretRange = 9999; // Неограниченный радиус для всех турелей
-  return { baseHp, regenRate, turretDmg, lkmDmg, autoDmg, turretRate, lkmRate, autoRate, elementsMult, turretRange };
+  let baseHpMax = Math.round(200 * Math.pow(1.15, state.baseHpLv - 1));
+  if (state.debuffTimer > 0) baseHpMax = Math.round(baseHpMax * 0.7);
+  
+  const regen = Math.round(1 + (state.regenLv - 1) * 3);
+  const armor = Math.min(0.8, (state.armorLv - 1) * 0.05);
+  const dmg = Math.round(10 * Math.pow(1.12, state.dmgLv - 1));
+  const rate = Math.max(0.2, 1.2 - (state.rateLv - 1) * 0.05);
+  const pierce = state.pierceLv - 1;
+  const elements = 1 + (state.elementsLv - 1) * 0.15;
+  const turretDmg = Math.round(8 * Math.pow(1.15, state.turretDmgLv - 1));
+  const turretRate = Math.max(0.2, 1.0 - (state.turretRateLv - 1) * 0.04);
+  return { baseHpMax, regen, armor, dmg, rate, pierce, elements, turretDmg, turretRate };
 }
+baseHp = getStats().baseHpMax;
 
-function getCosts() {
-  return {
-    baseHp: Math.floor(30 * Math.pow(1.28, state.baseHpLv - 1)),
-    turretDmg: Math.floor(35 * Math.pow(1.27, state.turretDmgLv - 1)),
-    turretRate: Math.floor(32 * Math.pow(1.26, state.turretRateLv - 1)),
-    elements: Math.floor(45 * Math.pow(1.30, state.elementsLv - 1)),
-    lkmDmg: Math.floor(30 * Math.pow(1.27, state.lkmDmgLv - 1)),
-    lkmRate: Math.floor(28 * Math.pow(1.25, state.lkmRateLv - 1)),
-    autoDmg: Math.floor(38 * Math.pow(1.28, state.autoDmgLv - 1)),
-    autoRate: Math.floor(34 * Math.pow(1.27, state.autoRateLv - 1)),
-  };
-}
-
-let baseHp = getStats().baseHp;
-const transform = { rhinoTimer: 0, rhinoCd: 0, rhinoCastTimer: 0 };
-const dragon = { x: 240, y: 240, vx: 0, vy: 0, tilt: 0, wingPhase: 0, shootTimer: 0, recoil: 0, mouthOpen: 0 };
-let enemies = [], projectiles = [], lightnings = [], particles = [], bloodStains = [], floatTexts = [], coins = [];
-let spawnTimer = 0, turretTimer = 0, shake = 0, manualTarget = null;
-let lkmCooldown = 0;
-let isLkmHeld = false;
-
-function getGroundY() { return H - (H < 460 ? 64 : 112); }
-function getGateX() { return Math.max(92, W * 0.11); }
 function getCurrentSkin() { return SKINS.find(s => s.id === state.currentSkin) || SKINS[0]; }
 
-// ===== МАГАЗИН =====
-function openShop() { renderShop(); document.getElementById('shopModal').classList.add('open'); }
-function closeShop() { document.getElementById('shopModal').classList.remove('open'); }
-function renderShop() {
-  const gridSkins = document.getElementById('shopGridSkins');
-  gridSkins.innerHTML = '';
-  for (const skin of SKINS) {
-    const owned = state.ownedSkins.includes(skin.id);
-    const equipped = state.currentSkin === skin.id;
-    const canBuy = !owned && state.gold >= skin.price && state.wave >= skin.unlockLv;
-    const card = document.createElement('div');
-    card.className = 'skin-card' + (equipped ? ' equipped' : '') + (!owned && !canBuy ? ' locked' : '');
-    let priceHtml = '';
-    if (equipped) priceHtml = '<div class="skin-price equipped-tag">✔ НАДЕТ</div>';
-    else if (owned) priceHtml = '<div class="skin-price owned">Куплен</div>';
-    else priceHtml = '<div class="skin-price">' + skin.price + ' 🪙</div>';
-    let badge = '';
-    if (!owned && state.wave < skin.unlockLv) badge = '<div class="skin-badge">Волна ' + skin.unlockLv + '</div>';
-    card.innerHTML = badge +
-      '<div class="skin-emoji">' + skin.emoji + '</div>' +
-      '<div class="skin-name">' + skin.name + '</div>' +
-      '<div class="skin-desc">' + skin.desc + '</div>' + priceHtml;
-    card.addEventListener('pointerdown', (e) => {
-      e.stopPropagation();
-      if (owned) {
-        state.currentSkin = skin.id; saveGame(); updateUI(); renderShop(); Sound.playUpgrade();
-      } else if (canBuy) {
-        state.gold -= skin.price; state.ownedSkins.push(skin.id); state.currentSkin = skin.id;
-        saveGame(); updateUI(); renderShop(); Sound.playUpgrade();
-        spawnBurst(dragon.x, dragon.y, skin.color, 30);
-        addFloatText(dragon.x, dragon.y - 50, 'ОБЛИК: ' + skin.name + '!', skin.color, 18);
-      }
-    });
-    gridSkins.appendChild(card);
-  }
+// ===== ВРАГИ =====
+const ENEMY_TYPES = [
+  { id: 'goblin', name: 'Гоблин', color: '#38b000', top: '#80ed99', bot: '#38b000', hp: 30, speed: 35, r: 12 },
+  { id: 'orc', name: 'Орк', color: '#bc4749', top: '#f4a261', bot: '#bc4749', hp: 60, speed: 25, r: 14 },
+  { id: 'knight', name: 'Рыцарь', color: '#adb5bd', top: '#ced4da', bot: '#495057', hp: 100, speed: 20, r: 16 },
+  { id: 'ghost', name: 'Призрак', color: '#a78bfa', top: '#c4b5fd', bot: '#5a189a', hp: 45, speed: 45, r: 12 },
+  { id: 'golem', name: 'Голем', color: '#6c757d', top: '#adb5bd', bot: '#343a40', hp: 200, speed: 15, r: 20 },
+  { id: 'demon', name: 'Демон', color: '#9d0208', top: '#e85d04', bot: '#6a040f', hp: 80, speed: 30, r: 15 }
+];
 
-  const gridBoosts = document.getElementById('shopGridBoosts');
-  gridBoosts.innerHTML = '';
-  for (const boost of BOOSTS) {
-    const canBuy = state.gold >= boost.price && state.wave >= boost.unlockLv;
-    const card = document.createElement('div');
-    card.className = 'skin-card' + (canBuy ? '' : ' locked');
-    let badge = '';
-    if (state.wave < boost.unlockLv) badge = '<div class="skin-badge">Волна ' + boost.unlockLv + '</div>';
-    card.innerHTML = badge +
-      '<div class="skin-emoji">' + boost.emoji + '</div>' +
-      '<div class="skin-name">' + boost.name + '</div>' +
-      '<div class="skin-desc">' + boost.desc + '</div>' +
-      '<div class="skin-price">' + boost.price + ' 🪙</div>' +
-      '<button class="sell-btn" data-id="' + boost.id + '">Продать</button>';
-    card.querySelector('.sell-btn').addEventListener('pointerdown', (e) => {
-      e.stopPropagation();
-      const refund = Math.round(boost.price * 0.5);
-      if (boost.id === 'minigun' && state.minigunTimer > 0) { state.minigunTimer = 0; state.gold += refund; }
-      if (boost.id === 'fluffy' && state.fluffyTimer > 0) { state.fluffyTimer = 0; state.gold += refund; }
-      if (boost.id === 'threeheads' && state.threeHeadsTimer > 0) { state.threeHeadsTimer = 0; state.gold += refund; }
-      if (boost.id === 'icetower' && state.icetowerTimer > 0) { state.icetowerTimer = 0; state.gold += refund; }
-      if (boost.id === 'mgtower' && state.mgtowerTimer > 0) { state.mgtowerTimer = 0; state.gold += refund; }
-      saveGame(); updateUI(); renderShop();
-      addFloatText(dragon.x, dragon.y - 40, 'ПРОДАНО +' + refund + '🪙', '#06d6a0', 14);
-    });
-    card.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.sell-btn')) return;
-      e.stopPropagation();
-      if (!canBuy) return;
-      state.gold -= boost.price;
-      if (boost.id === 'minigun') state.minigunTimer = 60;
-      if (boost.id === 'fluffy') state.fluffyTimer = 45;
-      if (boost.id === 'threeheads') state.threeHeadsTimer = 120;
-      if (boost.id === 'icetower') state.icetowerTimer = 300;
-      if (boost.id === 'mgtower') state.mgtowerTimer = 300;
-      saveGame(); updateUI(); renderShop(); Sound.playUpgrade();
-      spawnBurst(dragon.x, dragon.y, boost.color, 30);
-      addFloatText(dragon.x, dragon.y - 50, boost.name + ' АКТИВЕН!', boost.color, 18);
-    });
-    gridBoosts.appendChild(card);
-  }
-}
-document.getElementById('btnShop').addEventListener('pointerdown', (e) => { e.stopPropagation(); openShop(); });
-document.getElementById('shopClose').addEventListener('pointerdown', (e) => { e.stopPropagation(); closeShop(); });
-document.getElementById('shopModal').addEventListener('pointerdown', (e) => {
-  if (e.target === document.getElementById('shopModal')) closeShop();
-});
-
-// ===== СДАТЬСЯ =====
-document.getElementById('btnSurrender').addEventListener('pointerdown', (e) => {
-  e.stopPropagation();
-  document.getElementById('surrenderKills').textContent = state.totalKills;
-  document.getElementById('surrenderDeaths').textContent = state.deaths;
-  document.getElementById('surrenderWave').textContent = state.wave;
-  document.getElementById('surrenderModal').classList.add('open');
-});
-document.getElementById('surrenderConfirm').addEventListener('pointerdown', (e) => {
-  e.stopPropagation();
-  document.getElementById('surrenderModal').classList.remove('open');
-  const deaths = state.deaths, kills = state.totalKills;
-  state = Object.assign({}, DEFAULT_STATE, { gold: 30, wave: 1, deaths, totalKills: kills });
-  baseHp = getStats().baseHp;
-  enemies = []; projectiles = []; particles = []; lightnings = []; bloodStains = []; floatTexts = []; coins = [];
-  transform.rhinoTimer = 0; transform.rhinoCd = 0;
-  spawnTimer = 0; turretTimer = 0; shake = 0; manualTarget = null;
-  state.isRegenerating = false;
-  saveGame(); updateUI(); closeShop();
-  addFloatText(W * 0.5, H * 0.4, 'НОВАЯ ИГРА', '#ffd166', 24);
-});
-
-// ===== УЛЬТА НОСОРОГ =====
-function activateRhinoForm() {
-  if (transform.rhinoTimer > 0 || transform.rhinoCd > 0) return;
-  transform.rhinoTimer = 30; transform.rhinoCastTimer = 0.15;
-  Sound.playTransform(true); shake = 12;
-  spawnBurst(dragon.x, dragon.y, '#4cc9f0', 38);
-  addFloatText(dragon.x, dragon.y - 45, '🦏 НОСОРОГ: МОЛНИИ (30с)!', '#90e0ef', 18);
-  updateUI();
-}
-function endRhinoForm() {
-  transform.rhinoTimer = 0; transform.rhinoCd = 55;
-  spawnBurst(dragon.x, dragon.y, '#ffd166', 24);
-  addFloatText(dragon.x, dragon.y - 40, 'ВОЗВРАТ ОБЛИКА', '#ffd166', 16);
-  updateUI();
-}
-
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'Space') { e.preventDefault(); openShop(); }
-  if (e.code === 'KeyR') activateRhinoForm();
-  if (e.key >= '1' && e.key <= '8') {
-    const map = ['cardBaseHp', 'cardTurretDmg', 'cardTurretRate', 'cardElements', 'cardLkmDmg', 'cardLkmRate', 'cardAutoDmg', 'cardAutoRate'];
-    const id = map[parseInt(e.key) - 1];
-    if (id) document.getElementById(id).dispatchEvent(new PointerEvent('pointerdown'));
-  }
-});
-
-// ===== НЕПРЕРЫВНОЕ ЛКМ =====
-canvas.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  if (!Sound.ctx && Sound.enabled) Sound.init();
-  isLkmHeld = true;
-  fireLkmAt(e.clientX, e.clientY);
-});
-canvas.addEventListener('pointermove', (e) => {
-  if (isLkmHeld) {
-    const rect = canvas.getBoundingClientRect();
-    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-    let clickedEnemy = null;
-    for (const en of enemies) {
-      if (Math.hypot(en.x - mx, (en.y - en.h * 0.5) - my) < en.r + 36) { clickedEnemy = en; break; }
-    }
-    if (clickedEnemy) manualTarget = clickedEnemy;
-  }
-});
-canvas.addEventListener('pointerup', () => { isLkmHeld = false; });
-canvas.addEventListener('pointerleave', () => { isLkmHeld = false; });
-
-function fireLkmAt(clientX, clientY) {
-  if (lkmCooldown > 0) return;
-  lkmCooldown = getStats().lkmRate;
-  const rect = canvas.getBoundingClientRect(), mx = clientX - rect.left, my = clientY - rect.top;
-  let clickedEnemy = null;
-  for (const en of enemies) {
-    if (Math.hypot(en.x - mx, (en.y - en.h * 0.5) - my) < en.r + 36) { clickedEnemy = en; break; }
-  }
-  if (clickedEnemy) { manualTarget = clickedEnemy; if (dragon.shootTimer > 0.16) dragon.shootTimer = 0.16; }
-  else fireDragonBolt(mx, Math.min(my, getGroundY() + 10), null, getStats().lkmDmg);
-}
-
-// ===== ПРОКАЧКА =====
-function bindUpgradeCard(id, fn) {
-  document.getElementById(id).addEventListener('pointerdown', (e) => {
-    e.stopPropagation(); fn();
-  });
-}
-bindUpgradeCard('cardBaseHp', () => {
-  const c = getCosts().baseHp; if (state.gold < c) return;
-  state.gold -= c; state.baseHpLv++;
-  baseHp = Math.min(getStats().baseHp, baseHp + 50);
-  Sound.playUpgrade(); spawnBurst(dragon.x, dragon.y, '#06d6a0', 18);
-  addFloatText(dragon.x, dragon.y - 40, 'СТЕНЫ И РЕГЕН!', '#06d6a0', 16);
-  updateUI(); saveGame();
-});
-bindUpgradeCard('cardTurretDmg', () => {
-  const c = getCosts().turretDmg; if (state.gold < c) return;
-  state.gold -= c; state.turretDmgLv++;
-  Sound.playUpgrade(); spawnBurst(dragon.x, dragon.y, '#ffd166', 18);
-  addFloatText(dragon.x, dragon.y - 40, 'ТУРЕЛЬ МОЩНЕЕ!', '#ffd166', 16);
-  updateUI(); saveGame();
-});
-bindUpgradeCard('cardTurretRate', () => {
-  const c = getCosts().turretRate; if (state.gold < c) return;
-  state.gold -= c; state.turretRateLv++;
-  Sound.playUpgrade(); spawnBurst(dragon.x, dragon.y, '#70d6ff', 18);
-  addFloatText(dragon.x, dragon.y - 40, 'ТУРЕЛЬ БЫСТРЕЕ!', '#70d6ff', 16);
-  updateUI(); saveGame();
-});
-bindUpgradeCard('cardElements', () => {
-  const c = getCosts().elements; if (state.gold < c) return;
-  state.gold -= c; state.elementsLv++;
-  Sound.playUpgrade(); spawnBurst(dragon.x, dragon.y, '#b388ff', 20);
-  addFloatText(dragon.x, dragon.y - 40, 'СТИХИИ УСИЛЕНЫ!', '#b388ff', 17);
-  updateUI(); saveGame();
-});
-bindUpgradeCard('cardLkmDmg', () => {
-  const c = getCosts().lkmDmg; if (state.gold < c) return;
-  state.gold -= c; state.lkmDmgLv++;
-  Sound.playUpgrade(); spawnBurst(dragon.x, dragon.y, '#ff7b00', 18);
-  addFloatText(dragon.x, dragon.y - 40, 'ЛКМ МОЩНЕЕ!', '#ff7b00', 16);
-  updateUI(); saveGame();
-});
-bindUpgradeCard('cardLkmRate', () => {
-  const c = getCosts().lkmRate; if (state.gold < c) return;
-  state.gold -= c; state.lkmRateLv++;
-  Sound.playUpgrade(); spawnBurst(dragon.x, dragon.y, '#ffd166', 18);
-  addFloatText(dragon.x, dragon.y - 40, 'КЛИК БЫСТРЕЕ!', '#ffd166', 16);
-  updateUI(); saveGame();
-});
-bindUpgradeCard('cardAutoDmg', () => {
-  const c = getCosts().autoDmg; if (state.gold < c) return;
-  state.gold -= c; state.autoDmgLv++;
-  Sound.playUpgrade(); spawnBurst(dragon.x, dragon.y, '#e63946', 18);
-  addFloatText(dragon.x, dragon.y - 40, 'АВТО-УРОН+', '#e63946', 16);
-  updateUI(); saveGame();
-});
-bindUpgradeCard('cardAutoRate', () => {
-  const c = getCosts().autoRate; if (state.gold < c) return;
-  state.gold -= c; state.autoRateLv++;
-  Sound.playUpgrade(); spawnBurst(dragon.x, dragon.y, '#e63946', 18);
-  addFloatText(dragon.x, dragon.y - 40, 'АВТО БЫСТРЕЕ!', '#e63946', 16);
-  updateUI(); saveGame();
-});
-
-// ===== UI =====
-function updateUI() {
-  const stats = getStats();
-  const costs = getCosts();
-  document.getElementById('uiGold').textContent = Math.floor(state.gold);
-  document.getElementById('uiWave').textContent = 'Волна ' + state.wave;
-  const hpPercent = Math.max(0, (baseHp / stats.baseHp) * 100);
-  document.getElementById('uiBaseHp').style.width = hpPercent + '%';
-  document.getElementById('uiBaseHpText').textContent = Math.round(baseHp) + '/' + stats.baseHp;
-
-  document.getElementById('lvBaseHp').textContent = 'Ур. ' + state.baseHpLv + ' (' + Math.round(stats.baseHp) + 'HP +' + stats.regenRate + 'р/с)';
-  document.getElementById('costBaseHp').textContent = costs.baseHp + ' 🪙';
-  document.getElementById('cardBaseHp').classList.toggle('disabled', state.gold < costs.baseHp);
-
-  document.getElementById('lvTurretDmg').textContent = 'Ур. ' + state.turretDmgLv + ' (' + stats.turretDmg + ')';
-  document.getElementById('costTurretDmg').textContent = costs.turretDmg + ' 🪙';
-  document.getElementById('cardTurretDmg').classList.toggle('disabled', state.gold < costs.turretDmg);
-
-  document.getElementById('lvTurretRate').textContent = 'Ур. ' + state.turretRateLv + ' (' + stats.turretRate.toFixed(2) + 'с)';
-  document.getElementById('costTurretRate').textContent = costs.turretRate + ' 🪙';
-  document.getElementById('cardTurretRate').classList.toggle('disabled', state.gold < costs.turretRate);
-
-  document.getElementById('lvElements').textContent = 'Ур. ' + state.elementsLv + ' (+' + Math.round((stats.elementsMult - 1) * 100) + '%)';
-  document.getElementById('costElements').textContent = costs.elements + ' 🪙';
-  document.getElementById('cardElements').classList.toggle('disabled', state.gold < costs.elements);
-
-  document.getElementById('lvLkmDmg').textContent = 'Ур. ' + state.lkmDmgLv + ' (' + stats.lkmDmg + ')';
-  document.getElementById('costLkmDmg').textContent = costs.lkmDmg + ' 🪙';
-  document.getElementById('cardLkmDmg').classList.toggle('disabled', state.gold < costs.lkmDmg);
-
-  document.getElementById('lvLkmRate').textContent = 'Ур. ' + state.lkmRateLv + ' (' + stats.lkmRate.toFixed(2) + 'с)';
-  document.getElementById('costLkmRate').textContent = costs.lkmRate + ' 🪙';
-  document.getElementById('cardLkmRate').classList.toggle('disabled', state.gold < costs.lkmRate);
-
-  document.getElementById('lvAutoDmg').textContent = 'Ур. ' + state.autoDmgLv + ' (' + stats.autoDmg + ')';
-  document.getElementById('costAutoDmg').textContent = costs.autoDmg + ' 🪙';
-  document.getElementById('cardAutoDmg').classList.toggle('disabled', state.gold < costs.autoDmg);
-
-  document.getElementById('lvAutoRate').textContent = 'Ур. ' + state.autoRateLv + ' (' + stats.autoRate.toFixed(2) + 'с)';
-  document.getElementById('costAutoRate').textContent = costs.autoRate + ' 🪙';
-  document.getElementById('cardAutoRate').classList.toggle('disabled', state.gold < costs.autoRate);
-}
-
-// ===== СПАВН =====
 function spawnEnemy() {
   const gY = getGroundY();
-  const isBoss = state.killsInWave >= 11 && enemies.every(e => !e.isBoss);
-  const waveMult = Math.pow(1.13, state.wave - 1);
-  const types = ['goblin', 'orc', 'knight'];
-  const type = isBoss ? 'boss' : types[Math.min(types.length - 1, Math.floor(Math.random() * (1 + state.wave * 0.28)))];
+  const isBoss = state.wave % 10 === 0 && enemies.length === 0;
+  const waveMult = Math.pow(1.08, state.wave - 1);
+  
+  let type = ENEMY_TYPES[Math.floor(Math.random() * ENEMY_TYPES.length)];
+  if (isBoss) type = ENEMY_TYPES[4];
 
-  const baseHpVal = type === 'boss' ? 320 : type === 'knight' ? 110 : type === 'orc' ? 68 : 38;
-  const speed = type === 'boss' ? 36 : type === 'knight' ? 48 : type === 'orc' ? 62 : 82;
-  const r = type === 'boss' ? 32 : type === 'knight' ? 20 : type === 'orc' ? 18 : 15;
-
-  let immuneElement = null;
-  if (isBoss && state.wave >= 60) {
-    immuneElement = BOSS_IMMUNE_POOL[Math.floor(Math.random() * BOSS_IMMUNE_POOL.length)];
-  }
-
-  const hp = Math.round(baseHpVal * waveMult);
+  const hp = Math.round(type.hp * waveMult * (isBoss ? 10 : 1));
   enemies.push({
-    type, isBoss,
-    x: W + 45,
-    y: gY + (Math.random() * 12 - 6),
-    r, h: r * 2.1,
-    hp, maxHp: hp,
-    speed,
+    type: type, isBoss,
+    x: W + 30, y: gY,
+    r: type.r * (isBoss ? 2 : 1), h: type.r * 2 * (isBoss ? 2 : 1),
+    hp: hp, maxHp: hp,
+    speed: type.speed * (isBoss ? 0.6 : 1),
+    top: type.top, bot: type.bot,
     anim: Math.random() * 6,
     slowTimer: 0, poisonTimer: 0, poisonDmg: 0, poisonTick: 0,
     hitFlash: 0, atkCooldown: 0,
-    immuneElement,
-    reward: Math.round((type === 'boss' ? 42 : type === 'knight' ? 10 : type === 'orc' ? 6 : 4) * Math.pow(1.13, state.wave - 1))
+    reward: Math.round((isBoss ? 100 : 10) * Math.pow(1.1, state.wave - 1))
   });
 }
 
-// ===== СНАРЯДЫ =====
-function fireDragonBolt(tx, ty, targetObj, overrideDmg) {
-  if (targetObj === undefined) targetObj = null;
-  const stats = getStats();
-  const skin = getCurrentSkin();
-  const mouthX = dragon.x + 48;
-  const mouthY = dragon.y + 8;
-  dragon.recoil = 7; dragon.mouthOpen = 1;
+// ===== СТРЕЛЬБА =====
+let dragonShootAnim = 0;
+let mouthPos = { x: 0, y: 0 };
 
-  const elementMult = stats.elementsMult;
-  const skinBonus = skin.id === 'fire' ? 1 : skin.id === 'stone' ? 1.15 : skin.id === 'ice' ? 1.3 : skin.id === 'poison' ? 1.5 : skin.id === 'bone' ? 1.8 : skin.id === 'lightning' ? 2.0 : 2.5;
-  const baseDmg = overrideDmg || stats.autoDmg;
-  const dmg = Math.round(baseDmg * elementMult * skinBonus);
-
-  Sound.playShoot(skin.element, dragon.x);
-  const angle = Math.atan2(ty - mouthY, tx - mouthX);
-  const speed = 660;
-  projectiles.push({
-    kind: skin.element, from: 'dragon',
-    x: mouthX, y: mouthY,
-    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-    target: targetObj,
-    dmg: dmg,
-    r: 12, trail: []
-  });
-}
-
-function castRhinoLightning() {
+function fireDragon() {
   if (enemies.length === 0) return;
+  const skin = getCurrentSkin();
   const stats = getStats();
-  const hornX = dragon.x + 76;
-  const hornY = dragon.y - 16;
-  const lightningDmg = Math.round(stats.autoDmg * 2.7);
-  dragon.recoil = 5;
-  Sound.playLightning(dragon.x);
-  shake = 6;
-  for (const en of enemies.slice(0, 8)) {
-    const ty = en.y - en.r * 0.85;
-    const pts = [{ x: hornX, y: hornY }];
-    const segs = 6;
-    for (let s = 1; s < segs; s++) {
-      const ratio = s / segs;
-      pts.push({
-        x: hornX + (en.x - hornX) * ratio + (Math.random() - 0.5) * 38,
-        y: hornY + (ty - hornY) * ratio + (Math.random() - 0.5) * 38
-      });
+  const target = enemies.reduce((b, c) => (c.x < b.x ? c : b), enemies[0]);
+  
+  Sound.playHit(skin.element);
+  dragonShootAnim = 0.2;
+  
+  let dmg = stats.dmg * stats.elements;
+  let pR = 8, pierce = stats.pierce;
+  
+  if (skin.id === 'stone') { dmg *= 2.5; pR = 12; }
+  else if (skin.id === 'poison') { dmg *= 0.6; pR = 15; }
+  else if (skin.id === 'storm') { dmg *= 0.8; pR = 10; }
+  else if (skin.id === 'blood') { dmg *= 0.8; }
+
+  projectiles.push({
+    from: 'dragon', skin: skin,
+    x: mouthPos.x, y: mouthPos.y,
+    target: target,
+    progress: 0, speed: 2.0,
+    dmg: dmg, r: pR, pierce: pierce, hitList: []
+  });
+}
+
+function fireTurret() {
+  if (!state.currentTurret || enemies.length === 0) return;
+  const stats = getStats();
+  const target = enemies.reduce((b, c) => (c.x < b.x ? c : b), enemies[0]);
+  const turretInfo = TURRETS.find(t => t.id === state.currentTurret);
+  if (!turretInfo) return;
+
+  let dmg = stats.turretDmg;
+  let pSpeed = 2.5, pR = 6, pierce = 0;
+  
+  if (state.currentTurret === 'arrow') { dmg *= 1; pSpeed = 3.5; }
+  if (state.currentTurret === 'ice') { dmg *= 0.5; pR = 8; pSpeed = 2.0; }
+  if (state.currentTurret === 'fire') { dmg *= 1.5; pR = 10; pSpeed = 2.0; }
+  if (state.currentTurret === 'dark') { dmg *= 3; pR = 5; pSpeed = 1.5; pierce = 5; }
+
+  Sound.playHit(state.currentTurret === 'ice' ? 'ice' : state.currentTurret === 'fire' ? 'fire' : 'dark');
+
+  projectiles.push({
+    from: 'tower', type: state.currentTurret, info: turretInfo,
+    x: getGateX() + 20, y: getGroundY() - 130,
+    target: target,
+    progress: 0, speed: pSpeed,
+    dmg: dmg, r: pR, pierce: pierce, hitList: []
+  });
+}
+
+// ===== ЛКМ =====
+canvas.addEventListener('pointerdown', (e) => {
+  if (isPaused || state.isRegenerating) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  let clicked = null;
+  for (const en of enemies) {
+    if (Math.hypot(en.x - mx, (en.y - en.h * 0.5) - my) < en.r + 30) { clicked = en; break; }
+  }
+  if (clicked) {
+    const skin = getCurrentSkin();
+    const stats = getStats();
+    const manualDmg = stats.dmg * 0.5 * stats.elements;
+    clicked.hp -= manualDmg;
+    clicked.hitFlash = 0.2;
+    Sound.playHit(skin.element);
+    for(let i=0; i<8; i++) {
+      particles.push({ x: clicked.x, y: clicked.y - clicked.h*0.5, vx: (Math.random()-0.5)*200, vy: (Math.random()-0.5)*200, life: 0.4, maxLife: 0.4, color: skin.color, size: 3 });
     }
-    pts.push({ x: en.x, y: ty });
-    lightnings.push({ pts, life: 0.22, maxLife: 0.22 });
-    en.hp -= lightningDmg;
-    en.hitFlash = 0.16;
-    spawnBurst(en.x, ty, '#4cc9f0', 10);
-    addFloatText(en.x, en.y - en.h, '-' + lightningDmg, '#90e0ef', 16);
+    addDamageNumber(clicked.x, clicked.y - clicked.h - 15, manualDmg, skin.color);
+    if (skin.id === 'poison') { clicked.poisonTimer = 2; clicked.poisonDmg = manualDmg * 0.1; }
+    if (skin.id === 'frost') clicked.slowTimer = 1;
+    if (skin.id === 'blood') baseHp = Math.min(stats.baseHpMax, baseHp + manualDmg * 0.2);
   }
-}
+});
 
-function fireTurretBolt(targetObj) {
-  const stats = getStats();
-  const gx = getGateX() + 18;
-  const gy = getGroundY() - 92;
-  const angle = Math.atan2((targetObj.y - targetObj.r) - gy, targetObj.x - gx);
-  const speed = 570;
-  Sound.playShoot('turret', gx);
-  projectiles.push({
-    kind: 'turret', from: 'turret',
-    x: gx, y: gy,
-    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-    target: targetObj, dmg: stats.turretDmg,
-    r: 6, trail: []
-  });
-}
-
-function fireMinigunBolt(targetObj) {
-  const gx = getGateX() + 30;
-  const gy = getGroundY() - 110;
-  const angle = Math.atan2((targetObj.y - targetObj.r) - gy, targetObj.x - gx);
-  const speed = 800;
-  const dmg = Math.round(150 * Math.pow(1.2, state.wave * 0.1));
-  Sound.playShoot('turret', gx);
-  projectiles.push({
-    kind: 'minigun', from: 'turret',
-    x: gx, y: gy,
-    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-    target: targetObj, dmg: dmg,
-    r: 4, trail: []
-  });
-}
-
-// Ледяная турель (по области)
-function fireIceTowerBolt(targetObj) {
-  const gx = getGateX() + 18;
-  const gy = getGroundY() - 92;
-  const angle = Math.atan2((targetObj.y - targetObj.r) - gy, targetObj.x - gx);
-  const speed = 500;
-  Sound.playShoot('ice', gx);
-  projectiles.push({
-    kind: 'ice', from: 'turret',
-    x: gx, y: gy,
-    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-    target: targetObj, dmg: Math.round(getStats().turretDmg * 0.8), // чуть слабее обычной, но по области
-    r: 10, trail: []
-  });
-}
-
-// Пулемётная турель
-function fireMGTowerBolt(targetObj) {
-  const gx = getGateX() + 30;
-  const gy = getGroundY() - 110;
-  const angle = Math.atan2((targetObj.y - targetObj.r) - gy, targetObj.x - gx);
-  const speed = 700;
-  const dmg = Math.round(getStats().turretDmg * 0.5); // меньше урона, но очень быстро
-  Sound.playShoot('turret', gx);
-  projectiles.push({
-    kind: 'mg', from: 'turret',
-    x: gx, y: gy,
-    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-    target: targetObj, dmg: dmg,
-    r: 4, trail: []
-  });
-}
-
-// ===== ЧАСТИЦЫ =====
-function spawnBlood(x, y, amount) {
-  const gY = getGroundY();
-  for (let i = 0; i < amount; i++) {
-    const ang = -Math.PI * Math.random();
-    const spd = 70 + Math.random() * 210;
-    particles.push({
-      type: 'blood', x, y,
-      vx: Math.cos(ang) * spd + (Math.random() * 80 - 40),
-      vy: Math.sin(ang) * spd - 40,
-      r: 3 + Math.random() * 4,
-      color: Math.random() > 0.3 ? '#d90429' : '#8d0801',
-      life: 0.7 + Math.random() * 0.5, maxLife: 1.2,
-      groundY: gY + Math.random() * 14 - 4
-    });
+function addDamageNumber(x, y, dmg, color) {
+  const key = Math.round(x / 30) + '_' + Math.round(y / 30);
+  if (!damageAccumulators[key]) {
+    damageAccumulators[key] = { dmg: 0, x: x, y: y, color: color, timer: 0, text: null };
+    floatTexts.push({ x: x, y: y, text: '', color: color, life: 0.8, size: 16, accKey: key });
   }
-  if (bloodStains.length > 70) bloodStains.shift();
-  bloodStains.push({
-    x: x + (Math.random() * 24 - 12),
-    y: gY + 4 + Math.random() * 8,
-    rx: 10 + Math.random() * 16, ry: 3 + Math.random() * 4, alpha: 0.85
-  });
-}
-function spawnBurst(x, y, color, count) {
-  for (let i = 0; i < count; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const s = 50 + Math.random() * 180;
-    particles.push({
-      type: 'spark', x, y,
-      vx: Math.cos(a) * s, vy: Math.sin(a) * s,
-      r: 3 + Math.random() * 3.5, color,
-      life: 0.45 + Math.random() * 0.35, maxLife: 0.8
-    });
-  }
-}
-function addFloatText(x, y, text, color, size) {
-  if (!color) color = '#fff';
-  if (!size) size = 15;
-  floatTexts.push({ x, y, text, color, size, life: 0.85 });
+  damageAccumulators[key].dmg += dmg;
+  damageAccumulators[key].timer = 0.2;
 }
 
 // ===== ОБНОВЛЕНИЕ =====
 let lastTime = performance.now();
-let uiSyncTimer = 0;
 
 function update(dt) {
-  // Обработка восстановления
   if (state.isRegenerating) {
     state.regenTimer -= dt;
     document.getElementById('regenTimer').textContent = Math.ceil(state.regenTimer);
     if (state.regenTimer <= 0) {
       state.isRegenerating = false;
       document.getElementById('regenOverlay').classList.remove('open');
-      baseHp = getStats().baseHp;
-      // Восстанавливаем врагов? Они были остановлены, просто продолжаем
+      baseHp = getStats().baseHpMax;
+      saveGame();
     }
-    return; // Пока идёт восстановление, ничего не обновляем
+    return;
   }
+
+  if (isPaused) return;
 
   const stats = getStats();
   const gY = getGroundY();
   const gateX = getGateX();
 
-  if (lkmCooldown > 0) lkmCooldown -= dt;
-  if (shake > 0) shake = Math.max(0, shake - dt * 28);
+  if (dragonShootAnim > 0) dragonShootAnim -= dt;
+  if (state.debuffTimer > 0) state.debuffTimer -= dt;
 
-  // Регенерация ХП замка
-  state.regenAccum += stats.regenRate * dt;
-  if (state.regenAccum >= 1) {
-    const heal = Math.floor(state.regenAccum);
-    baseHp = Math.min(stats.baseHp, baseHp + heal);
-    state.regenAccum -= heal;
-    if (heal > 0 && baseHp < stats.baseHp) {
-      updateUI();
-    }
-  }
-
-  // Таймеры прибавок
-  if (state.minigunTimer > 0) state.minigunTimer = Math.max(0, state.minigunTimer - dt);
-  if (state.fluffyTimer > 0) {
-    state.fluffyTimer = Math.max(0, state.fluffyTimer - dt);
-    if (Math.random() < dt * 5 && enemies.length > 0) {
-      const en = enemies[Math.floor(Math.random() * enemies.length)];
-      en.slowTimer = Math.max(en.slowTimer, 3);
-      spawnBurst(en.x, en.y - en.r, '#4cc9f0', 4);
-      addFloatText(en.x, en.y - en.h - 6, '❄️ЗАМОРОЖЕН', '#90e0ef', 12);
-    }
-  }
-  if (state.threeHeadsTimer > 0) state.threeHeadsTimer = Math.max(0, state.threeHeadsTimer - dt);
-  if (state.icetowerTimer > 0) state.icetowerTimer = Math.max(0, state.icetowerTimer - dt);
-  if (state.mgtowerTimer > 0) state.mgtowerTimer = Math.max(0, state.mgtowerTimer - dt);
-
-  if (transform.rhinoTimer > 0) {
-    transform.rhinoTimer -= dt;
-    transform.rhinoCastTimer -= dt;
-    if (transform.rhinoCastTimer <= 0) { transform.rhinoCastTimer = 0.55; castRhinoLightning(); }
-    if (transform.rhinoTimer <= 0) endRhinoForm();
-  } else if (transform.rhinoCd > 0) {
-    transform.rhinoCd = Math.max(0, transform.rhinoCd - dt);
-  }
-
-  dragon.wingPhase += dt * (5.8 + Math.min(2.5, (stats.autoRate + 1) * 0.2));
-  dragon.recoil = Math.max(0, dragon.recoil - dt * 28);
-  dragon.mouthOpen = Math.max(0, dragon.mouthOpen - dt * 3.5);
-  if (manualTarget && (manualTarget.hp <= 0 || !enemies.includes(manualTarget))) manualTarget = null;
-
-  let target = manualTarget;
-  if (!target && enemies.length > 0) target = enemies.reduce((b, c) => (c.x < b.x ? c : b), enemies[0]);
-  const desiredX = target ? Math.min(W * 0.46, Math.max(gateX + 95, target.x - 200)) : gateX + 135;
-  const desiredY = Math.max(85, gY * 0.44) + Math.sin(dragon.wingPhase * 0.5) * 10;
-  const ax = (desiredX - dragon.x) * 14 - dragon.vx * 6.5;
-  const ay = (desiredY - dragon.y) * 16 - dragon.vy * 7.0;
-  dragon.vx += ax * dt; dragon.vy += ay * dt;
-  dragon.x += dragon.vx * dt; dragon.y += dragon.vy * dt;
-  dragon.tilt = Math.max(-0.16, Math.min(0.16, dragon.vy * 0.0008 - dragon.recoil * 0.008));
-
-  // Авто-атака
-  dragon.shootTimer -= dt;
-  if (target && dragon.shootTimer <= 0 && transform.rhinoTimer <= 0) {
-    dragon.shootTimer = stats.autoRate;
-    const leadX = target.x - target.speed * (target.slowTimer > 0 ? 0.45 : 1) * 0.24;
-    fireDragonBolt(leadX, target.y - target.r * 0.8, target);
-  }
-  // Три головы лучше — вторая авто-атака
-  if (state.threeHeadsTimer > 0 && target) {
-    if (!dragon.secondShootTimer) dragon.secondShootTimer = 0;
-    dragon.secondShootTimer -= dt;
-    if (dragon.secondShootTimer <= 0) {
-      dragon.secondShootTimer = stats.autoRate;
-      const leadX = target.x - target.speed * (target.slowTimer > 0 ? 0.45 : 1) * 0.24;
-      fireDragonBolt(leadX, target.y - target.r * 0.8, target);
-    }
-  }
-
-  // Непрерывное ЛКМ
-  if (isLkmHeld) {
-    if (lkmCooldown <= 0) {
-      lkmCooldown = stats.lkmRate;
-      if (manualTarget && manualTarget.hp > 0) {
-        fireDragonBolt(manualTarget.x, manualTarget.y - manualTarget.r * 0.8, manualTarget, stats.lkmDmg);
-      } else {
-        fireDragonBolt(W * 0.8, gY - 100, null, stats.lkmDmg);
+  for (const key in damageAccumulators) {
+    damageAccumulators[key].timer -= dt;
+    if (damageAccumulators[key].timer <= 0) {
+      const acc = damageAccumulators[key];
+      const ft = floatTexts.find(f => f.accKey === key);
+      if (ft) {
+        ft.text = '-' + Math.round(acc.dmg);
+        ft.y = acc.y;
+      }
+      delete damageAccumulators[key];
+    } else {
+      const acc = damageAccumulators[key];
+      const ft = floatTexts.find(f => f.accKey === key);
+      if (ft) {
+        ft.text = '-' + Math.round(acc.dmg);
       }
     }
   }
 
-  // Турели
-  turretTimer -= dt;
-  if (turretTimer <= 0 && enemies.length > 0) {
-    const inRange = enemies; // радиус неограничен
-    if (inRange.length > 0) {
-      inRange.sort((a, b) => a.x - b.x);
-      const primaryTarget = inRange[0];
-      // Приоритет: миниган -> ледяная -> пулеметная -> обычная
-      if (state.minigunTimer > 0) {
-        fireMinigunBolt(primaryTarget);
-        turretTimer = 0.08;
-      } else if (state.icetowerTimer > 0) {
-        fireIceTowerBolt(primaryTarget);
-        turretTimer = stats.turretRate;
-      } else if (state.mgtowerTimer > 0) {
-        fireMGTowerBolt(primaryTarget);
-        turretTimer = 0.15;
-      } else {
-        fireTurretBolt(primaryTarget);
-        turretTimer = stats.turretRate;
-      }
+  baseHp = Math.min(stats.baseHpMax, baseHp + stats.regen * dt);
+
+  if (state.incomeBase > 0) {
+    state.gold += state.incomeBase * dt;
+  }
+
+  stressDecayTimer += dt;
+  if (stressDecayTimer >= 10) {
+    stressDecayTimer = 0;
+    state.stress = Math.max(0, state.stress - 5);
+    updateCaptureUI();
+  }
+  
+  captureDecayTimer += dt;
+  if (captureDecayTimer >= 1) {
+    captureDecayTimer = 0;
+    state.captureLevel = Math.max(0, state.captureLevel - 0.55);
+    if (state.captureLevel <= 0 && state.incomeBase > 0) {
+      state.incomeBase = 0;
+      updateCaptureUI();
     }
   }
 
-  // Спавн
+  state.fatigue = Math.min(10, state.fatigue + dt * 0.25);
+
+  if (enemies.length === 0 && !isPaused) {
+    if (waveTimer <= 0) {
+      state.wave++;
+      if (state.wave > 1) {
+        state.talentsPending++;
+        showTalentModal();
+      }
+      if (state.wave > 100) {
+        floatTexts.push({ x: W/2, y: H/2, text: 'ПОБЕДА! 100 ВОЛН ПРОЙДЕНО!', color: '#ffd166', life: 5, size: 30 });
+        isPaused = true;
+        return;
+      }
+      waveTimer = 20 + state.wave * 0.4;
+    }
+    waveTimer -= dt;
+  }
+
   spawnTimer -= dt;
-  if (spawnTimer <= 0 && enemies.length < 18) {
+  if (spawnTimer <= 0 && enemies.length < 15) {
     spawnEnemy();
-    spawnTimer = Math.max(0.42, 1.75 - state.wave * 0.045);
+    spawnTimer = Math.max(0.5, 2.0 - state.wave * 0.02);
   }
 
-  // Снаряды
+  if (!window.dragonTimer) window.dragonTimer = 0;
+  window.dragonTimer -= dt;
+  if (window.dragonTimer <= 0 && enemies.length > 0) {
+    window.dragonTimer = stats.rate;
+    fireDragon();
+  }
+
+  if (!window.towerTimer) window.towerTimer = 0;
+  window.towerTimer -= dt;
+  if (window.towerTimer <= 0 && enemies.length > 0) {
+    if (state.currentTurret) {
+      fireTurret();
+      window.towerTimer = stats.turretRate;
+    }
+  }
+
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i];
-    p.trail.push({ x: p.x, y: p.y });
-    if (p.trail.length > 10) p.trail.shift();
-    if (p.target && p.target.hp > 0) {
-      const tx = p.target.x, ty = p.target.y - p.target.r * 0.8;
-      const desiredAng = Math.atan2(ty - p.y, tx - p.x);
-      const curAng = Math.atan2(p.vy, p.vx);
-      let diff = desiredAng - curAng;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      const spd = Math.hypot(p.vx, p.vy);
-      const newAng = curAng + diff * Math.min(1, dt * 8.5);
-      p.vx = Math.cos(newAng) * spd; p.vy = Math.sin(newAng) * spd;
-    }
-    p.x += p.vx * dt; p.y += p.vy * dt;
-    let hit = false;
-    for (const en of enemies) {
-      if (Math.hypot(p.x - en.x, p.y - (en.y - en.r * 0.8)) < p.r + en.r + 6) {
-        hit = true; applyProjectileHit(p, en); break;
+    
+    if (p.from === 'dragon' || p.from === 'tower') {
+      if (p.target && p.target.hp > 0) {
+        const dx = p.target.x - p.x;
+        const dy = (p.target.y - p.target.h * 0.5) - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 5) {
+          p.x += (dx / dist) * p.speed * 100 * dt;
+          p.y += (dy / dist) * p.speed * 100 * dt;
+        } else {
+          p.target.hp -= p.dmg;
+          p.target.hitFlash = 0.1;
+          
+          if (p.skin && p.skin.id === 'poison') { p.target.poisonTimer = 3; p.target.poisonDmg = p.dmg * 0.2; }
+          if (p.skin && p.skin.id === 'frost') p.target.slowTimer = 2;
+          if (p.skin && p.skin.id === 'blood') baseHp = Math.min(stats.baseHpMax, baseHp + p.dmg * 0.1);
+          
+          if (p.type === 'ice') p.target.slowTimer = 2;
+          if (p.type === 'fire') {
+            for (const e2 of enemies) {
+              if (e2 !== p.target && Math.hypot(e2.x - p.target.x, e2.y - p.target.y) < 40) {
+                e2.hp -= p.dmg * 0.5;
+                addDamageNumber(e2.x, e2.y - e2.h - 10, p.dmg * 0.5, p.info.color);
+              }
+            }
+          }
+          
+          addDamageNumber(p.target.x, p.target.y - p.target.h - 10, p.dmg, p.skin ? p.skin.color : p.info.color);
+          
+          for (let j = 0; j < 4; j++) {
+            particles.push({ x: p.target.x, y: p.target.y - p.target.h * 0.5, vx: (Math.random()-0.5)*150, vy: (Math.random()-0.5)*150, life: 0.3, maxLife: 0.3, color: p.skin ? p.skin.color : p.info.color, size: 3 });
+          }
+          
+          projectiles.splice(i, 1);
+        }
+      } else {
+        // Если цель умерла, удаляем снаряд (он не должен лететь вдаль)
+        projectiles.splice(i, 1);
       }
     }
-    if (!hit && p.y >= gY + 6) { hit = true; applyProjectileGround(p); }
-    if (hit || p.x < -60 || p.x > W + 80 || p.y < -80) projectiles.splice(i, 1);
   }
 
-  // Молнии
-  for (let i = lightnings.length - 1; i >= 0; i--) {
-    lightnings[i].life -= dt;
-    if (lightnings[i].life <= 0) lightnings.splice(i, 1);
-  }
-
-  // Враги
   for (let i = enemies.length - 1; i >= 0; i--) {
     const en = enemies[i];
-    en.anim += dt * 9;
+    en.anim += dt * 5;
     if (en.slowTimer > 0) en.slowTimer -= dt;
     if (en.hitFlash > 0) en.hitFlash -= dt;
     if (en.poisonTimer > 0) {
-      en.poisonTimer -= dt; en.poisonTick -= dt;
-      if (en.poisonTick <= 0) {
-        en.poisonTick = 2; en.hp -= en.poisonDmg;
-        spawnBurst(en.x, en.y - en.r, '#52b788', 4);
-        addFloatText(en.x, en.y - en.h - 6, '-' + en.poisonDmg, '#74c69d', 12);
-      }
+      en.poisonTimer -= dt;
+      en.poisonTick -= dt;
+      if (en.poisonTick <= 0) { en.poisonTick = 1; en.hp -= en.poisonDmg; }
     }
-    const stopX = gateX + 36 + en.r;
+
+    const stopX = gateX + 40;
     if (en.x > stopX) {
-      const spd = en.speed * (en.slowTimer > 0 ? 0.3 : 1);
-      en.x -= spd * dt;
+      en.x -= en.speed * (en.slowTimer > 0 ? 0.5 : 1) * dt;
     } else {
       en.atkCooldown -= dt;
       if (en.atkCooldown <= 0) {
         en.atkCooldown = 1.0;
-        const dmgToBase = Math.round((en.isBoss ? 32 : 11) * Math.pow(1.08, state.wave - 1));
-        baseHp -= dmgToBase;
-        shake = 6;
-        spawnBurst(gateX + 34, gY - 35, '#ff595e', 10);
-        addFloatText(gateX + 30, gY - 70, '-' + dmgToBase, '#ff595e', 14);
+        const dmg = (en.isBoss ? 20 : 5) * Math.pow(1.05, state.wave - 1) * (1 - stats.armor);
+        baseHp -= dmg;
         if (baseHp <= 0) {
-          // Запуск восстановления
           state.isRegenerating = true;
-          state.regenTimer = 20;
+          state.regenTimer = 10;
           document.getElementById('regenOverlay').classList.add('open');
-          document.getElementById('regenTimer').textContent = '20';
-          // Останавливаем всех врагов и снаряды
-          for (const e of enemies) e.speed = 0;
-          // Очищаем проектiles
-          projectiles = [];
-          // Отключаем автоатаку и ЛКМ
-          isLkmHeld = false;
-          manualTarget = null;
-          // Звук?
-          saveGame(); updateUI();
-          return; // Выходим из update
-        } else {
-          updateUI();
+          enemies = []; projectiles = [];
+          state.totalDeaths++;
+          saveGame();
+          return;
         }
       }
     }
+
     if (en.hp <= 0) {
       state.gold += en.reward;
-      state.killsInWave++;
       state.totalKills++;
-      Sound.playCoin(en.x);
-      spawnBlood(en.x, en.y - en.r, en.isBoss ? 30 : 14);
-      addFloatText(en.x, en.y - en.h - 8, '+' + en.reward + ' 🪙', '#ffd166', 15);
-      for (let c = 0; c < (en.isBoss ? 8 : 3); c++) {
-        coins.push({
-          x: en.x, y: en.y - 20,
-          vx: (Math.random() - 0.5) * 180,
-          vy: -140 - Math.random() * 140,
-          life: 0.75
-        });
-      }
-      if (state.killsInWave >= 12) {
-        state.wave++;
-        state.killsInWave = 0;
-        baseHp = Math.min(getStats().baseHp, baseHp + Math.round(getStats().baseHp * 0.1));
-        addFloatText(W * 0.5, H * 0.28, 'ВОЛНА ' + state.wave + '!', '#70d6ff', 24);
+      Sound.playCoin();
+      for(let p=0; p<4; p++) {
+        particles.push({ x: en.x, y: en.y - en.h*0.5, vx: (Math.random()-0.5)*100, vy: (Math.random()-0.5)*100, life: 0.3, maxLife: 0.3, color: en.color, size: 2 });
       }
       enemies.splice(i, 1);
       updateUI(); saveGame();
     }
   }
 
-  // Частицы
   for (let i = particles.length - 1; i >= 0; i--) {
     const pt = particles[i];
     pt.life -= dt;
-    if (pt.type === 'blood') {
-      pt.vy += 580 * dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt;
-      if (pt.y >= pt.groundY) { pt.y = pt.groundY; pt.vx *= 0.3; pt.vy = 0; }
-    } else {
-      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.94; pt.vy *= 0.94;
-    }
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt;
     if (pt.life <= 0) particles.splice(i, 1);
-  }
-  for (let i = coins.length - 1; i >= 0; i--) {
-    const c = coins[i];
-    c.life -= dt; c.vy += 450 * dt; c.x += c.vx * dt; c.y += c.vy * dt;
-    if (c.y > gY) { c.y = gY; c.vy *= -0.45; }
-    if (c.life <= 0) coins.splice(i, 1);
   }
   for (let i = floatTexts.length - 1; i >= 0; i--) {
     const ft = floatTexts[i];
-    ft.life -= dt; ft.y -= 42 * dt;
+    ft.life -= dt; ft.y -= 30 * dt;
     if (ft.life <= 0) floatTexts.splice(i, 1);
   }
 }
 
-// ===== ПОПАДАНИЯ =====
-function applyProjectileHit(p, target) {
-  if (target.immuneElement && p.kind === target.immuneElement && p.from === 'dragon') {
-    addFloatText(target.x, target.y - target.h, 'ИММУНИТЕТ!', '#ff006e', 14);
-    spawnBurst(p.x, p.y, '#6c757d', 8);
-    return;
-  }
-  if (p.kind === 'turret' || p.kind === 'minigun' || p.kind === 'mg') {
-    target.hp -= p.dmg;
-    target.hitFlash = 0.12;
-    if (p.kind === 'minigun' || p.kind === 'mg') spawnBurst(p.x, p.y, '#ffd166', 4);
-    spawnBlood(target.x, target.y - target.r, 5);
-    addFloatText(target.x, target.y - target.h, '-' + p.dmg, '#a8dadc', 13);
-    return;
-  }
-  Sound.playExplosion(p.kind, p.x);
-  const splashRadius = p.kind === 'poison' ? 105 : p.kind === 'bone' ? 100 : p.kind === 'lightning' ? 120 : p.kind === 'fire' ? 75 : p.kind === 'stone' ? 85 : p.kind === 'ice' ? 100 : p.kind === 'spiky' ? 90 : 65;
-  shake = 4.5;
-  const burstColor = p.kind === 'fire' ? '#ff7b00' : p.kind === 'ice' ? '#4cc9f0' : p.kind === 'poison' ? '#52b788' : p.kind === 'bone' ? '#dee2e6' : p.kind === 'lightning' ? '#ffd166' : p.kind === 'stone' ? '#8d99ae' : p.kind === 'spiky' ? '#2d6a4f' : '#e63946';
-  spawnBurst(p.x, p.y, burstColor, 18);
-  for (const en of enemies) {
-    if (en.immuneElement && p.kind === en.immuneElement && p.from === 'dragon') continue;
-    const dist = Math.hypot(en.x - p.x, (en.y - en.r * 0.8) - p.y);
-    if (dist <= splashRadius + en.r) {
-      const mult = en === target ? 1 : 0.65;
-      const dmg = Math.round(p.dmg * mult);
-      en.hp -= dmg;
-      en.hitFlash = 0.15;
-      if (p.kind === 'ice') en.slowTimer = 3.2;
-      if (p.kind === 'poison' || p.kind === 'bone') {
-        en.poisonTimer = 4.0;
-        en.poisonDmg = Math.max(en.poisonDmg, Math.round(p.dmg * 0.38));
+// ===== ТАЛАНТЫ =====
+const TALENTS = [
+  { id: 'baseHp', icon: '🏰', name: 'ХП Базы', desc: '+20% макс ХП', cost: 50, apply: () => { state.baseHpLv++; baseHp = getStats().baseHpMax; } },
+  { id: 'regen', icon: '💚', name: 'Реген ХП', desc: '+2 HP/сек', cost: 40, apply: () => { state.regenLv++; } },
+  { id: 'armor', icon: '🛡️', name: 'Броня стен', desc: '+5% защиты', cost: 60, apply: () => { state.armorLv++; } },
+  { id: 'dmg', icon: '⚔️', name: 'Урон', desc: '+15% урона дракона', cost: 45, apply: () => { state.dmgLv++; } },
+  { id: 'rate', icon: '⏱️', name: 'Скорость', desc: '+5% скор. атаки', cost: 40, apply: () => { state.rateLv++; } },
+  { id: 'pierce', icon: '➡️', name: 'Пробиваемость', desc: 'Пробивает +1 врага', cost: 70, apply: () => { state.pierceLv++; } },
+  { id: 'elements', icon: '🔮', name: 'Сила стихий', desc: '+15% эффекта облика', cost: 55, apply: () => { state.elementsLv++; } },
+  { id: 'turretDmg', icon: '🎯', name: 'Урон турелей', desc: '+15% урона турелей', cost: 50, apply: () => { state.turretDmgLv++; } },
+  { id: 'turretRate', icon: '⚡', name: 'Скор. турелей', desc: '+4% скорости', cost: 45, apply: () => { state.turretRateLv++; } }
+];
+
+function showTalentModal() {
+  isPaused = true;
+  document.getElementById('talentModal').classList.add('open');
+  renderTalents();
+}
+
+function renderTalents() {
+  const grid = document.getElementById('talentGrid');
+  grid.innerHTML = '';
+  for (const t of TALENTS) {
+    const el = document.createElement('div');
+    el.className = 'tal-card';
+    el.innerHTML = `<div class="tal-icon">${t.icon}</div><div class="tal-info"><div class="tal-name">${t.name}</div><div class="tal-desc">${t.desc}</div></div><div class="tal-cost">${t.cost}🪙</div>`;
+    el.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      if (state.gold >= t.cost) {
+        state.gold -= t.cost;
+        t.apply();
+        saveGame(); updateUI();
+        closeTalentModal();
       }
-      spawnBlood(en.x, en.y - en.r, en === target ? 11 : 5);
-      addFloatText(en.x, en.y - en.h, '-' + dmg, burstColor, en === target ? 16 : 12);
-    }
+    });
+    grid.appendChild(el);
   }
 }
-function applyProjectileGround(p) {
-  if (p.from === 'dragon') Sound.playExplosion(p.kind, p.x);
-  const burstColor = p.kind === 'fire' ? '#ff7b00' : p.kind === 'ice' ? '#4cc9f0' : p.kind === 'poison' ? '#52b788' : p.kind === 'bone' ? '#dee2e6' : p.kind === 'lightning' ? '#ffd166' : '#ffd166';
-  spawnBurst(p.x, p.y, burstColor, 14);
-  if (p.from === 'dragon') {
-    for (const en of enemies) {
-      if (en.immuneElement && p.kind === en.immuneElement) continue;
-      if (Math.hypot(en.x - p.x, en.y - p.y) < 80 + en.r) {
-        const dmg = Math.round(p.dmg * 0.65);
-        en.hp -= dmg; en.hitFlash = 0.12;
-        if (p.kind === 'ice') en.slowTimer = 2.5;
-        if (p.kind === 'poison' || p.kind === 'bone') {
-          en.poisonTimer = 3.5;
-          en.poisonDmg = Math.max(en.poisonDmg, Math.round(p.dmg * 0.3));
-        }
-        spawnBlood(en.x, en.y - en.r, 6);
-        addFloatText(en.x, en.y - en.h, '-' + dmg, burstColor, 13);
+
+function closeTalentModal() {
+  document.getElementById('talentModal').classList.remove('open');
+  isPaused = false;
+}
+
+document.getElementById('btnTalent').addEventListener('pointerdown', showTalentModal);
+document.getElementById('talentModal').addEventListener('pointerdown', (e) => {
+  if (e.target === document.getElementById('talentModal')) closeTalentModal();
+});
+
+// ===== ТУРЕЛИ =====
+function showTurretModal() {
+  isPaused = true;
+  document.getElementById('turretModal').classList.add('open');
+  renderTurrets();
+}
+
+function renderTurrets() {
+  const grid = document.getElementById('turretGrid');
+  grid.innerHTML = '';
+  for (const t of TURRETS) {
+    const isSelected = state.currentTurret === t.id;
+    const el = document.createElement('div');
+    el.className = 'turret-card' + (isSelected ? ' selected' : '');
+    el.innerHTML = `
+      <div class="turret-icon">${t.icon}</div>
+      <div class="turret-info">
+        <div class="turret-name">${t.name}</div>
+        <div class="turret-desc">${t.desc}</div>
+        <div class="turret-cost">${t.cost} 🪙</div>
+      </div>
+      ${isSelected ? '<div class="equipped-badge">НАДЕТО</div>' : ''}
+    `;
+    el.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      if (isSelected) return;
+      if (state.gold >= t.cost) {
+        state.gold -= t.cost;
+        state.currentTurret = t.id;
+        saveGame(); updateUI(); renderTurrets();
+        Sound.playHit('dark');
+      } else {
+        floatTexts.push({ x: W/2, y: H/2, text: 'Не хватает золота!', color: '#ef476f', life: 1.5, size: 20 });
       }
-    }
+    });
+    grid.appendChild(el);
   }
 }
+
+function closeTurretModal() {
+  document.getElementById('turretModal').classList.remove('open');
+  isPaused = false;
+}
+
+document.getElementById('btnTurret').addEventListener('pointerdown', showTurretModal);
+document.getElementById('turretModal').addEventListener('pointerdown', (e) => {
+  if (e.target === document.getElementById('turretModal')) closeTurretModal();
+});
+
+// ===== МАГАЗИН =====
+function renderShop() {
+  const grid = document.getElementById('shopGrid');
+  grid.innerHTML = '';
+  for (const skin of SKINS) {
+    const eq = state.currentSkin === skin.id;
+    const el = document.createElement('div');
+    el.className = 'skin-card' + (eq ? ' equipped' : '');
+    el.innerHTML = `<div class="s-emoji">${skin.emoji}</div><div class="s-name">${skin.name}</div><div class="s-desc">${skin.desc}</div>`;
+    el.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      state.currentSkin = skin.id;
+      saveGame(); renderShop(); updateUI();
+    });
+    grid.appendChild(el);
+  }
+}
+document.getElementById('btnShop').addEventListener('pointerdown', () => { renderShop(); document.getElementById('shopModal').classList.add('open'); });
+document.getElementById('shopClose').addEventListener('pointerdown', () => document.getElementById('shopModal').classList.remove('open'));
+
+// ===== СДАТЬСЯ =====
+let surrenderStep = 0;
+const SURRENDER_TEXTS = [
+  { title: 'ПРОКЛЯТИЕ ДРАКОНА', text: 'Принцесса Замка была унижена и попала в безумное рабство к невероятно злым врагам.' },
+  { title: 'ГОРЬКАЯ ПРАВДА', text: 'Она поняла, что безумно хитрый дракон просто сленял, оставив ей единичные шансы на выживание.' },
+  { title: 'ТЕНЬ ПРОШЛОГО', text: 'Теперь на вас лежит проклятие принцессы. Оно будет преследовать вас вечно.' },
+  { title: 'ВОЗВРАЩЕНИЕ', text: 'Вы невероятно жалок и скучен, наберитесь силёнок и приходите защищать замок вновь.' }
+];
+
+function showSurrender() {
+  surrenderStep = 0;
+  document.getElementById('surrenderModal').classList.add('open');
+  renderSurrenderStep();
+}
+
+function renderSurrenderStep() {
+  const content = document.getElementById('surrenderContent');
+  if (surrenderStep < SURRENDER_TEXTS.length) {
+    const step = SURRENDER_TEXTS[surrenderStep];
+    content.innerHTML = `
+      <h1>${step.title}</h1>
+      <div class="subtitle">— часть ${surrenderStep + 1} из ${SURRENDER_TEXTS.length} —</div>
+      <div class="story">${step.text}</div>
+      <div class="surrender-stats">
+        <div class="stat-box"><div class="stat-val">${state.totalKills}</div><div class="stat-label">Убито врагов</div></div>
+        <div class="stat-box"><div class="stat-val">${state.totalDeaths}</div><div class="stat-label">Смертей</div></div>
+        <div class="stat-box"><div class="stat-val">${state.wave}</div><div class="stat-label">Волна</div></div>
+      </div>
+      <button class="surrender-btn" id="nextSurrenderBtn">Далее</button>
+    `;
+    document.getElementById('nextSurrenderBtn').addEventListener('pointerdown', () => {
+      surrenderStep++;
+      renderSurrenderStep();
+    });
+  } else {
+    content.innerHTML = `
+      <h1>ИГРА ОКОНЧЕНА</h1>
+      <div class="subtitle">— последняя страница летописи DragoFireFly —</div>
+      <div class="story">Вы прочитали все страницы. Теперь вы готовы начать заново.</div>
+      <button class="surrender-btn" id="restartBtn">Начать заново</button>
+    `;
+    document.getElementById('restartBtn').addEventListener('pointerdown', () => {
+      state = Object.assign({}, DEFAULT_STATE);
+      baseHp = getStats().baseHpMax;
+      enemies = []; projectiles = []; particles = []; floatTexts = [];
+      document.getElementById('surrenderModal').classList.remove('open');
+      updateUI(); saveGame();
+    });
+  }
+}
+
+document.getElementById('btnSurrender').addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  showSurrender();
+});
+
+// ===== ЗАХВАТ =====
+let capIncomeTimer = 0;
+let stressDecayTimer = 0;
+let captureDecayTimer = 0;
+
+function openCapture() {
+  document.getElementById('captureModal').classList.add('open');
+  updateCaptureUI();
+}
+function closeCapture() {
+  document.getElementById('captureModal').classList.remove('open');
+}
+
+document.getElementById('capVillage').addEventListener('pointerdown', (e) => {
+  if (state.fatigue < 2) {
+    floatTexts.push({ x: W/2, y: H/2, text: 'Нет сил!', color: '#ef476f', life: 1.5, size: 20 });
+    return;
+  }
+  
+  state.fatigue -= 2;
+  state.stress = Math.min(100, state.stress + 15);
+  
+  const effect = document.getElementById('capCastEffect');
+  effect.classList.remove('active');
+  void effect.offsetWidth;
+  effect.classList.add('active');
+  
+  const resultEl = document.getElementById('capResult');
+  resultEl.classList.remove('show');
+  
+  setTimeout(() => {
+    const roll = Math.random();
+    if (roll > 0.3) {
+      const gain = Math.floor(Math.random() * 3) + 2;
+      state.incomeBase += gain;
+      state.captureLevel = Math.min(100, state.captureLevel + 10);
+      resultEl.textContent = 'Удача! +' + gain + ' 🪙/сек';
+      resultEl.style.color = '#06d6a0';
+      Sound.playSuccess();
+    } else {
+      resultEl.textContent = 'Не повезло...';
+      resultEl.style.color = '#ef476f';
+      Sound.playFail();
+    }
+    resultEl.classList.add('show');
+    setTimeout(() => resultEl.classList.remove('show'), 1500);
+    
+    if (state.stress >= 100) {
+      state.debuffTimer = 180;
+      state.stress = 0;
+      floatTexts.push({ x: W/2, y: H/2, text: 'ПЕРЕГРЕВ! Замок ослаблен на 3 минуты (-30% ХП)', color: '#ef476f', life: 4, size: 24 });
+      baseHp = Math.min(getStats().baseHpMax, baseHp);
+    }
+    
+    updateCaptureUI(); saveGame();
+  }, 300);
+});
+
+function updateCaptureUI() {
+  document.getElementById('capIncome').textContent = state.incomeBase + ' 🪙/сек';
+  document.getElementById('capFatigue').textContent = Math.floor(state.fatigue) + '/10';
+  document.getElementById('capStressBar').style.width = state.stress + '%';
+  document.getElementById('capCaptureBar').style.width = state.captureLevel + '%';
+}
+
+document.getElementById('btnCapture').addEventListener('pointerdown', openCapture);
+document.getElementById('capClose').addEventListener('pointerdown', closeCapture);
 
 // ===== ОТРИСОВКА =====
 function drawBackground() {
@@ -1504,49 +973,51 @@ function drawBackground() {
   const sky = ctx.createLinearGradient(0, 0, 0, gY);
   sky.addColorStop(0, '#1f2947'); sky.addColorStop(0.55, '#3b4d7a'); sky.addColorStop(1, '#7a6f9b');
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, gY);
+  
   const sunX = W * 0.78, sunY = gY * 0.24;
   const glow = ctx.createRadialGradient(sunX, sunY, 15, sunX, sunY, 150);
   glow.addColorStop(0, 'rgba(255, 232, 163, 0.55)'); glow.addColorStop(1, 'rgba(255, 232, 163, 0)');
   ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sunX, sunY, 150, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(sunX, sunY, 36, 0, Math.PI * 2); ctx.fill();
+  
   ctx.fillStyle = '#2c3659'; ctx.beginPath();
   ctx.moveTo(0, gY); ctx.lineTo(0, gY - 140); ctx.lineTo(W * 0.18, gY - 230);
   ctx.lineTo(W * 0.36, gY - 150); ctx.lineTo(W * 0.58, gY - 260);
   ctx.lineTo(W * 0.82, gY - 165); ctx.lineTo(W, gY - 220); ctx.lineTo(W, gY);
   ctx.closePath(); ctx.fill();
+  
   ctx.fillStyle = '#232b47'; ctx.beginPath();
   ctx.moveTo(0, gY); ctx.quadraticCurveTo(W * 0.25, gY - 120, W * 0.52, gY - 65);
   ctx.quadraticCurveTo(W * 0.8, gY - 135, W, gY - 75); ctx.lineTo(W, gY); ctx.closePath(); ctx.fill();
+  
   const groundGrad = ctx.createLinearGradient(0, gY - 10, 0, H);
   groundGrad.addColorStop(0, '#3a5a40'); groundGrad.addColorStop(0.14, '#2d4732');
   groundGrad.addColorStop(0.26, '#3d342c'); groundGrad.addColorStop(1, '#1e1916');
   ctx.fillStyle = groundGrad; ctx.fillRect(0, gY - 8, W, H - gY + 8);
   ctx.strokeStyle = '#11161d'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(0, gY - 8); ctx.lineTo(W, gY - 8); ctx.stroke();
-  for (const st of bloodStains) {
-    ctx.fillStyle = 'rgba(145, 10, 22, ' + st.alpha + ')';
-    ctx.beginPath(); ctx.ellipse(st.x, st.y, st.rx, st.ry, 0, 0, Math.PI * 2); ctx.fill();
-  }
 }
 
 function drawCitadel() {
   const gY = getGroundY();
   const gx = getGateX();
   const lv = state.baseHpLv;
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-  ctx.beginPath(); ctx.ellipse(gx, gY + 8, 72, 14, 0, 0, Math.PI * 2); ctx.fill();
+  
   ctx.save();
   ctx.lineJoin = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#0e111a';
+  
   const towerW = 86, towerH = 114 + Math.min(34, lv * 2.5);
   const tx = gx - towerW * 0.55, ty = gY - towerH + 4;
   const wallGrad = ctx.createLinearGradient(tx, ty, tx + towerW, ty);
   wallGrad.addColorStop(0, '#6c757d'); wallGrad.addColorStop(0.65, '#495057'); wallGrad.addColorStop(1, '#2b303a');
   ctx.fillStyle = wallGrad;
   ctx.beginPath(); ctx.roundRect(tx, ty, towerW, towerH, [10, 10, 2, 2]); ctx.fill(); ctx.stroke();
+  
   for (let i = 0; i < 3; i++) {
     ctx.fillStyle = i === 2 ? '#343a40' : '#6c757d';
     ctx.beginPath(); ctx.roundRect(tx + 4 + i * 28, ty - 14, 22, 16, 4); ctx.fill(); ctx.stroke();
   }
+  
   const gateW = 34, gateH = 56;
   const doorX = tx + towerW - 22, doorY = gY - gateH + 4;
   ctx.fillStyle = lv >= 4 ? '#7f4f24' : '#582f0e';
@@ -1554,6 +1025,7 @@ function drawCitadel() {
   ctx.fillStyle = lv >= 3 ? '#ffd166' : '#adb5bd';
   ctx.fillRect(doorX + 3, doorY + 20, gateW - 6, 6);
   ctx.fillRect(doorX + 3, doorY + 38, gateW - 6, 6);
+  
   const turX = gx + 14, turY = ty - 10;
   ctx.fillStyle = '#3a86ff';
   ctx.beginPath(); ctx.arc(turX, turY, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -1563,133 +1035,101 @@ function drawCitadel() {
   ctx.lineTo(turX, turY + 4); ctx.lineTo(turX - 10, turY - 6);
   ctx.closePath(); ctx.fill(); ctx.stroke();
 
-  if (state.minigunTimer > 0) {
-    const mx = gx + 30, my = gY - 110;
-    ctx.fillStyle = '#343a40'; ctx.strokeStyle = '#0e111a'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect(mx - 20, my - 10, 40, 20, 5); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#adb5bd';
-    for (let i = 0; i < 3; i++) {
-      ctx.beginPath(); ctx.roundRect(mx + 10, my - 6 + i * 6, 25, 4, 2); ctx.fill(); ctx.stroke();
+  if (state.currentTurret) {
+    const tInfo = TURRETS.find(t => t.id === state.currentTurret);
+    if (tInfo) {
+      ctx.fillStyle = tInfo.color;
+      ctx.beginPath(); ctx.arc(gx, ty - 30, 12, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(tInfo.icon, gx, ty - 25);
     }
-    ctx.fillStyle = '#ffd166'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(Math.ceil(state.minigunTimer) + 's', mx, my - 16);
-  }
-  if (state.icetowerTimer > 0) {
-    const ix = gx + 18, iy = gY - 92;
-    ctx.fillStyle = '#4cc9f0'; ctx.strokeStyle = '#0e111a'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(ix, iy, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#e0f2fe';
-    ctx.beginPath(); ctx.arc(ix, iy, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffd166'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(Math.ceil(state.icetowerTimer / 60) + 'm', ix, iy - 16);
-  }
-  if (state.mgtowerTimer > 0) {
-    const mx = gx + 30, my = gY - 110;
-    ctx.fillStyle = '#adb5bd'; ctx.strokeStyle = '#0e111a'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect(mx - 15, my - 8, 30, 16, 4); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffd166'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(Math.ceil(state.mgtowerTimer / 60) + 'm', mx, my - 16);
   }
 
-  const range = getStats().turretRange;
-  // Отключаем отрисовку радиуса, так как он неограничен, чтобы не мешать
   ctx.restore();
 }
 
-function getDragonSkinColors() { return getCurrentSkin(); }
-
 function drawDragon() {
-  const stats = getStats();
-  const sc = 1.0 + (state.autoDmgLv - 1) * 0.008 + (state.baseHpLv - 1) * 0.005;
+  const skin = getCurrentSkin();
   const gY = getGroundY();
-  const skin = getDragonSkinColors();
-  const heightRatio = Math.max(0.35, 1 - (gY - dragon.y) / (H * 1.1));
+  const sc = 1.0 + (state.dmgLv - 1) * 0.008 + (state.baseHpLv - 1) * 0.005;
+  
+  const dx = getGateX() + 80;
+  const dy = Math.max(85, gY * 0.44) + Math.sin(performance.now()/500) * 10;
+  
+  const heightRatio = Math.max(0.35, 1 - (gY - dy) / (H * 1.1));
   ctx.fillStyle = 'rgba(0, 0, 0, ' + (0.32 * heightRatio) + ')';
-  ctx.beginPath(); ctx.ellipse(dragon.x, gY + 6, 68 * sc * heightRatio, 13 * sc * heightRatio, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(dx, gY + 6, 68 * sc * heightRatio, 13 * sc * heightRatio, 0, 0, Math.PI * 2); ctx.fill();
+
   ctx.save();
-  ctx.translate(dragon.x - dragon.recoil * 0.4, dragon.y);
-  ctx.rotate(dragon.tilt); ctx.scale(sc, sc);
+  ctx.translate(dx, dy);
+  
+  if (dragonShootAnim > 0) {
+    ctx.rotate(Math.sin(dragonShootAnim * 20) * 0.1);
+    ctx.scale(1 + dragonShootAnim * 0.5, 1 + dragonShootAnim * 0.5);
+  }
+  
+  const flap = Math.sin(performance.now() / 150);
+  ctx.rotate(Math.max(-0.16, Math.min(0.16, flap * 0.05)));
+  ctx.scale(sc, sc);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#0e111a';
-  if (skin.id === 'bone' || skin.id === 'lightning' || skin.id === 'spiky') {
+
+  mouthPos.x = dx + 65 * sc;
+  mouthPos.y = dy - 5 * sc;
+
+  if (skin.id === 'bone' || skin.id === 'storm' || skin.id === 'spiky') {
     const aura = ctx.createRadialGradient(0, 0, 10, 0, 0, 95);
-    const ac = skin.id === 'bone' ? 'rgba(82, 183, 136, 0.28)' : skin.id === 'lightning' ? 'rgba(255, 209, 102, 0.3)' : 'rgba(45, 106, 79, 0.3)';
-    aura.addColorStop(0, ac); aura.addColorStop(1, 'rgba(0,0,0,0)');
+    aura.addColorStop(0, skin.color + '44'); aura.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(0, 0, 95, 0, Math.PI * 2); ctx.fill();
   }
-  const flap = Math.sin(dragon.wingPhase);
-  const flapBack = Math.sin(dragon.wingPhase - 0.6);
+
   ctx.save();
-  ctx.translate(-8, -10); ctx.rotate(flapBack * 0.55 - 0.25);
+  ctx.translate(-8, -10); ctx.rotate(-flap * 0.55 - 0.25);
   ctx.fillStyle = skin.wingBack;
   ctx.beginPath();
   ctx.moveTo(0, 0); ctx.quadraticCurveTo(-35, -65, -75, -45);
   ctx.quadraticCurveTo(-50, -15, -60, 12); ctx.quadraticCurveTo(-25, 2, 0, 10);
   ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
-  const tailWag = Math.sin(dragon.wingPhase * 0.8) * 10;
+
+  const tailWag = Math.sin(performance.now()/250) * 10;
   ctx.fillStyle = skin.tail;
   ctx.beginPath();
   ctx.moveTo(-36, 6); ctx.quadraticCurveTo(-82, 12 + tailWag, -112, -4 + tailWag * 1.4);
   ctx.quadraticCurveTo(-80, 26 + tailWag, -34, 22);
   ctx.closePath(); ctx.fill(); ctx.stroke();
+
   ctx.fillStyle = skin.spike;
   ctx.beginPath();
   ctx.moveTo(-110, -4 + tailWag * 1.4); ctx.lineTo(-126, -12 + tailWag * 1.5);
   ctx.lineTo(-118, 4 + tailWag * 1.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+
   const bodyGrad = ctx.createLinearGradient(0, -28, 0, 32);
   bodyGrad.addColorStop(0, skin.bodyTop); bodyGrad.addColorStop(0.65, skin.bodyMid); bodyGrad.addColorStop(1, skin.bodyBot);
   ctx.fillStyle = bodyGrad;
   ctx.beginPath(); ctx.ellipse(0, 6, 44, 25, -0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
   ctx.fillStyle = skin.belly;
   ctx.beginPath(); ctx.ellipse(6, 15, 32, 13, -0.1, 0.1, Math.PI - 0.1); ctx.fill(); ctx.stroke();
-  if (skin.id === 'bone') {
-    ctx.strokeStyle = '#f8f9fa'; ctx.lineWidth = 3;
-    for (let r = -14; r <= 22; r += 9) {
-      ctx.beginPath(); ctx.moveTo(r, 2); ctx.quadraticCurveTo(r + 3, 14, r - 2, 24); ctx.stroke();
-    }
-    ctx.strokeStyle = '#0e111a'; ctx.lineWidth = 3.5;
-  }
-  if (skin.id === 'spiky') {
-    ctx.fillStyle = '#ffd166';
-    for (let i = 0; i < 5; i++) {
-      const sx = -20 + i * 12, sy = -18 + Math.sin(i * 2) * 4;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy); ctx.lineTo(sx + 4, sy - 12); ctx.lineTo(sx + 8, sy);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-  }
+
   ctx.fillStyle = skin.bodyBot;
   ctx.beginPath();
   ctx.roundRect(-18, 20, 14, 18, 6); ctx.roundRect(14, 18, 14, 18, 6);
   ctx.fill(); ctx.stroke();
+
   ctx.fillStyle = bodyGrad;
   ctx.beginPath();
   ctx.moveTo(26, -6); ctx.quadraticCurveTo(44, -26, 56, -18);
   ctx.quadraticCurveTo(64, 4, 34, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+
   ctx.fillStyle = skin.spike;
   ctx.beginPath();
   ctx.moveTo(42, -22); ctx.lineTo(24, -40); ctx.lineTo(36, -16); ctx.closePath(); ctx.fill(); ctx.stroke();
-  const jawDrop = dragon.mouthOpen * 9;
+
   ctx.fillStyle = skin.bodyBot;
-  ctx.beginPath(); ctx.roundRect(46, -2 + jawDrop * 0.4, 26, 11, 5); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(46, -2, 26, 11, 5); ctx.fill(); ctx.stroke();
   ctx.fillStyle = skin.bodyTop;
   ctx.beginPath(); ctx.roundRect(42, -20, 34, 18, [8, 12, 4, 4]); ctx.fill(); ctx.stroke();
-  if (skin.id === 'spiky' || skin.id === 'stone') {
-    const hornGrad = ctx.createLinearGradient(68, -14, 108, -32);
-    hornGrad.addColorStop(0, skin.id === 'spiky' ? '#d8f3dc' : '#ced4da');
-    hornGrad.addColorStop(1, skin.id === 'spiky' ? '#2d6a4f' : '#6c757d');
-    ctx.fillStyle = hornGrad;
-    ctx.beginPath();
-    ctx.moveTo(68, -16); ctx.quadraticCurveTo(88, -22, 108, -34);
-    ctx.quadraticCurveTo(92, -12, 74, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
-  }
-  if (skin.id === 'lightning') {
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(70, -20); ctx.lineTo(80, -30); ctx.lineTo(76, -26); ctx.lineTo(86, -36); ctx.stroke();
-  }
-  ctx.fillStyle = skin.eye;
-  ctx.beginPath(); ctx.arc(56, -12, 4.5, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#0e111a'; ctx.fillRect(56, -14.5, 2, 5);
+
   ctx.save();
   ctx.translate(-4, -4); ctx.rotate(flap * 0.65);
   const wingGrad = ctx.createLinearGradient(0, -60, 0, 20);
@@ -1700,6 +1140,11 @@ function drawDragon() {
   ctx.quadraticCurveTo(-55, -25, -70, 5); ctx.quadraticCurveTo(-42, -8, -32, 12);
   ctx.quadraticCurveTo(-15, -2, 0, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
+
+  ctx.fillStyle = skin.eye;
+  ctx.beginPath(); ctx.arc(56, -12, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0e111a'; ctx.fillRect(56, -14.5, 2, 5);
+
   ctx.restore();
 }
 
@@ -1707,39 +1152,34 @@ function drawEnemies() {
   for (const en of enemies) {
     const bob = Math.abs(Math.sin(en.anim)) * 6;
     const tilt = Math.sin(en.anim) * 0.08;
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
-    ctx.beginPath(); ctx.ellipse(en.x, en.y + 4, en.r * 1.05, en.r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+    
     ctx.save();
     ctx.translate(en.x, en.y - bob); ctx.rotate(tilt);
     ctx.lineJoin = 'round'; ctx.lineWidth = 3.2; ctx.strokeStyle = '#0e111a';
-    let cTop = '#80ed99', cBot = '#38b000';
-    if (en.type === 'orc') { cTop = '#f4a261'; cBot = '#bc4749'; }
-    else if (en.type === 'knight') { cTop = '#adb5bd'; cBot = '#495057'; }
-    else if (en.type === 'boss') { cTop = '#9d4edd'; cBot = '#3c096c'; }
+    
+    let cTop = en.top, cBot = en.bot;
     if (en.hitFlash > 0) { cTop = '#ffffff'; cBot = '#ffd166'; }
     else if (en.poisonTimer > 0) { cTop = '#74c69d'; cBot = '#1b4332'; }
     else if (en.slowTimer > 0) { cTop = '#90e0ef'; cBot = '#0077b6'; }
+    
     const grad = ctx.createLinearGradient(0, -en.h, 0, 0);
     grad.addColorStop(0, cTop); grad.addColorStop(1, cBot);
     ctx.fillStyle = grad;
     ctx.beginPath(); ctx.roundRect(-en.r, -en.h + 8, en.r * 2, en.h - 8, [en.r, en.r, 6, 6]); ctx.fill(); ctx.stroke();
+    
     ctx.fillStyle = en.isBoss ? '#ffbe0b' : '#fff';
     ctx.beginPath(); ctx.arc(-en.r * 0.38, -en.h * 0.58, en.r * 0.24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#0e111a';
     ctx.beginPath(); ctx.arc(-en.r * 0.44, -en.h * 0.58, en.r * 0.1, 0, Math.PI * 2); ctx.fill();
-    if (en.type === 'knight' || en.isBoss) {
+    
+    if (en.type.id === 'knight' || en.isBoss) {
       ctx.fillStyle = '#ffd166';
       ctx.beginPath();
       ctx.moveTo(-en.r * 0.4, -en.h + 10); ctx.lineTo(-en.r * 0.85, -en.h - 10);
       ctx.lineTo(-en.r * 0.1, -en.h + 8); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
-    if (en.immuneElement) {
-      ctx.fillStyle = 'rgba(255, 0, 110, 0.25)';
-      ctx.beginPath(); ctx.arc(0, -en.h * 0.5, en.r * 1.3, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ff006e'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('IMMUNE: ' + en.immuneElement.toUpperCase(), 0, -en.h - 4);
-    }
     ctx.restore();
+    
     if (en.hp < en.maxHp || en.isBoss) {
       const bw = en.r * 2.1, bx = en.x - bw / 2, by = en.y - en.h - 14 - bob;
       ctx.fillStyle = '#11161d';
@@ -1753,23 +1193,16 @@ function drawEnemies() {
 function drawProjectiles() {
   for (const p of projectiles) {
     let core = '#ffd166', outer = '#ff5400';
-    if (p.kind === 'ice') { core = '#caf0f8'; outer = '#00b4d8'; }
-    else if (p.kind === 'blood') { core = '#ff758f'; outer = '#a4133c'; }
-    else if (p.kind === 'poison') { core = '#d8f3dc'; outer = '#2d6a4f'; }
-    else if (p.kind === 'bone') { core = '#f8f9fa'; outer = '#6c757d'; }
-    else if (p.kind === 'lightning') { core = '#ffffff'; outer = '#ffd166'; }
-    else if (p.kind === 'stone') { core = '#ced4da'; outer = '#8d99ae'; }
-    else if (p.kind === 'spiky') { core = '#95d5b2'; outer = '#2d6a4f'; }
-    else if (p.kind === 'turret') { core = '#ffffff'; outer = '#3a86ff'; }
-    else if (p.kind === 'minigun') { core = '#ffd166'; outer = '#ff006e'; }
-    else if (p.kind === 'mg') { core = '#adb5bd'; outer = '#ffd166'; }
-    for (let i = 0; i < p.trail.length; i++) {
-      const t = p.trail[i];
-      const ratio = (i + 1) / p.trail.length;
-      ctx.fillStyle = outer; ctx.globalAlpha = ratio * 0.45;
-      ctx.beginPath(); ctx.arc(t.x, t.y, p.r * ratio * 0.9, 0, Math.PI * 2); ctx.fill();
-    }
+    if (p.skin) { core = p.skin.color; outer = p.skin.bodyMid; }
+    else if (p.type === 'arrow') { core = '#adb5bd'; outer = '#495057'; }
+    else if (p.type === 'ice') { core = '#caf0f8'; outer = '#00b4d8'; }
+    else if (p.type === 'fire') { core = '#ff7b00'; outer = '#e63946'; }
+    else if (p.type === 'dark') { core = '#343a40'; outer = '#000000'; }
+    
+    ctx.fillStyle = outer; ctx.globalAlpha = 0.4;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
+    
     const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, p.r * 1.9);
     g.addColorStop(0, core); g.addColorStop(0.55, outer); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
@@ -1777,51 +1210,34 @@ function drawProjectiles() {
     ctx.fillStyle = core; ctx.strokeStyle = '#0e111a'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.72, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
-  for (const lt of lightnings) {
-    const alpha = Math.max(0, lt.life / lt.maxLife);
-    ctx.save(); ctx.globalAlpha = alpha;
-    ctx.strokeStyle = '#4cc9f0'; ctx.lineWidth = 6;
-    ctx.beginPath();
-    lt.pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
-    ctx.stroke();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4; ctx.stroke();
-    ctx.restore();
-  }
 }
 
-function drawParticlesAndEffects() {
+function drawParticles() {
   for (const pt of particles) {
-    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.globalAlpha = pt.life / pt.maxLife;
     ctx.fillStyle = pt.color;
-    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size || 2, 0, Math.PI * 2); ctx.fill();
   }
   ctx.globalAlpha = 1;
-  for (const c of coins) {
-    ctx.fillStyle = '#ffd166'; ctx.strokeStyle = '#0e111a'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(c.x, c.y, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  }
-  ctx.textAlign = 'center';
+  
+  ctx.textAlign = 'center'; ctx.font = 'bold 16px Segoe UI, sans-serif';
   for (const ft of floatTexts) {
-    ctx.globalAlpha = Math.min(1, ft.life * 1.5);
-    ctx.font = '900 ' + ft.size + 'px Segoe UI, sans-serif';
-    ctx.strokeStyle = '#0e111a'; ctx.lineWidth = 4;
-    ctx.strokeText(ft.text, ft.x, ft.y);
+    ctx.globalAlpha = Math.min(1, ft.life * 2);
     ctx.fillStyle = ft.color;
+    ctx.strokeStyle = '#0e111a'; ctx.lineWidth = 3;
+    ctx.strokeText(ft.text, ft.x, ft.y);
     ctx.fillText(ft.text, ft.x, ft.y);
   }
   ctx.globalAlpha = 1;
 }
 
 function render() {
-  ctx.save();
-  if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
   drawBackground();
   drawCitadel();
   drawEnemies();
   drawDragon();
   drawProjectiles();
-  drawParticlesAndEffects();
-  ctx.restore();
+  drawParticles();
 }
 
 function loop(now) {
@@ -1832,78 +1248,40 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+function updateUI() {
+  document.getElementById('uiGold').textContent = Math.floor(state.gold);
+  document.getElementById('uiWave').textContent = `Волна ${Math.min(state.wave, 100)}/100`;
+  const stats = getStats();
+  document.getElementById('uiBaseHp').style.width = Math.max(0, (baseHp / stats.baseHpMax) * 100) + '%';
+  document.getElementById('uiBaseHpText').textContent = Math.round(baseHp) + '/' + stats.baseHpMax;
+}
+
 updateUI();
 requestAnimationFrame(loop);
- /* ===== Искорки вокруг подписи Vnik Mini Games ===== */
+
+// Искорки подписи
 (function() {
   const canvasSparks = document.getElementById('vnikSparks');
   if (!canvasSparks) return;
   const sCtx = canvasSparks.getContext('2d');
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const CW = 220, CH = 60;
-  canvasSparks.width = CW * dpr;
-  canvasSparks.height = CH * dpr;
-  sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  let sparks = [];
-  let burstTimer = 0;
-
-  function emitSparks(n) {
+  canvasSparks.width = CW * 2; canvasSparks.height = CH * 2;
+  sCtx.scale(2, 2);
+  let sparks = [], burstTimer = 0;
+  function emit(n) {
     for (let i = 0; i < n; i++) {
-      const ox = CW * 0.5 + (Math.random() - 0.5) * 120;
-      const oy = CH * 0.65;
-      const angle = -Math.PI * (0.2 + Math.random() * 0.6);
-      const speed = 0.8 + Math.random() * 2.2;
-      sparks.push({
-        x: ox, y: oy,
-        px: ox, py: oy,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        life: 0,
-        maxLife: 18 + Math.random() * 22,
-        size: 0.8 + Math.random() * 1.6,
-        hue: 45 + Math.random() * 15
-      });
+      sparks.push({ x: CW/2 + (Math.random()-0.5)*100, y: CH*0.6, vx: (Math.random()-0.5)*2, vy: -Math.random()*2, life: 0, maxLife: 30 });
     }
   }
-
   function loopSparks() {
     sCtx.clearRect(0, 0, CW, CH);
-
-    burstTimer--;
-    if (burstTimer <= 0) {
-      emitSparks(2 + Math.floor(Math.random() * 3));
-      burstTimer = 35 + Math.floor(Math.random() * 45);
-    }
-
+    if (--burstTimer <= 0) { emit(2); burstTimer = 40; }
     for (let i = sparks.length - 1; i >= 0; i--) {
-      const p = sparks[i];
-      p.px = p.x; p.py = p.y;
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.045;
-      p.vx *= 0.995;
-      p.life++;
-
-      if (p.life >= p.maxLife || p.y > CH + 10) {
-        sparks.splice(i, 1);
-        continue;
-      }
-
-      const alpha = 1 - p.life / p.maxLife;
-      sCtx.strokeStyle = `hsla(${p.hue}, 100%, ${65 + Math.random() * 20}%, ${alpha})`;
-      sCtx.lineWidth = p.size;
-      sCtx.beginPath();
-      sCtx.moveTo(p.px, p.py);
-      sCtx.lineTo(p.x, p.y);
-      sCtx.stroke();
-
-      sCtx.fillStyle = `hsla(${p.hue}, 100%, 85%, ${alpha})`;
-      sCtx.beginPath();
-      sCtx.arc(p.x, p.y, p.size * 0.7, 0, Math.PI * 2);
-      sCtx.fill();
+      const p = sparks[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.life++;
+      if (p.life >= p.maxLife) { sparks.splice(i, 1); continue; }
+      sCtx.fillStyle = `rgba(255, 209, 102, ${1 - p.life/p.maxLife})`;
+      sCtx.fillRect(p.x, p.y, 2, 2);
     }
-
     requestAnimationFrame(loopSparks);
   }
   loopSparks();
