@@ -1014,6 +1014,19 @@ function drawBackground() {
   glow.addColorStop(0, 'rgba(255, 232, 163, 0.55)'); glow.addColorStop(1, 'rgba(255, 232, 163, 0)');
   ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sunX, sunY, 150, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(sunX, sunY, 36, 0, Math.PI * 2); ctx.fill();
+
+  // Облака
+  const t = performance.now() / 1000;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+  for (let i = 0; i < 5; i++) {
+    const cx = ((t * (12 + i * 3) + i * 280) % (W + 300)) - 150;
+    const cy = gY * (0.14 + (i % 3) * 0.11);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 28, 0, Math.PI * 2);
+    ctx.arc(cx + 26, cy - 8, 34, 0, Math.PI * 2);
+    ctx.arc(cx + 56, cy, 26, 0, Math.PI * 2);
+    ctx.fill();
+  }
   
   ctx.fillStyle = '#2c3659'; ctx.beginPath();
   ctx.moveTo(0, gY); ctx.lineTo(0, gY - 140); ctx.lineTo(W * 0.18, gY - 230);
