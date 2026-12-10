@@ -1128,31 +1128,88 @@ function drawBackground() {
     ctx.beginPath(); ctx.arc(bodyX + 4, bodyY - 10, 3.5, 0, Math.PI * 2); ctx.fill();
   }
 
-  // 4. Облака строго ПЕРЕД солнцем и луной (перекрывают их)
+  // 4. Реалистичные кучевые облака (перед солнцем и луной, но за горами)
   const t = performance.now() / 1000;
-  for (let i = 0; i < 5; i++) {
-    const cx = ((t * (10 + i * 2.5) + i * 290) % (W + 320)) - 160;
-    const cy = gY * (0.14 + (i % 3) * 0.11);
+  const cloudConfigs = [
+    { speed: 8,  offset: 0,    yFrac: 0.14, scale: 1.15, puffs: [[-45, 8, 22], [-20, -4, 30], [10, -14, 38], [42, -5, 29], [68, 8, 21]] },
+    { speed: 12, offset: 310,  yFrac: 0.24, scale: 0.85, puffs: [[-35, 6, 18], [-10, -6, 26], [18, -2, 24], [42, 7, 17]] },
+    { speed: 6,  offset: 620,  yFrac: 0.11, scale: 1.35, puffs: [[-58, 10, 24], [-30, -2, 34], [0, -16, 44], [34, -10, 38], [64, 0, 28], [88, 10, 20]] },
+    { speed: 14, offset: 940,  yFrac: 0.29, scale: 0.75, puffs: [[-30, 5, 16], [-5, -5, 24], [22, 4, 18]] },
+    { speed: 9,  offset: 1250, yFrac: 0.19, scale: 1.05, puffs: [[-42, 7, 20], [-14, -8, 32], [16, -10, 34], [46, 2, 25], [70, 9, 18]] }
+  ];
 
-    // Внешняя мягкая кайма облака
-    ctx.fillStyle = isDay
-      ? (twilight > 0.3 ? 'rgba(255, 195, 160, 0.55)' : 'rgba(255, 255, 255, 0.55)')
-      : 'rgba(45, 62, 95, 0.65)';
+  // Цвета освещения облаков в зависимости от времени суток
+  let topColor, midColor, botColor, rimColor;
+  if (isDay) {
+    if (twilight > 0.3) {
+      topColor = 'rgba(255, 232, 205, 0.96)'; // тёплый закатный верх
+      midColor = 'rgba(242, 165, 138, 0.94)'; // розовато-оранжевая середина
+      botColor = 'rgba(135, 95, 118, 0.92)';  // фиолетово-серая тень снизу
+      rimColor = 'rgba(255, 210, 170, 0.35)';
+    } else {
+      topColor = 'rgba(255, 255, 255, 0.96)'; // яркая белая шапка
+      midColor = 'rgba(232, 242, 252, 0.94)'; // мягкий дневной объём
+      botColor = 'rgba(168, 188, 212, 0.92)'; // естественная тень основания
+      rimColor = 'rgba(255, 255, 255, 0.35)';
+    }
+  } else {
+    topColor = 'rgba(95, 118, 158, 0.88)';   // серебристый лунный отблеск сверху
+    midColor = 'rgba(46, 60, 92, 0.92)';     // тёмно-синее тело облака
+    botColor = 'rgba(20, 28, 48, 0.95)';     // глубокая ночная тень
+    rimColor = 'rgba(130, 165, 215, 0.18)';
+  }
+
+  for (let i = 0; i < cloudConfigs.length; i++) {
+    const cfg = cloudConfigs[i];
+    const span = W + 420;
+    const cx = ((t * cfg.speed + cfg.offset) % span) - 210;
+    const cy = gY * cfg.yFrac;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(cfg.scale, cfg.scale);
+
+    // 1) Лёгкая атмосферная дымка вокруг облака
+    ctx.fillStyle = rimColor;
     ctx.beginPath();
-    ctx.arc(cx, cy, 28, 0, Math.PI * 2);
-    ctx.arc(cx + 26, cy - 8, 34, 0, Math.PI * 2);
-    ctx.arc(cx + 56, cy, 26, 0, Math.PI * 2);
+    for (const [px, py, pr] of cfg.puffs) {
+      ctx.moveTo(px + pr + 6, py);
+      ctx.arc(px, py, pr + 6, 0, Math.PI * 2);
+    }
     ctx.fill();
 
-    // Плотная сердцевина облака (не даёт солнцу и луне просвечивать насквозь)
-    ctx.fillStyle = isDay
-      ? (twilight > 0.3 ? 'rgba(245, 175, 145, 0.85)' : 'rgba(240, 248, 255, 0.85)')
-      : 'rgba(28, 40, 68, 0.88)';
+    // 2) Основное тело облака с вертикальным градиентом (свет сверху -> тень снизу)
+    const cGrad = ctx.createLinearGradient(0, -52, 0, 28);
+    cGrad.addColorStop(0, topColor);
+    cGrad.addColorStop(0.55, midColor);
+    cGrad.addColorStop(1, botColor);
+
+    ctx.fillStyle = cGrad;
     ctx.beginPath();
-    ctx.arc(cx + 2, cy + 2, 22, 0, Math.PI * 2);
-    ctx.arc(cx + 26, cy - 4, 27, 0, Math.PI * 2);
-    ctx.arc(cx + 52, cy + 2, 20, 0, Math.PI * 2);
+    for (const [px, py, pr] of cfg.puffs) {
+      ctx.moveTo(px + pr, py);
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+    }
+    // Плоское основание облака (как у настоящих кучевых облаков)
+    const first = cfg.puffs[0];
+    const last = cfg.puffs[cfg.puffs.length - 1];
+    ctx.rect(first[0], 0, last[0] - first[0], 18);
     ctx.fill();
+
+    // 3) Внутренние светлые блики на верхних клубах для 3D-объёма
+    ctx.fillStyle = isDay
+      ? (twilight > 0.3 ? 'rgba(255, 245, 225, 0.35)' : 'rgba(255, 255, 255, 0.45)')
+      : 'rgba(150, 185, 235, 0.14)';
+    ctx.beginPath();
+    for (const [px, py, pr] of cfg.puffs) {
+      if (py < 0) {
+        ctx.moveTo(px + pr * 0.72, py - 3);
+        ctx.arc(px - 2, py - 3, pr * 0.72, 0, Math.PI * 2);
+      }
+    }
+    ctx.fill();
+
+    ctx.restore();
   }
 
   // 5. Дальние горы (перекрывают солнце/луну у горизонта и подсвечиваются контровым светом)
