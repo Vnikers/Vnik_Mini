@@ -181,13 +181,14 @@
     }
 
     .upgrade-panel {
-        background: rgba(0,0,0,0.4);
-        border: 1px solid rgba(255,204,102,0.3);
-        border-radius: 8px;
-        padding: 12px;
-        margin: 8px;
-        width: 520px;
-        max-height: 400px;
+        background: rgba(0,0,0,0.45);
+        border: 1px solid rgba(255,204,102,0.25);
+        border-radius: 10px;
+        padding: 8px 12px;
+        margin: 6px 0;
+        width: 100%;
+        max-width: 540px;
+        max-height: 56vh;
         overflow-y: auto;
     }
     .upgrade-row {
@@ -295,44 +296,56 @@
         display: none;
         z-index: 6;
     }
-    .touch-group {
-        position: absolute;
-        bottom: 16px;
-        display: flex;
-        gap: 12px;
-        pointer-events: auto;
-    }
-    .touch-left { left: 16px; }
-    .touch-right { right: 16px; }
-
     .touch-btn {
-        width: 58px;
-        height: 58px;
+        position: absolute;
+        width: 38px;
+        height: 38px;
         border-radius: 50%;
-        background: rgba(15, 15, 25, 0.55);
-        backdrop-filter: blur(6px);
-        border: 2px solid rgba(255, 204, 102, 0.45);
-        color: #ffcc66;
-        font-size: 22px;
-        font-weight: bold;
+        background: rgba(255, 255, 255, 0.06);
+        backdrop-filter: blur(4px);
+        border: 1px solid rgba(255, 204, 102, 0.25);
+        color: rgba(255, 204, 102, 0.55);
+        font-size: 14px;
         display: flex;
         align-items: center;
         justify-content: center;
+        pointer-events: auto;
         touch-action: none;
         user-select: none;
+        transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+    /* Увеличенная невидимая зона нажатия для больших пальцев */
+    .touch-btn::before {
+        content: '';
+        position: absolute;
+        inset: -24px;
+        border-radius: 50%;
     }
     .touch-btn:active, .touch-btn.active {
-        background: rgba(255, 204, 102, 0.35);
-        transform: scale(0.92);
+        background: rgba(255, 204, 102, 0.22);
+        border-color: rgba(255, 204, 102, 0.8);
+        color: #ffcc66;
+        transform: scale(0.86);
+        box-shadow: 0 0 14px rgba(255, 204, 102, 0.35);
     }
-    .touch-nitro {
-        border-color: rgba(255, 85, 68, 0.7);
-        color: #ff6644;
+
+    #btnLeft  { bottom: 22px; left: 22px; }
+    #btnRight { bottom: 22px; right: 22px; }
+
+    #btnNitro {
+        bottom: 82px;
+        right: 22px;
+        border-color: rgba(255, 102, 68, 0.3);
+        color: rgba(255, 102, 68, 0.65);
     }
-    .touch-nitro:active, .touch-nitro.active {
-        background: rgba(255, 85, 68, 0.4);
+    #btnNitro:active, #btnNitro.active {
+        background: rgba(255, 102, 68, 0.26);
+        border-color: #ff6644;
+        color: #ff8866;
+        transform: scale(0.86);
+        box-shadow: 0 0 18px rgba(255, 102, 68, 0.55);
     }
-    /* Показываем только на сенсорных экранах, когда активен класс .playing */
+
     @media (hover: none) and (pointer: coarse) {
         #touchControls.playing { display: block; }
     }
@@ -387,35 +400,37 @@
 
     <div id="garageScreen" class="menu-screen hidden">
         <h2>ГАРАЖ</h2>
-        <p style="color:#aaa;">Выбери автомобиль для заезда</p>
-        <div id="carList" style="display:flex; flex-wrap:wrap; justify-content:center;"></div>
+        <p style="color:#8e8e9e; font-size:12px; margin:0 0 6px;">Выбери автомобиль для заезда</p>
+        <div id="carList" style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px; width:100%; max-width:680px;"></div>
         <button class="btn btn-back" onclick="backToMenu()">← НАЗАД</button>
     </div>
 
     <div id="upgradeScreen" class="menu-screen hidden">
-        <h2>ПРОКАЧКА</h2>
-        <p style="color:#aaa;">Кредиты: <span id="uCredits" style="color:#ffcc66;">0</span></p>
+        <h2>ТЮНИНГ</h2>
+        <p style="color:#8e8e9e; font-size:12px; margin:0 0 4px;">Кредиты: <span id="uCredits" style="color:#ffcc66; font-weight:700;">0</span></p>
         <div class="upgrade-panel" id="upgradePanel"></div>
         <button class="btn btn-back" onclick="backToMenu()">← НАЗАД</button>
     </div>
 
     <div id="trackScreen" class="menu-screen hidden">
         <h2>ТРАССА И ПОГОДА</h2>
-        <div id="trackList" style="display:flex; flex-wrap:wrap; justify-content:center;"></div>
-        <div id="weatherList" style="display:flex; flex-wrap:wrap; justify-content:center; margin-top:10px;"></div>
+        <div id="trackList" style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px; width:100%; max-width:560px;"></div>
+        <div id="weatherList" style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px; width:100%; max-width:560px; margin-top:6px;"></div>
         <button class="btn btn-back" onclick="backToMenu()">← НАЗАД</button>
     </div>
 
     <div id="gameOverScreen" class="menu-screen hidden">
         <h2>ЗАЕЗД ЗАВЕРШЁН</h2>
-        <p>Кузов не выдержал перегрузок</p>
-        <div class="stats">
-            Набрано очков: <span id="goScore">0</span><br>
-            Пройдено: <span id="goDist">0.00</span> км<br>
-            Обгонов: <span id="goOvertakes">0</span><br>
-            Награда: <span id="goReward">+0</span> кр.
+        <p style="color:#8e8e9e; font-size:12px; margin:0 0 6px;">Кузов не выдержал перегрузок</p>
+        <div class="stats-row">
+            <div class="stat-box"><small>Очки</small><span id="goScore">0</span></div>
+            <div class="stat-box"><small>Дистанция</small><span><b id="goDist">0.00</b> км</span></div>
+            <div class="stat-box"><small>Обгоны</small><span id="goOvertakes">0</span></div>
+            <div class="stat-box"><small>Награда</small><span id="goReward">+0</span></div>
         </div>
-        <button class="btn" onclick="backToMenu()">В МЕНЮ</button>
+        <div class="menu-actions" style="max-width:260px;">
+            <button class="btn btn-start" onclick="backToMenu()">В МЕНЮ</button>
+        </div>
     </div>
 </div>
 
@@ -1625,7 +1640,7 @@ function openGarage() {
     cars.forEach((car, i) => {
         const owned = i === 0 || (JSON.parse(localStorage.getItem('vrace_owned') || '[0]')).includes(i);
         const div = document.createElement('div');
-        div.style.cssText = 'margin:10px; padding:15px; border:2px solid ' + (save.selectedCar === i ? '#ffcc66' : '#555') + '; border-radius:8px; cursor:pointer; width:200px; text-align:center; background:rgba(0,0,0,0.3);';
+        div.style.cssText = 'margin:2px; padding:8px; border:1px solid ' + (save.selectedCar === i ? '#ffcc66' : 'rgba(255,255,255,0.12)') + '; border-radius:10px; cursor:pointer; flex:1 1 44%; max-width:155px; text-align:center; background:rgba(255,255,255,0.03);';
         div.innerHTML = `
             <div style="width:100px; height:50px; background:linear-gradient(180deg, ${car.color}, #000); margin:0 auto 10px; border-radius:5px; box-shadow:0 0 15px ${car.color};"></div>
             <div style="color:#ffcc66; font-weight:bold;">${car.name}</div>
