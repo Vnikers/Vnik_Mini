@@ -407,7 +407,7 @@ const ENEMY_TYPES = [
 function spawnEnemy() {
   const gY = getGroundY();
   const isBoss = state.wave % 10 === 0 && enemies.length === 0;
-  const waveMult = Math.pow(1.08, state.wave - 1);
+  const waveMult = Math.pow(1.20, state.wave - 1);
   
   let type = ENEMY_TYPES[Math.floor(Math.random() * ENEMY_TYPES.length)];
   if (isBoss) type = ENEMY_TYPES[4];
@@ -607,15 +607,15 @@ function update(dt) {
         isPaused = true;
         return;
       }
-      waveTimer = 20 + state.wave * 0.4;
+      waveTimer = 5 + state.wave * 0.1;
     }
     waveTimer -= dt;
   }
 
   spawnTimer -= dt;
-  if (spawnTimer <= 0 && enemies.length < 15) {
+  if (spawnTimer <= 0 && enemies.length < 30) {
     spawnEnemy();
-    spawnTimer = Math.max(0.5, 2.0 - state.wave * 0.02);
+    spawnTimer = Math.max(0.2, 1.0 - state.wave * 0.02);
   }
 
   if (!window.dragonTimer) window.dragonTimer = 0;
