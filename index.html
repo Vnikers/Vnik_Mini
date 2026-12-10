@@ -2,26 +2,34 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vnik Mini Games — Портал игр</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#060b18">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Vnik Mini Games — а я Никита...</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><filter id='glow'><feGaussianBlur stdDeviation='3' result='blur'/><feMerge><feMergeNode in='blur'/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs><text x='50' y='75' font-family='Arial,sans-serif' font-weight='900' font-size='80' text-anchor='middle' fill='%2338bdf8' stroke='%23a78bfa' stroke-width='4' filter='url(%23glow)'>V</text></svg>">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
+html{
+  color-scheme:dark;
+  background-color:#02040a;
+}
 body{
-  background:radial-gradient(circle at 50% 10%,#0e1a33 0%,#060b18 55%,#02040a 100%);
+  background-color:#060b18;
+  background-image:radial-gradient(circle at 50% 10%,#0e1a33 0%,#060b18 55%,#02040a 100%);
   color:#e2e8f8;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
   font-size:16px;line-height:1.5;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;position:relative
 }
 body::before{
-  content:"";position:fixed;inset:-10%;pointer-events:none;z-index:-2;filter:blur(75px);
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
   background:
-    radial-gradient(ellipse 55% 42% at 20% 32%,rgba(117,125,204,.24),transparent 70%),
-    radial-gradient(ellipse 50% 45% at 82% 62%,rgba(133,146,204,.20),transparent 70%),
-    radial-gradient(circle at 50% 85%,rgba(88,101,185,.22),transparent 65%);
+    radial-gradient(ellipse 55% 42% at 20% 32%,rgba(117,125,204,.16),transparent 70%),
+    radial-gradient(ellipse 50% 45% at 82% 62%,rgba(133,146,204,.14),transparent 70%),
+    radial-gradient(circle at 50% 85%,rgba(88,101,185,.15),transparent 65%);
   animation:nebula 14s ease-in-out infinite alternate
 }
-@keyframes nebula{0%{transform:scale(1) translate(0,0);opacity:.85}100%{transform:scale(1.06) translate(-1%,1.5%);opacity:1}}
-#bg{position:fixed;inset:0;z-index:-1;pointer-events:none}
+@keyframes nebula{0%{transform:scale(1);opacity:.85}100%{transform:scale(1.04);opacity:1}}
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
 
 #radio{
   position:fixed;top:16px;right:18px;z-index:20;width:48px;height:31px;border-radius:6px;cursor:pointer;
@@ -76,7 +84,10 @@ header h1::after{
     rgba(2,4,10,.75) 86%,
     transparent 100%);
   background-size:260% 100%;
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  -webkit-background-clip:text;
+  color:transparent;
+  -webkit-text-fill-color:transparent;
   animation:counterFlow 8.5s linear infinite
 }
 @keyframes subtleFlicker{
