@@ -665,8 +665,10 @@ function update(dt) {
           
           addDamageNumber(p.target.x, p.target.y - p.target.h - 10, p.dmg, p.skin ? p.skin.color : p.info.color);
           
-          for (let j = 0; j < 4; j++) {
-            particles.push({ x: p.target.x, y: p.target.y - p.target.h * 0.5, vx: (Math.random()-0.5)*150, vy: (Math.random()-0.5)*150, life: 0.3, maxLife: 0.3, color: p.skin ? p.skin.color : p.info.color, size: 3 });
+          const isGreenBlood = p.target.type.id === 'goblin' || p.target.type.id === 'ghost' || p.target.poisonTimer > 0;
+          const bloodColor = isGreenBlood ? '#38b000' : '#d90429';
+          for (let j = 0; j < 8; j++) {
+            particles.push({ x: p.target.x, y: p.target.y - p.target.h * 0.5, vx: (Math.random()-0.5)*220, vy: -Math.random()*160, life: 0.45, maxLife: 0.45, color: bloodColor, size: 3.5, gravity: true });
           }
           
           projectiles.splice(i, 1);
