@@ -855,9 +855,18 @@ function renderShop() {
     grid.appendChild(el);
   }
 }
-document.getElementById('btnShop').addEventListener('pointerdown', () => { renderShop(); document.getElementById('shopModal').classList.add('open'); });
+document.getElementById('btnShop').addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  renderShop();
+  document.getElementById('shopModal').classList.add('open');
+});
 document.getElementById('shopClose').addEventListener('pointerdown', () => document.getElementById('shopModal').classList.remove('open'));
-
+document.addEventListener('pointerdown', (e) => {
+  const shop = document.getElementById('shopModal');
+  if (shop.classList.contains('open') && !shop.contains(e.target) && e.target !== document.getElementById('btnShop')) {
+    shop.classList.remove('open');
+  }
+});
 // ===== СДАТЬСЯ =====
 let surrenderStep = 0;
 const SURRENDER_TEXTS = [
