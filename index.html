@@ -507,79 +507,93 @@ article a:hover{
 }
 .dragon-link{
   position:relative;z-index:3;width:44px;height:44px;border-radius:50%;overflow:hidden;display:block;
-  border:1.5px solid rgba(239,68,68,.55);
-  box-shadow:0 4px 14px rgba(0,0,0,.85),0 0 12px rgba(239,68,68,.3);
-  transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease
+  border:1.5px solid rgba(153,27,27,.6);
+  box-shadow:0 6px 16px rgba(0,0,0,.9),0 0 12px rgba(153,27,27,.35);
+  transition:transform .16s cubic-bezier(.25,.8,.25,1),box-shadow .22s ease,border-color .22s ease
 }
-/* Яркая неоново-красная подсветка при наведении */
+/* Подсветка глаз дракона бордово-красным (накладывается поверх аватарки при наведении) */
+.dragon-link::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:
+    radial-gradient(circle 4.5px at 56% 37%,rgba(255,30,66,.95) 0%,rgba(159,18,57,.7) 45%,transparent 100%),
+    radial-gradient(circle 3.5px at 68% 39%,rgba(255,30,66,.85) 0%,rgba(159,18,57,.6) 45%,transparent 100%);
+  mix-blend-mode:screen;
+  transition:opacity .2s ease
+}
+.dragon-wrap:hover .dragon-link::after{opacity:1}
+
+/* Наведение: чутка прижимает иконку, усиливает тень и бордово-красное свечение */
 .dragon-wrap:hover .dragon-link{
-  transform:scale(1.1);
-  border-color:#ff2a55;
+  transform:translateY(2px) scale(.96);
+  border-color:#be123c;
   box-shadow:
-    0 0 14px #ff1e42,
-    0 0 28px rgba(255,30,66,.85),
-    0 0 48px rgba(220,38,38,.55),
-    inset 0 0 10px rgba(255,60,90,.6)
+    0 3px 8px rgba(0,0,0,.95),
+    0 0 16px rgba(190,18,60,.85),
+    0 0 32px rgba(136,19,55,.65),
+    inset 0 2px 8px rgba(0,0,0,.75)
+}
+/* Нажатие: ещё сильнее вжимает иконку в экран */
+.dragon-wrap:active .dragon-link{
+  transform:translateY(4px) scale(.90) !important;
+  border-color:#ff1e42;
+  box-shadow:
+    0 1px 4px rgba(0,0,0,1),
+    0 0 12px rgba(255,30,66,.9),
+    inset 0 4px 12px rgba(0,0,0,.9)
 }
 .dragon-link img{width:100%;height:100%;object-fit:cover;display:block}
 
-/* === ОДНОКРАТНЫЙ ЗАЛП ПЛАМЕНИ ВЛЕВО И ВПРАВО === */
+/* === СВЕРХЗВУКОВОЙ ФАЕРБОЛ (улетает далеко за пределы экрана вправо) === */
 .dragon-fire{
-  position:absolute;top:50%;left:50%;width:0;height:0;z-index:2;pointer-events:none
+  position:absolute;top:52%;left:50%;width:0;height:0;z-index:4;pointer-events:none
 }
-.dragon-fire i{
-  position:absolute;top:-7px;height:14px;width:24px;opacity:0;
-  border-radius:50%;filter:blur(1.5px)
-}
+/* Ядро огненного шара */
 .dragon-fire i:nth-child(1){
-  right:18px;transform-origin:right center;
-  background:linear-gradient(270deg,#fff7ed 0%,#fef08a 18%,#f97316 55%,#ef4444 85%,transparent 100%)
+  position:absolute;left:14px;top:-7px;width:28px;height:14px;opacity:0;
+  border-radius:30% 70% 70% 30% / 50%;
+  background:radial-gradient(circle at 78% 50%,#ffffff 0%,#fef08a 30%,#f97316 68%,#be123c 100%);
+  box-shadow:0 0 14px #f97316,0 0 28px rgba(225,29,72,.85),-18px 0 16px rgba(249,115,22,.6)
 }
+/* Сверхзвуковой конус / вспышка у пасти */
 .dragon-fire i:nth-child(2){
-  left:18px;transform-origin:left center;
-  background:linear-gradient(90deg,#fff7ed 0%,#fef08a 18%,#f97316 55%,#ef4444 85%,transparent 100%)
+  position:absolute;left:12px;top:-15px;width:24px;height:30px;opacity:0;
+  border-radius:50%;filter:blur(1.5px);
+  background:radial-gradient(circle,#ffffff 15%,#fde047 45%,rgba(249,115,22,0) 75%)
 }
 .dragon-fire i:nth-child(3){display:none}
 
-.dragon-wrap.burst .dragon-fire i:nth-child(1){animation:fireBlastL .38s cubic-bezier(.16,1,.3,1) forwards}
-.dragon-wrap.burst .dragon-fire i:nth-child(2){animation:fireBlastR .38s cubic-bezier(.16,1,.3,1) forwards}
+.dragon-wrap.burst .dragon-fire i:nth-child(1){animation:sonicFireball .28s cubic-bezier(.15,.85,.35,1) forwards}
+.dragon-wrap.burst .dragon-fire i:nth-child(2){animation:sonicCone .2s ease-out forwards}
 
-@keyframes fireBlastL{
-  0%  {width:16px;opacity:1;transform:scaleY(.7)}
-  45% {width:calc(44vw - 85px);opacity:1;transform:scaleY(1.25)}
-  100%{width:calc(46vw - 75px);opacity:0;transform:scaleY(.35)}
+@keyframes sonicFireball{
+  0%  {transform:translateX(0) scale(.6, .8);opacity:1}
+  20% {transform:translateX(45px) scale(1.5, .85);opacity:1}
+  100%{transform:translateX(62vw) scale(1.9, .65);opacity:0}
 }
-@keyframes fireBlastR{
-  0%  {width:16px;opacity:1;transform:scaleY(.7)}
-  45% {width:calc(44vw - 85px);opacity:1;transform:scaleY(1.25)}
-  100%{width:calc(46vw - 75px);opacity:0;transform:scaleY(.35)}
+@keyframes sonicCone{
+  0%  {transform:scale(.3, .5);opacity:1}
+  45% {transform:scale(1.1, 1.45);opacity:.9}
+  100%{transform:scale(1.6, 1.8);opacity:0}
 }
 
-/* === ОСТАТОЧНЫЙ ШЛЕЙФ ДЫМА НА 0.5 СЕК ПОСЛЕ ВСПЫШКИ === */
+/* === ДЫМКА (постепенно и мягко развеивается после пролёта шара) === */
 .dragon-smoke{
-  position:absolute;top:50%;left:50%;width:0;height:0;z-index:1;pointer-events:none
+  position:absolute;top:52%;left:50%;width:0;height:0;z-index:2;pointer-events:none
 }
 .dragon-smoke b{
-  position:absolute;top:-14px;height:28px;width:40px;opacity:0;
-  border-radius:40px;filter:blur(7px)
+  position:absolute;left:18px;top:-12px;height:24px;width:40px;opacity:0;
+  border-radius:40px;filter:blur(8px);transform-origin:left center;
+  background:linear-gradient(90deg,rgba(203,213,225,.5) 0%,rgba(148,163,184,.32) 55%,rgba(100,116,139,.12) 85%,transparent 100%)
 }
-.dragon-smoke b:nth-child(1){
-  right:20px;transform-origin:right center;
-  background:linear-gradient(270deg,rgba(203,213,225,.55) 0%,rgba(100,116,139,.35) 65%,transparent 100%)
-}
-.dragon-smoke b:nth-child(2){
-  left:20px;transform-origin:left center;
-  background:linear-gradient(90deg,rgba(203,213,225,.55) 0%,rgba(100,116,139,.35) 65%,transparent 100%)
-}
-.dragon-smoke b:nth-child(3),.dragon-smoke b:nth-child(4){display:none}
+.dragon-smoke b:nth-child(2),.dragon-smoke b:nth-child(3),.dragon-smoke b:nth-child(4){display:none}
 
-.dragon-wrap.burst .dragon-smoke b:nth-child(1){animation:smokeTrail .65s ease-out .16s forwards}
-.dragon-wrap.burst .dragon-smoke b:nth-child(2){animation:smokeTrail .65s ease-out .16s forwards}
+.dragon-wrap.burst .dragon-smoke b:nth-child(1){animation:smokeDissipate 1.15s ease-out .05s forwards}
 
-@keyframes smokeTrail{
-  0%  {width:30px;opacity:0;transform:translateY(0) scaleY(.8)}
-  25% {width:calc(45vw - 80px);opacity:.85;transform:translateY(-4px) scaleY(1.1)}
-  100%{width:calc(47vw - 70px);opacity:0;transform:translateY(-22px) scaleY(1.6)}
+@keyframes smokeDissipate{
+  0%  {width:30px;opacity:0;transform:translateY(0) scaleY(.7)}
+  18% {width:55vw;opacity:.78;transform:translateY(-3px) scaleY(1.05)}
+  60% {width:58vw;opacity:.38;transform:translateY(-16px) scaleY(1.55)}
+  100%{width:60vw;opacity:0;transform:translateY(-30px) scaleY(2.1)}
 }
 </style>
 </head>
@@ -848,12 +862,56 @@ window.addEventListener('blur',()=>{
 window.addEventListener('focus',()=>{
   if(pausedByBlur&&!document.hidden){pausedByBlur=false;startRadio();}
 });
-  const dWrap = document.querySelector('.dragon-wrap');
+function playDragonFireSound(){
+  try{
+    initAudio();
+    if(ac.state==='suspended')ac.resume();
+    const now=ac.currentTime;
+
+    // 1. Мягкий низкий "птыщ" (ударная волна преодоления скорости звука)
+    const osc=ac.createOscillator(),gOsc=ac.createGain();
+    osc.type='sine';
+    osc.frequency.setValueAtTime(165,now);
+    osc.frequency.exponentialRampToValueAtTime(36,now+0.24);
+    gOsc.gain.setValueAtTime(0.0001,now);
+    gOsc.gain.linearRampToValueAtTime(0.085,now+0.015);
+    gOsc.gain.exponentialRampToValueAtTime(0.0001,now+0.26);
+    osc.connect(gOsc);gOsc.connect(ac.destination);
+    osc.start(now);osc.stop(now+0.27);
+
+    // 2. Тихое объемное горение и свист улетающего фаербола (отфильтрованный шум)
+    const len=Math.floor(ac.sampleRate*0.65);
+    const buf=ac.createBuffer(1,len,ac.sampleRate);
+    const data=buf.getChannelData(0);
+    for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
+
+    const noise=ac.createBufferSource();
+    noise.buffer=buf;
+
+    const filter=ac.createBiquadFilter();
+    filter.type='bandpass';
+    filter.Q.value=1.6;
+    filter.frequency.setValueAtTime(420,now);
+    filter.frequency.exponentialRampToValueAtTime(1150,now+0.12);
+    filter.frequency.exponentialRampToValueAtTime(190,now+0.62);
+
+    const gNoise=ac.createGain();
+    gNoise.gain.setValueAtTime(0.0001,now);
+    gNoise.gain.linearRampToValueAtTime(0.045,now+0.04);
+    gNoise.gain.exponentialRampToValueAtTime(0.0001,now+0.64);
+
+    noise.connect(filter);filter.connect(gNoise);gNoise.connect(ac.destination);
+    noise.start(now);noise.stop(now+0.65);
+  }catch(e){}
+}
+
+const dWrap = document.querySelector('.dragon-wrap');
 if (dWrap) {
   dWrap.addEventListener('mouseenter', () => {
     dWrap.classList.remove('burst');
     void dWrap.offsetWidth;
     dWrap.classList.add('burst');
+    playDragonFireSound();
   });
 }
 </script>
