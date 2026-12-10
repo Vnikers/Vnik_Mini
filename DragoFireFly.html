@@ -680,12 +680,23 @@ function update(dt) {
             particles.push({ x: p.target.x, y: p.target.y - p.target.h * 0.5, vx: (Math.random()-0.5)*220, vy: -Math.random()*160, life: 0.45, maxLife: 0.45, color: bloodColor, size: 3.5, gravity: true });
           }
           
-          projectiles.splice(i, 1);
+          p.hitList.push(p.target);
+          if (p.pierce > 0) {
+            p.pierce--;
+            const nextTargets = enemies.filter(en => en.hp > 0 && !p.hitList.includes(en));
+            if (nextTargets.length > 0) {
+              p.target = nextTargets.reduce((b, c) => (Math.hypot(c.x - p.x, c.y - p.y) < Math.hypot(b.x - p.x, b.y - p.y) ? c : b), nextTargets[0]);
+            } else {
+              projectiles.splice(i, 1);
+            }
+          } else {
+            projectiles.splice(i, 1);
+          }
         }
       } else {
-        const nextTarget = getClosestAliveEnemy();
-        if (nextTarget) {
-          p.target = nextTarget;
+        const nextTargets = enemies.filter(en => en.hp > 0 && !p.hitList.includes(en));
+        if (nextTargets.length > 0) {
+          p.target = nextTargets.reduce((b, c) => (c.x < b.x ? c : b), nextTargets[0]);
         } else {
           projectiles.splice(i, 1);
         }
