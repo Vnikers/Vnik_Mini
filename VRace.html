@@ -547,10 +547,10 @@ const save = loadSave();
 function saveGame() { localStorage.setItem('vrace_save', JSON.stringify(save)); }
 
 const cars = [
-    { name: 'Street Runner', color: '#cc3333', price: 0 },
-    { name: 'Night Fox', color: '#2244aa', price: 8000 },
-    { name: 'Golden Arrow', color: '#ddaa22', price: 25000 },
-    { name: 'Forest Spirit', color: '#228844', price: 60000 }
+    { name: 'Red Lada RS',  color: '#cc3333', price: 0,     speedBonus: 0,  hpBonus: 0,  handlingBonus: 0,     desc: 'Базовый сток' },
+    { name: 'Sportcar',     color: '#2244aa', price: 8000,  speedBonus: 15, hpBonus: 10, handlingBonus: 0.004, desc: '+15 км/ч • +10 HP • Манёвренность' },
+    { name: 'Supercar V12', color: '#ddaa22', price: 25000, speedBonus: 35, hpBonus: 20, handlingBonus: 0.008, desc: '+35 км/ч • +20 HP • Спорт-руль' },
+    { name: 'Nechto GT',    color: '#228844', price: 60000, speedBonus: 55, hpBonus: 45, handlingBonus: 0.012, desc: '+55 км/ч • +45 HP • Макс. контроль' }
 ];
 
 const tracks = [
@@ -1178,10 +1178,10 @@ function drawParticles() {
 }
 
 // ============ GAME LOGIC ============
-function getMaxSpeed() { return baseMaxSpeed + save.upgrades.engine * 8; }
-function getHandling() { return 0.03 + save.upgrades.steering * 0.003; }
+function getMaxSpeed() { return baseMaxSpeed + cars[save.selectedCar].speedBonus + save.upgrades.engine * 8; }
+function getHandling() { return 0.03 + cars[save.selectedCar].handlingBonus + save.upgrades.steering * 0.003; }
 function getNitroMax() { return 100 + save.upgrades.turbo * 8; }
-function getBodyMax() { return 100 + save.upgrades.bodykit * 5; }
+function getBodyMax() { return 100 + cars[save.selectedCar].hpBonus + save.upgrades.bodykit * 5; }
 function getAcceleration() { return 0.3 + save.upgrades.suspension * 0.03; }
 function getNitroRecharge() { return 0.15 + save.upgrades.exhaust * 0.02; }
 function getDamageReduction() { return save.upgrades.bodykit * 1; }
@@ -1495,6 +1495,7 @@ function openGarage() {
         div.innerHTML = `
             <div style="width:100px; height:50px; background:linear-gradient(180deg, ${car.color}, #000); margin:0 auto 10px; border-radius:5px; box-shadow:0 0 15px ${car.color};"></div>
             <div style="color:#ffcc66; font-weight:bold;">${car.name}</div>
+            <div style="color:#88cc88; font-size:11px; margin: 4px 0;">${car.desc}</div>
             <div style="color:#aaa; font-size:12px;">${i === 0 ? 'Базовый' : (owned ? '✓ Куплен' : car.price + ' кр.')}</div>
         `;
         div.onclick = () => {
