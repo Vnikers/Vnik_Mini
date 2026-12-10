@@ -374,6 +374,7 @@ function saveGame() { try { localStorage.setItem('dragoV12', JSON.stringify(stat
 let baseHp = 0;
 let enemies = [], projectiles = [], particles = [], floatTexts = [], lightningBolts = [], explosions = [];
 let screenShake = 0;
+let turretRecoil = 0, turretAngle = 0, turretMuzzlePos = { x: 0, y: 0 };
 let spawnTimer = 0, waveTimer = 0, isPaused = false;
 let damageAccumulators = {};
 
@@ -482,10 +483,14 @@ function fireTurret() {
   if (state.currentTurret === 'dark') { dmg *= 3; pR = 5; pSpeed = 3.0; pierce = 5; }
 
   Sound.playHit(state.currentTurret === 'ice' ? 'ice' : state.currentTurret === 'fire' ? 'fire' : 'dark');
+  turretRecoil = 1.0;
+
+  const startX = turretMuzzlePos.x || (getGateX() + 30);
+  const startY = turretMuzzlePos.y || (getGroundY() - 135);
 
   projectiles.push({
     from: 'tower', type: state.currentTurret, info: turretInfo,
-    x: getGateX() + 20, y: getGroundY() - 105,
+    x: startX, y: startY,
     target: target,
     progress: 0, speed: pSpeed,
     dmg: dmg, r: pR, pierce: pierce, hitList: []
@@ -1402,10 +1407,148 @@ function drawCitadel() {
   if (state.currentTurret) {
     const tInfo = TURRETS.find(t => t.id === state.currentTurret);
     if (tInfo) {
-      ctx.fillStyle = tInfo.color;
-      ctx.beginPath(); ctx.arc(gx, ty - 5, 12, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(tInfo.icon, gx, ty);
+      // Позиция пушки на крыше башни (в 3 раза крупнее старой)
+      const baseX = tx + towerW * 0.48;
+      const baseY = ty - 14;
+
+      // Плавное наведение ствола на ближайшего врага
+      const target = getClosestAliveEnemy();
+      let desiredAngle = 0.05;
+      if (target) {
+        desiredAngle = Math.atan2((target.y - target.h * 0.5) - (baseY - 18), target.x - baseX);
+        desiredAngle = Math.max(-0.45, Math.min(0.55, desiredAngle));
+      }
+      turretAngle += (desiredAngle - turretAngle) * 0.15;
+
+      // Палитра под выбранный тип турели
+      const styles = {
+        arrow: { body1: '#8d99ae', body2: '#495057', trim: '#ffd166', glow: '#e9ecef' },
+        ice:   { body1: '#90e0ef', body2: '#0077b6', trim: '#caf0f8', glow: '#4cc9f0' },
+        fire:  { body1: '#f94144', body2: '#6a040f', trim: '#ffb703', glow: '#ff7b00' },
+        dark:  { body1: '#4a4e69', body2: '#14141f', trim: '#9d4edd', glow: '#c77dff' }
+      };
+      const st = styles[state.currentTurret] || styles.arrow;
+
+      ctx.save();
+      ctx.translate(baseX, baseY);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#0e111a';
+
+      // 1. Массивная каменная/стальная платформа-основание на зубцах башни
+      ctx.fillStyle = '#2b303a';
+      ctx.beginPath();
+      ctx.roundRect(-34, -6, 68, 12, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // 2. Поворотный ствол с откатом при выстреле
+      ctx.save();
+      ctx.translate(0, -18);
+      ctx.rotate(turretAngle);
+      const kick = turretRecoil * 12;
+      ctx.translate(-kick, 0);
+
+      // Задний казённик (шарообразный противовес)
+      ctx.fillStyle = st.body2;
+      ctx.beginPath();
+      ctx.arc(-22, 0, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Шип/навершие сзади
+      ctx.fillStyle = st.trim;
+      ctx.beginPath();
+      ctx.moveTo(-37, -5);
+      ctx.lineTo(-47, 0);
+      ctx.lineTo(-37, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Главный толстый ствол (длина 68px, конусообразный)
+      const barrelGrad = ctx.createLinearGradient(0, -18, 0, 18);
+      barrelGrad.addColorStop(0, st.body1);
+      barrelGrad.addColorStop(0.6, st.body2);
+      barrelGrad.addColorStop(1, '#11161d');
+      ctx.fillStyle = barrelGrad;
+      ctx.beginPath();
+      ctx.moveTo(-18, -16);
+      ctx.lineTo(48, -12);
+      ctx.lineTo(48, 12);
+      ctx.lineTo(-18, 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Декоративные металлические/стихийные обручи на стволе
+      ctx.fillStyle = st.trim;
+      ctx.beginPath();
+      ctx.roundRect(4, -15, 7, 30, 2);
+      ctx.roundRect(26, -13.5, 6, 27, 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Дульный срез (массивный надульник)
+      ctx.fillStyle = st.body1;
+      ctx.beginPath();
+      ctx.roundRect(44, -15, 11, 30, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Светящееся энергетическое ядро сбоку ствола
+      ctx.fillStyle = st.glow;
+      ctx.beginPath();
+      ctx.arc(17, 0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Вспышка из дула в момент выстрела
+      if (turretRecoil > 0.45) {
+        const flashScale = (turretRecoil - 0.45) * 2.2;
+        ctx.fillStyle = st.glow;
+        ctx.beginPath();
+        ctx.arc(62, 0, 14 * flashScale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(59, 0, 7 * flashScale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore(); // конец поворота ствола
+
+      // 3. Тяжёлый лафет и большое колесо поверх ствола (держит пушку)
+      ctx.fillStyle = '#3d2c20';
+      ctx.beginPath();
+      ctx.moveTo(-24, -2);
+      ctx.lineTo(-4, -22);
+      ctx.lineTo(14, -22);
+      ctx.lineTo(24, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Колесо лафета со спицами
+      ctx.fillStyle = '#5c4033';
+      ctx.beginPath();
+      ctx.arc(0, -10, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = st.trim;
+      ctx.beginPath();
+      ctx.arc(0, -10, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Запоминаем точные мировые координаты кончика дула для вылета снарядов
+      const barrelLen = 56 - kick;
+      turretMuzzlePos.x = baseX + Math.cos(turretAngle) * barrelLen;
+      turretMuzzlePos.y = (baseY - 18) + Math.sin(turretAngle) * barrelLen;
+
+      ctx.restore();
     }
   }
 
