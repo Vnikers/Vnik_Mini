@@ -1049,15 +1049,6 @@ function drawCitadel() {
   ctx.fillStyle = lv >= 3 ? '#ffd166' : '#adb5bd';
   ctx.fillRect(doorX + 3, doorY + 20, gateW - 6, 6);
   ctx.fillRect(doorX + 3, doorY + 38, gateW - 6, 6);
-  
-  const turX = gx + 14, turY = ty - 10;
-  ctx.fillStyle = '#3a86ff';
-  ctx.beginPath(); ctx.arc(turX, turY, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#90e0ef';
-  ctx.beginPath();
-  ctx.moveTo(turX, turY - 22); ctx.lineTo(turX + 10, turY - 6);
-  ctx.lineTo(turX, turY + 4); ctx.lineTo(turX - 10, turY - 6);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
 
   if (state.currentTurret) {
     const tInfo = TURRETS.find(t => t.id === state.currentTurret);
