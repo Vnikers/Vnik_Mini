@@ -476,7 +476,7 @@ function fireTurret() {
 
   projectiles.push({
     from: 'tower', type: state.currentTurret, info: turretInfo,
-    x: getGateX() + 20, y: getGroundY() - 130,
+    x: getGateX() + 20, y: getGroundY() - 105,
     target: target,
     progress: 0, speed: pSpeed,
     dmg: dmg, r: pR, pierce: pierce, hitList: []
@@ -1063,9 +1063,9 @@ function drawCitadel() {
     const tInfo = TURRETS.find(t => t.id === state.currentTurret);
     if (tInfo) {
       ctx.fillStyle = tInfo.color;
-      ctx.beginPath(); ctx.arc(gx, ty - 30, 12, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(gx, ty - 5, 12, 0, Math.PI*2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#fff'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(tInfo.icon, gx, ty - 25);
+      ctx.fillText(tInfo.icon, gx, ty);
     }
   }
 
