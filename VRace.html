@@ -285,6 +285,56 @@
 
     #gameOverScreen { background: rgba(30, 10, 10, 0.95); }
     #gameOverScreen h2 { color: #ff4444; }
+
+    /* Сенсорное управление */
+    #touchControls {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        display: none;
+        z-index: 6;
+    }
+    .touch-group {
+        position: absolute;
+        bottom: 16px;
+        display: flex;
+        gap: 12px;
+        pointer-events: auto;
+    }
+    .touch-left { left: 16px; }
+    .touch-right { right: 16px; }
+
+    .touch-btn {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        background: rgba(15, 15, 25, 0.55);
+        backdrop-filter: blur(6px);
+        border: 2px solid rgba(255, 204, 102, 0.45);
+        color: #ffcc66;
+        font-size: 22px;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        touch-action: none;
+        user-select: none;
+    }
+    .touch-btn:active, .touch-btn.active {
+        background: rgba(255, 204, 102, 0.35);
+        transform: scale(0.92);
+    }
+    .touch-nitro {
+        border-color: rgba(255, 85, 68, 0.7);
+        color: #ff6644;
+    }
+    .touch-nitro:active, .touch-nitro.active {
+        background: rgba(255, 85, 68, 0.4);
+    }
+    /* Показываем только на сенсорных экранах, когда активен класс .playing */
+    @media (hover: none) and (pointer: coarse) {
+        #touchControls.playing { display: block; }
+    }
 </style>
 </head>
 <body>
@@ -299,6 +349,16 @@
         <div class="hud-item">Кузов: <span class="hud-val" id="hBody">100%</span></div>
     </div>
     <div id="nitroBar"><div id="nitroFill"></div></div>
+    <div id="touchControls">
+        <div class="touch-group touch-left">
+            <div class="touch-btn" id="btnLeft">◀</div>
+            <div class="touch-btn" id="btnRight">▶</div>
+        </div>
+        <div class="touch-group touch-right">
+            <div class="touch-btn" id="btnBrake">🛑</div>
+            <div class="touch-btn touch-nitro" id="btnNitro">🔥</div>
+        </div>
+    </div>
     <div id="notifications"></div>
 
     <div id="mainMenu" class="menu-screen">
@@ -675,6 +735,20 @@ window.addEventListener('keydown', e => {
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
 });
 window.addEventListener('keyup', e => keys[e.code] = false);
+
+function bindTouchBtn(id, code) {
+    const el = document.getElementById(id);
+    if(!el) return;
+    const press = (e) => { e.preventDefault(); keys[code] = true; el.classList.add('active'); };
+    const release = (e) => { e.preventDefault(); keys[code] = false; el.classList.remove('active'); };
+    el.addEventListener('touchstart', press, { passive: false });
+    el.addEventListener('touchend', release, { passive: false });
+    el.addEventListener('touchcancel', release, { passive: false });
+}
+bindTouchBtn('btnLeft', 'ArrowLeft');
+bindTouchBtn('btnRight', 'ArrowRight');
+bindTouchBtn('btnBrake', 'ArrowDown');
+bindTouchBtn('btnNitro', 'Space');
 
 // ============ VISUALS INIT ============
 function initVisuals() {
@@ -1679,6 +1753,7 @@ function startGame() {
     document.getElementById('mainMenu').classList.add('hidden');
     document.getElementById('hud').style.display = 'flex';
     document.getElementById('nitroBar').style.display = 'block';
+    document.getElementById('touchControls').classList.add('playing');
     
     speed = 0;
     distance = 0;
@@ -1716,6 +1791,7 @@ function endGame() {
     
     document.getElementById('hud').style.display = 'none';
     document.getElementById('nitroBar').style.display = 'none';
+    document.getElementById('touchControls').classList.remove('playing');
     document.getElementById('gameOverScreen').classList.remove('hidden');
     document.getElementById('goScore').innerText = Math.floor(score);
     document.getElementById('goDist').innerText = distance.toFixed(2);
