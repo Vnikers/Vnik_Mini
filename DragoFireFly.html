@@ -577,9 +577,9 @@ function update(dt) {
   }
 
   stressDecayTimer += dt;
-  if (stressDecayTimer >= 10) {
+  if (stressDecayTimer >= 1) {
     stressDecayTimer = 0;
-    state.stress = Math.max(0, state.stress - 5);
+    state.stress = Math.max(0, state.stress - 4);
     updateCaptureUI();
   }
   
