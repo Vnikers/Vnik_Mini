@@ -346,10 +346,10 @@ const SKINS = [
 
 // ===== ТУРЕЛИ =====
 const TURRETS = [
-  { id: 'arrow', name: 'Стрелковая', icon: '🏹', desc: 'Быстрая струя пуль', color: '#adb5bd', cost: 100 },
-  { id: 'ice', name: 'Морозная', icon: '❄️', desc: 'Замедляет по области', color: '#4cc9f0', cost: 150 },
-  { id: 'fire', name: 'Огневая', icon: '🔥', desc: 'Взрывы по большой области', color: '#e63946', cost: 200 },
-  { id: 'dark', name: 'Тёмная', icon: '🖤', desc: 'Сквозной урон, редкие выстрелы', color: '#6c757d', cost: 300 }
+  { id: 'arrow', name: 'Стрелковая', icon: '🏹', desc: 'Быстрая струя пуль (-0.1 🪙/выстр.)', color: '#adb5bd', cost: 100, shotCost: 0.1 },
+  { id: 'ice', name: 'Морозная', icon: '❄️', desc: 'Замедляет по области (-0.2 🪙/выстр.)', color: '#4cc9f0', cost: 150, shotCost: 0.2 },
+  { id: 'fire', name: 'Огневая', icon: '🔥', desc: 'Взрывы по большой области (-1 🪙/выстр.)', color: '#e63946', cost: 200, shotCost: 1 },
+  { id: 'dark', name: 'Тёмная', icon: '🖤', desc: 'Сквозной урон (-0.3 🪙/выстр.)', color: '#6c757d', cost: 300, shotCost: 0.3 }
 ];
 
 // ===== СОСТОЯНИЕ =====
@@ -474,13 +474,32 @@ function fireTurret() {
   const turretInfo = TURRETS.find(t => t.id === state.currentTurret);
   if (!turretInfo) return;
 
+  // Проверяем, хватает ли золота на выстрел
+  const shotCost = turretInfo.shotCost || 0;
+  if (state.gold < shotCost) return;
+
+  // Списываем плату за выстрел
+  state.gold = Math.max(0, +(state.gold - shotCost).toFixed(2));
+
+  // Показываем всплывающую цену выстрела рядом с турелью
+  const tx = getGateX() + 18;
+  const ty = getGroundY() - 155;
+  floatTexts.push({
+    x: tx + (Math.random() - 0.5) * 14,
+    y: ty,
+    text: `-${shotCost} 🪙`,
+    color: '#ffd166',
+    life: 0.65,
+    size: 13
+  });
+
   let dmg = stats.turretDmg;
   let pSpeed = 4.0, pR = 6, pierce = 0;
   
-  if (state.currentTurret === 'arrow') { dmg *= 1; pSpeed = 5.0; }
-  if (state.currentTurret === 'ice') { dmg *= 0.5; pR = 8; pSpeed = 3.5; }
-  if (state.currentTurret === 'fire') { dmg *= 1.5; pR = 10; pSpeed = 3.5; }
-  if (state.currentTurret === 'dark') { dmg *= 3; pR = 5; pSpeed = 3.0; pierce = 5; }
+  if (state.currentTurret === 'arrow') { dmg *= 0.45; pR = 4.5; pSpeed = 7.5; }
+  if (state.currentTurret === 'ice')   { dmg *= 0.55; pR = 8;   pSpeed = 3.8; }
+  if (state.currentTurret === 'fire')  { dmg *= 1.8;  pR = 11;  pSpeed = 4.2; }
+  if (state.currentTurret === 'dark')  { dmg *= 3.0;  pR = 6;   pSpeed = 4.5; pierce = 5; }
 
   Sound.playHit(state.currentTurret === 'ice' ? 'ice' : state.currentTurret === 'fire' ? 'fire' : 'dark');
   turretRecoil = 1.0;
@@ -637,7 +656,11 @@ function update(dt) {
   if (window.towerTimer <= 0 && enemies.length > 0) {
     if (state.currentTurret) {
       fireTurret();
-      window.towerTimer = stats.turretRate;
+      let rateMult = 1.0;
+      if (state.currentTurret === 'arrow') rateMult = 0.28; // быстрая пулемётная очередь
+      if (state.currentTurret === 'fire')  rateMult = 1.25; // тяжёлые мортирные залпы с большими взрывами
+      if (state.currentTurret === 'dark')  rateMult = 1.15; // комфортный темп без сильного замедления
+      window.towerTimer = Math.max(0.08, stats.turretRate * rateMult);
     }
   }
 
@@ -1727,8 +1750,9 @@ function drawParticles() {
   }
   ctx.globalAlpha = 1;
   
-  ctx.textAlign = 'center'; ctx.font = 'bold 16px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
   for (const ft of floatTexts) {
+    ctx.font = `bold ${ft.size || 16}px Segoe UI, sans-serif`;
     ctx.globalAlpha = Math.min(1, ft.life * 2);
     ctx.fillStyle = ft.color;
     ctx.strokeStyle = '#0e111a'; ctx.lineWidth = 3;
