@@ -181,7 +181,10 @@
 <!-- Таланты -->
 <div id="talentModal" class="modal-overlay">
   <div class="modal-panel">
-    <div class="modal-header">ВЫБЕРИТЕ ТАЛАНТ</div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div class="modal-header" style="margin:0;">ВЫБЕРИТЕ ТАЛАНТ</div>
+      <button class="shop-close" onclick="closeTalentModal()">✕</button>
+    </div>
     <div class="modal-grid" id="talentGrid"></div>
   </div>
 </div>
