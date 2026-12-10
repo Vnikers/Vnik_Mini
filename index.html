@@ -517,8 +517,6 @@ article a:hover{
   box-shadow:0 0 22px rgba(249,115,22,.8),0 0 10px rgba(254,240,138,.6)
 }
 .dragon-link img{width:100%;height:100%;object-fit:cover;display:block}
-
-/* Огонь, вырывающийся из кругляшка вверх и в стороны при наведении */
 .dragon-fire{
   position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .25s ease
 }
@@ -534,8 +532,6 @@ article a:hover{
 @keyframes dFlameL{0%{transform:rotate(-25deg) scaleY(.6);opacity:.8}100%{transform:rotate(-38deg) scaleY(1.35) translateY(-8px);opacity:1}}
 @keyframes dFlameC{0%{transform:rotate(0deg) scaleY(.7);opacity:.85}100%{transform:rotate(4deg) scaleY(1.45) translateY(-10px);opacity:1}}
 @keyframes dFlameR{0%{transform:rotate(25deg) scaleY(.6);opacity:.8}100%{transform:rotate(38deg) scaleY(1.35) translateY(-8px);opacity:1}}
-
-/* Дым на заднем плане */
 .dragon-smoke{
   position:absolute;inset:-20px;z-index:1;pointer-events:none;opacity:0;transition:opacity .35s ease
 }
@@ -665,7 +661,6 @@ article a:hover{
     </a>
     <div class="dragon-fire"><i></i><i></i><i></i></div>
   </div>
-</div>
 
 <script>
 /* Бегущие цифры и символы в синих и пурпурных тонах + искры внизу слева */
