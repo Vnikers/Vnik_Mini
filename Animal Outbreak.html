@@ -905,14 +905,14 @@ angle: Math.random() * 6.28, aggroPlayer: false, hitFlash: 0, walkAnim: 0
 } else if (sub === 'lion') {
 units.push({
 faction: 'beast', subtype: 'lion',
-x: sx, y: sy, r: 18, hp: 425, maxHp: 125,
+x: sx, y: sy, r: 18, hp: 425, maxHp: 425,
 speed: 195, dmg: 40, range: 35, attackCd: 0.375, attackTimer: 0,
 angle: Math.random() * 6.28, aggroPlayer: false, hitFlash: 0, walkAnim: 0
 });
 } else {
 units.push({
 faction: 'beast', subtype: 'tiger',
-x: sx, y: sy, r: 18, hp: 415, maxHp: 115,
+x: sx, y: sy, r: 18, hp: 415, maxHp: 415,
 speed: 215, dmg: 42, range: 35, attackCd: 0.35, attackTimer: 0,
 angle: Math.random() * 6.28, aggroPlayer: false, hitFlash: 0, walkAnim: 0
 });
@@ -1929,6 +1929,7 @@ const barColor = u.faction === 'orc' ? '#ef4444' : '#f97316';
 drawBar(0, -u.r - 12, Math.max(28, u.r * 1.8), 4.5, u.hp / u.maxHp, barColor);
 }
 ctx.restore();
+});
 // 9. Игрок
 ctx.save();
 ctx.translate(player.x, player.y);
