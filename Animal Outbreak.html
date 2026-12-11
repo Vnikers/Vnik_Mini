@@ -293,6 +293,8 @@ const slot5Btn = document.getElementById('slot-5');
 const cdGrenadeEl = document.getElementById('cd-grenade');
 const cdMedkitEl = document.getElementById('cd-medkit');
 const fireCostLbl = document.getElementById('fire-cost-lbl');
+const pistolAmmoLbl = document.getElementById('pistol-ammo-lbl');
+const rifleAmmoLbl = document.getElementById('rifle-ammo-lbl');
 const gameoverEl = document.getElementById('gameover');
 const finalScoreEl = document.getElementById('finalScore');
 const finalKillsEl = document.getElementById('finalKills');
@@ -351,7 +353,12 @@ prevWeapon: 1,
 fireTimer: 0,
 grenadeCd: 0, grenadeMaxCd: 4.5,
 medkitCd: 0, medkitMaxCd: 60.0,
-muzzleFlash: 0
+muzzleFlash: 0,
+rabbitsKilled: 0,
+pistolAmmo: 12,
+rifleAmmo: 45,
+reloadTimer: 0,
+reloadingWeapon: 0
 };
 let units = new Array();
 let bullets = new Array();
@@ -581,6 +588,10 @@ if (!gameRunning) return;
 initAudio();
 if (num === 3 && player.grenadeCd > 0) return;
 if (num === 1 || num === 2 || num === 3) {
+if (num !== player.weapon) {
+player.reloadTimer = 0;
+player.reloadingWeapon = 0;
+}
 if (num === 3 && player.weapon !== 3) {
 player.prevWeapon = player.weapon;
 }
@@ -648,6 +659,7 @@ else if (e.code === 'Digit2') selectSlot(2);
 else if (e.code === 'Digit3') selectSlot(3);
 else if (e.code === 'Digit4') selectSlot(4);
 else if (e.code === 'Digit5') selectSlot(5);
+else if (e.code === 'KeyR' && (player.weapon === 1 || player.weapon === 2)) startReload(player.weapon);
 });
 window.addEventListener('keyup', function(e) { keys[e.code] = false; });
 window.addEventListener('mousemove', function(e) {
@@ -713,9 +725,32 @@ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
 color: color, life: life, maxLife: life, size: size
 });
 }
-function addFloatingText(x, y, text, color) {
+function addFloatingText(x, y, text, color, alphaMult, fontSize) {
 if (floatingTexts.length > 45) floatingTexts.shift();
-floatingTexts.push({ x: x, y: y, text: text, color: color, life: 0.9, maxLife: 0.9 });
+floatingTexts.push({
+x: x, y: y, text: text, color: color,
+life: 0.9, maxLife: 0.9,
+alphaMult: alphaMult || 1,
+fontSize: fontSize || 13
+});
+}
+function getMaxPistolAmmo() {
+if (player.rabbitsKilled === 0) return Infinity;
+return Math.max(1, 12 - Math.floor(player.rabbitsKilled / 5));
+}
+function getMaxRifleAmmo() {
+if (player.rabbitsKilled === 0) return Infinity;
+return Math.max(1, 45 - player.rabbitsKilled);
+}
+function startReload(weaponId) {
+if (player.reloadTimer > 0 || player.rabbitsKilled === 0) return;
+const maxA = weaponId === 1 ? getMaxPistolAmmo() : getMaxRifleAmmo();
+const curA = weaponId === 1 ? player.pistolAmmo : player.rifleAmmo;
+if (curA >= maxA) return;
+player.reloadTimer = 1.0;
+player.reloadingWeapon = weaponId;
+playTone('triangle', 320, 520, 0.18, 0.06, false);
+addFloatingText(player.x, player.y - 34, 'Перезарядка...', '#93c5fd', 0.9, 12);
 }
 function addBloodSplatter(x, y, count, spread) {
 const cell = getCellIndex(x, y);
@@ -803,22 +838,29 @@ break;
 }
 }
 if (!valid) return;
-const isOrcFaction = Math.random() < 0.52;
-if (isOrcFaction) {
+const roll = Math.random();
+if (roll < 0.22) {
+units.push({
+faction: 'rabbit', subtype: 'rabbit',
+x: sx, y: sy, r: 9, hp: 15, maxHp: 15,
+speed: 245, dmg: 0, range: 0, attackCd: 1, attackTimer: 0,
+angle: Math.random() * 6.28, aggroPlayer: false, hitFlash: 0, walkAnim: 0
+});
+} else if (roll < 0.61) {
 const orcTypes = new Array('warrior', 'berserker', 'archer', 'mage');
 const sub = orcTypes[Math.floor(Math.random() * orcTypes.length)];
 if (sub === 'warrior') {
 units.push({
 faction: 'orc', subtype: 'warrior',
 x: sx, y: sy, r: 17, hp: 115, maxHp: 115,
-speed: 145, dmg: 16, range: 35, attackCd: 0.9, attackTimer: 0,
+speed: 145, dmg: 32, range: 35, attackCd: 0.45, attackTimer: 0,
 angle: Math.random() * 6.28, aggroPlayer: false, hitFlash: 0, walkAnim: 0
 });
 } else if (sub === 'berserker') {
 units.push({
 faction: 'orc', subtype: 'berserker',
 x: sx, y: sy, r: 18, hp: 95, maxHp: 95,
-speed: 205, dmg: 22, range: 36, attackCd: 0.65, attackTimer: 0,
+speed: 205, dmg: 44, range: 36, attackCd: 0.325, attackTimer: 0,
 angle: Math.random() * 6.28, aggroPlayer: false, hitFlash: 0, walkAnim: 0
 });
 } else if (sub === 'archer') {
@@ -842,36 +884,36 @@ const sub = beastTypes[Math.floor(Math.random() * beastTypes.length)];
 if (sub === 'bear') {
 units.push({
 faction: 'beast', subtype: 'bear',
-x: sx, y: sy, r: 23, hp: 195, maxHp: 195,
-speed: 155, dmg: 26, range: 40, attackCd: 1.0, attackTimer: 0,
+x: sx, y: sy, r: 23, hp: 780, maxHp: 780,
+speed: 155, dmg: 52, range: 40, attackCd: 0.5, attackTimer: 0,
 angle: Math.random() * 6.28, aggroPlayer: false, hitFlash: 0, walkAnim: 0
 });
 } else if (sub === 'wolf') {
 units.push({
 faction: 'beast', subtype: 'wolf',
 x: sx, y: sy, r: 14, hp: 65, maxHp: 65,
-speed: 225, dmg: 13, range: 30, attackCd: 0.6, attackTimer: 0,
+speed: 450, dmg: 26, range: 30, attackCd: 0.3, attackTimer: 0,
 angle: Math.random() * 6.28, aggroPlayer: false, hitFlash: 0, walkAnim: 0
 });
 } else if (sub === 'hyena') {
 units.push({
 faction: 'beast', subtype: 'hyena',
-x: sx, y: sy, r: 14, hp: 60, maxHp: 60,
-speed: 215, dmg: 12, range: 30, attackCd: 0.55, attackTimer: 0,
+x: sx, y: sy, r: 14, hp: 160, maxHp: 160,
+speed: 215, dmg: 24, range: 30, attackCd: 0.275, attackTimer: 0,
 angle: Math.random() * 6.28, aggroPlayer: false, hitFlash: 0, walkAnim: 0
 });
 } else if (sub === 'lion') {
 units.push({
 faction: 'beast', subtype: 'lion',
-x: sx, y: sy, r: 18, hp: 125, maxHp: 125,
-speed: 195, dmg: 20, range: 35, attackCd: 0.75, attackTimer: 0,
+x: sx, y: sy, r: 18, hp: 425, maxHp: 125,
+speed: 195, dmg: 40, range: 35, attackCd: 0.375, attackTimer: 0,
 angle: Math.random() * 6.28, aggroPlayer: false, hitFlash: 0, walkAnim: 0
 });
 } else {
 units.push({
 faction: 'beast', subtype: 'tiger',
-x: sx, y: sy, r: 18, hp: 115, maxHp: 115,
-speed: 215, dmg: 21, range: 35, attackCd: 0.7, attackTimer: 0,
+x: sx, y: sy, r: 18, hp: 415, maxHp: 115,
+speed: 215, dmg: 42, range: 35, attackCd: 0.35, attackTimer: 0,
 angle: Math.random() * 6.28, aggroPlayer: false, hitFlash: 0, walkAnim: 0
 });
 }
@@ -889,9 +931,26 @@ if (fromPlayer) {
 addFloatingText(u.x, u.y - u.r - 12, '-' + Math.round(amount), '#fbbf24');
 }
 if (u.hp <= 0) {
-addBloodSplatter(u.x, u.y, 16, u.r * 1.35);
-for (let i = 0; i < 14; i++) {
+addBloodSplatter(u.x, u.y, u.faction === 'rabbit' ? 6 : 16, u.r * 1.35);
+for (let i = 0; i < (u.faction === 'rabbit' ? 6 : 14); i++) {
 spawnParticle(u.x, u.y, '#b91c1c', 175, 0.42, 2.2);
+}
+if (u.faction === 'rabbit') {
+if (fromPlayer) {
+const wasInfinite = player.rabbitsKilled === 0;
+player.rabbitsKilled++;
+const maxP = getMaxPistolAmmo();
+const maxR = getMaxRifleAmmo();
+if (wasInfinite) {
+player.pistolAmmo = maxP;
+player.rifleAmmo = maxR;
+} else {
+player.pistolAmmo = Math.min(player.pistolAmmo, maxP);
+player.rifleAmmo = Math.min(player.rifleAmmo, maxR);
+}
+addFloatingText(u.x, u.y - 16, '- дружелюбие', '#ef4444', 0.62, 10);
+}
+return;
 }
 if (u.faction === 'beast') {
 lootDrops.push({
@@ -934,9 +993,17 @@ endGame();
 }
 }
 function handlePlayerAttack(worldMouseX, worldMouseY) {
+if (player.reloadTimer > 0) return;
 const distToAim = Math.hypot(worldMouseX - player.x, worldMouseY - player.y);
 if (player.weapon === 1) {
 if (player.fireTimer > 0) return;
+if (player.rabbitsKilled > 0) {
+if (player.pistolAmmo <= 0) {
+startReload(1);
+return;
+}
+player.pistolAmmo--;
+}
 player.fireTimer = 0.22;
 player.muzzleFlash = 0.06;
 playPistol();
@@ -955,8 +1022,18 @@ color: '#fef08a',
 trailColor: 'rgba(254, 240, 138, 0.35)',
 len: 22
 });
+if (player.rabbitsKilled > 0 && player.pistolAmmo <= 0) {
+startReload(1);
+}
 } else if (player.weapon === 2) {
 if (player.fireTimer > 0) return;
+if (player.rabbitsKilled > 0) {
+if (player.rifleAmmo <= 0) {
+startReload(2);
+return;
+}
+player.rifleAmmo--;
+}
 player.fireTimer = 0.085;
 player.muzzleFlash = 0.05;
 playRifle();
@@ -975,6 +1052,9 @@ color: '#38bdf8',
 trailColor: 'rgba(56, 189, 248, 0.45)',
 len: 32
 });
+if (player.rabbitsKilled > 0 && player.rifleAmmo <= 0) {
+startReload(2);
+}
 } else if (player.weapon === 3) {
 if (player.grenadeCd > 0) return;
 player.grenadeCd = player.grenadeMaxCd;
@@ -1110,6 +1190,14 @@ if (player.fireTimer > 0) player.fireTimer = Math.max(0, player.fireTimer - dt);
 if (player.muzzleFlash > 0) player.muzzleFlash = Math.max(0, player.muzzleFlash - dt);
 if (player.grenadeCd > 0) player.grenadeCd = Math.max(0, player.grenadeCd - dt);
 if (player.medkitCd > 0) player.medkitCd = Math.max(0, player.medkitCd - dt);
+if (player.reloadTimer > 0) {
+player.reloadTimer = Math.max(0, player.reloadTimer - dt);
+if (player.reloadTimer === 0) {
+if (player.reloadingWeapon === 1) player.pistolAmmo = getMaxPistolAmmo();
+if (player.reloadingWeapon === 2) player.rifleAmmo = getMaxRifleAmmo();
+player.reloadingWeapon = 0;
+}
+}
 updateBoss(dt);
 let nearFire = false;
 for (let i = campfires.length - 1; i >= 0; i--) {
@@ -1281,6 +1369,36 @@ continue;
 if (u.hitFlash > 0) u.hitFlash = Math.max(0, u.hitFlash - dt);
 if (u.attackTimer > 0) u.attackTimer -= dt;
 const distToPlayer = Math.hypot(player.x - u.x, player.y - u.y);
+if (u.faction === 'rabbit') {
+let threatX = null, threatY = null, minThreat = 240;
+if (distToPlayer < minThreat) {
+minThreat = distToPlayer;
+threatX = player.x;
+threatY = player.y;
+}
+for (let j = 0; j < units.length; j++) {
+const other = units[j];
+if (other !== u && other.hp > 0 && other.faction !== 'rabbit') {
+const d = Math.hypot(other.x - u.x, other.y - u.y);
+if (d < minThreat) {
+minThreat = d;
+threatX = other.x;
+threatY = other.y;
+}
+}
+}
+if (threatX !== null) {
+const fleeAng = Math.atan2(u.y - threatY, u.x - threatX);
+u.angle = fleeAng;
+u.walkAnim += dt * 16;
+resolveMovement(u, u.x + Math.cos(fleeAng) * u.speed * dt, u.y + Math.sin(fleeAng) * u.speed * dt);
+} else {
+if (Math.random() < 0.03) u.angle += (Math.random() - 0.5) * 2.5;
+u.walkAnim += dt * 7;
+resolveMovement(u, u.x + Math.cos(u.angle) * u.speed * 0.35 * dt, u.y + Math.sin(u.angle) * u.speed * 0.35 * dt);
+}
+continue;
+}
 if (distToPlayer <= aggroRadius) {
 u.aggroPlayer = true;
 }
@@ -1288,7 +1406,7 @@ let targetObj = null;
 let targetDist = Infinity;
 for (let j = 0; j < units.length; j++) {
 const other = units[j];
-if (other !== u && other.hp > 0 && other.faction !== u.faction) {
+if (other !== u && other.hp > 0 && other.faction !== u.faction && other.faction !== 'rabbit') {
 const d = Math.hypot(other.x - u.x, other.y - u.y);
 if (d < 440 && d < targetDist) {
 targetDist = d;
@@ -1370,6 +1488,13 @@ slot4Btn.classList.remove('on-cd');
 }
 fireCostLbl.textContent = player.wood + '/' + FIRE_WOOD_COST + ' 🪵';
 slot5Btn.classList.toggle('ready-fire', player.wood >= FIRE_WOOD_COST);
+if (player.rabbitsKilled === 0) {
+pistolAmmoLbl.textContent = '∞';
+rifleAmmoLbl.textContent = '∞';
+} else {
+pistolAmmoLbl.textContent = player.reloadingWeapon === 1 ? ('⟳ ' + player.reloadTimer.toFixed(1) + 'с') : (player.pistolAmmo + '/' + getMaxPistolAmmo());
+rifleAmmoLbl.textContent = player.reloadingWeapon === 2 ? ('⟳ ' + player.reloadTimer.toFixed(1) + 'с') : (player.rifleAmmo + '/' + getMaxRifleAmmo());
+}
 }
 function drawBar(x, y, width, height, ratio, fillColor) {
 ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
@@ -1744,6 +1869,31 @@ ctx.beginPath();
 ctx.arc(7, -3.2, 1.8, 0, Math.PI * 2);
 ctx.arc(7, 3.2, 1.8, 0, Math.PI * 2);
 ctx.fill();
+} else if (u.faction === 'rabbit') {
+const hop = Math.abs(Math.sin(u.walkAnim)) * 2.5;
+ctx.fillStyle = u.hitFlash > 0 ? '#ffffff' : '#e2e8f0';
+ctx.beginPath();
+ctx.ellipse(0, 0, u.r * 1.15, u.r * 0.85, 0, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = '#ffffff';
+ctx.beginPath();
+ctx.arc(-u.r * 1.1, 0, 3.2, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = u.hitFlash > 0 ? '#ffffff' : '#cbd5e1';
+ctx.beginPath();
+ctx.ellipse(-2 - hop * 0.5, -4, 6.5, 2.2, -0.35, 0, Math.PI * 2);
+ctx.ellipse(-2 - hop * 0.5, 4, 6.5, 2.2, 0.35, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = '#fda4af';
+ctx.beginPath();
+ctx.ellipse(-2 - hop * 0.5, -4, 4, 1, -0.35, 0, Math.PI * 2);
+ctx.ellipse(-2 - hop * 0.5, 4, 4, 1, 0.35, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = '#1e293b';
+ctx.beginPath();
+ctx.arc(u.r * 0.65, -3, 1.4, 0, Math.PI * 2);
+ctx.arc(u.r * 0.65, 3, 1.4, 0, Math.PI * 2);
+ctx.fill();
 } else {
 const furColors = {
 bear: '#5c3a21',
@@ -1774,10 +1924,11 @@ ctx.arc(u.r * 0.65, 3.5, 1.8, 0, Math.PI * 2);
 ctx.fill();
 }
 ctx.restore();
+if (u.faction !== 'rabbit') {
 const barColor = u.faction === 'orc' ? '#ef4444' : '#f97316';
 drawBar(0, -u.r - 12, Math.max(28, u.r * 1.8), 4.5, u.hp / u.maxHp, barColor);
+}
 ctx.restore();
-});
 // 9. Игрок
 ctx.save();
 ctx.translate(player.x, player.y);
@@ -1933,9 +2084,9 @@ ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
 });
 ctx.globalAlpha = 1;
 floatingTexts.forEach(function(ft) {
-ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife) * (ft.alphaMult || 1);
 ctx.fillStyle = ft.color;
-ctx.font = 'bold 13px Segoe UI, sans-serif';
+ctx.font = 'bold ' + (ft.fontSize || 13) + 'px Segoe UI, sans-serif';
 ctx.textAlign = 'center';
 ctx.fillText(ft.text, ft.x, ft.y);
 });
@@ -2011,6 +2162,11 @@ player.invuln = 1.0;
 player.grenadeCd = 0;
 player.medkitCd = 0;
 player.prevWeapon = 1;
+player.rabbitsKilled = 0;
+player.pistolAmmo = 12;
+player.rifleAmmo = 45;
+player.reloadTimer = 0;
+player.reloadingWeapon = 0;
 cam.x = Math.max(0, Math.min(MAP_SIZE - W, player.x - W / 2));
 cam.y = Math.max(0, Math.min(MAP_SIZE - H, player.y - H / 2));
 selectSlot(1);
