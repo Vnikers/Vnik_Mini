@@ -520,7 +520,7 @@ function spawnEnemy() {
   }
 
   const isBoss = state.wave % 10 === 0 && enemies.length === 0;
-  const waveMult = Math.pow(1.12, state.wave - 1) * (state.wave >= 10 ? 2 : 1);
+  const waveMult = Math.pow(1.15, state.wave - 1) * (state.wave >= 10 ? 2 : 1);
   
   let type = ENEMY_TYPES[Math.floor(Math.random() * ENEMY_TYPES.length)];
   if (isBoss) type = ENEMY_TYPES[4];
