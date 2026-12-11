@@ -37,6 +37,9 @@
   .stick-zone { position: absolute; bottom: 0; width: 50vw; height: 45vh; z-index: 8; pointer-events: auto; }
   #stickLeft { left: 0; }
   #stickRight { right: 0; }
+  @media (hover: hover) and (pointer: fine) {
+    .stick-zone { display: none; pointer-events: none; }
+  }
 
   .overlay { position: absolute; inset: 0; background: rgba(2, 4, 12, 0.88); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 25; backdrop-filter: blur(12px); padding: 16px; text-align: center; }
   .overlay.active { display: flex; }
@@ -389,6 +392,7 @@ document.addEventListener('DOMContentLoaded', function() {
   function togglePause() {
     if (!gameRunning) return;
     if (upgradeOverlay.classList.contains('active')) return;
+    mouseDown = false;
     paused = !paused;
     if (paused) pauseOverlay.classList.add('active');
     else pauseOverlay.classList.remove('active');
@@ -400,8 +404,14 @@ document.addEventListener('DOMContentLoaded', function() {
   // Desktop mouse — very responsive shooting
   window.addEventListener('mousemove', function(e) { isTouchDevice = false; mouseX = e.clientX; mouseY = e.clientY; });
   let mouseDown = false;
-  canvas.addEventListener('mousedown', function(e) { if (e.button === 0) { mouseDown = true; lastShot = 0; } });
+  window.addEventListener('mousedown', function(e) {
+    if (e.button === 0 && !e.target.closest('button, input, .modal-panel')) {
+      mouseDown = true;
+      lastShot = 0;
+    }
+  });
   window.addEventListener('mouseup', function(e) { if (e.button === 0) mouseDown = false; });
+  window.addEventListener('blur', function() { mouseDown = false; });
 
   // --- Mobile dual sticks ---
   const stickBaseL = document.createElement('div');
@@ -667,6 +677,7 @@ document.addEventListener('DOMContentLoaded', function() {
   // ============ UPGRADE ============
   function showUpgradeMenu() {
     if (!gameRunning) return;
+    mouseDown = false;
     paused = true;
     upgradeOverlay.classList.add('active');
     upgradeTitle.textContent = 'ВОЛНА ' + wave + ' ПРОЙДЕНА';
