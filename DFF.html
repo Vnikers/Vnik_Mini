@@ -464,12 +464,12 @@ function getCurrentSkin() { return SKINS.find(s => s.id === state.currentSkin) |
 
 // ===== ВРАГИ =====
 const ENEMY_TYPES = [
-  { id: 'goblin', name: 'Гоблин', color: '#38b000', top: '#80ed99', bot: '#38b000', hp: 30, speed: 35, r: 12 },
-  { id: 'orc', name: 'Орк', color: '#bc4749', top: '#f4a261', bot: '#bc4749', hp: 60, speed: 25, r: 14 },
-  { id: 'knight', name: 'Рыцарь', color: '#adb5bd', top: '#ced4da', bot: '#495057', hp: 100, speed: 20, r: 16 },
-  { id: 'ghost', name: 'Призрак', color: '#a78bfa', top: '#c4b5fd', bot: '#5a189a', hp: 45, speed: 45, r: 12 },
-  { id: 'golem', name: 'Голем', color: '#6c757d', top: '#adb5bd', bot: '#343a40', hp: 200, speed: 15, r: 20 },
-  { id: 'demon', name: 'Демон', color: '#9d0208', top: '#e85d04', bot: '#6a040f', hp: 80, speed: 30, r: 15 }
+  { id: 'goblin', name: 'Гоблин', color: '#38b000', top: '#80ed99', bot: '#38b000', hp: 30, speed: 60, r: 12 }, // было 35
+  { id: 'orc', name: 'Орк', color: '#bc4749', top: '#f4a261', bot: '#bc4749', hp: 60, speed: 45, r: 14 },      // было 25
+  { id: 'knight', name: 'Рыцарь', color: '#adb5bd', top: '#ced4da', bot: '#495057', hp: 100, speed: 35, r: 16 }, // было 20
+  { id: 'ghost', name: 'Призрак', color: '#a78bfa', top: '#c4b5fd', bot: '#5a189a', hp: 45, speed: 75, r: 12 }, // было 45
+  { id: 'golem', name: 'Голем', color: '#6c757d', top: '#adb5bd', bot: '#343a40', hp: 200, speed: 28, r: 20 },  // было 15
+  { id: 'demon', name: 'Демон', color: '#9d0208', top: '#e85d04', bot: '#6a040f', hp: 80, speed: 50, r: 15 }    // было 30
 ];
 
 let megaSpawnedWave = 0;
