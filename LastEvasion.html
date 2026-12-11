@@ -127,69 +127,125 @@
   }
   @keyframes alertPulse { from { opacity: 0.65; transform: scale(0.99); } to { opacity: 1; transform: scale(1.01); } }
 
-  /* Прозрачный гигантский отсчёт по центру */
-  #bhCountdown {
-    position: absolute; top: 36%; left: 50%; transform: translate(-50%, -50%);
-    font-size: clamp(86px, 22vw, 150px); font-weight: 900; line-height: 1;
-    color: rgba(239, 68, 68, 0.28); text-shadow: 0 0 35px rgba(220, 38, 38, 0.35);
-    pointer-events: none; z-index: 2; font-variant-numeric: tabular-nums;
+  /* Верхний ряд: приборы слева + 3D-монитор таймера справа сверху */
+  .cockpit-top-deck {
+    position: relative; z-index: 4; display: flex; align-items: stretch; justify-content: space-between;
+    width: 100%; max-width: 440px; gap: 8px; margin-top: 4px; perspective: 620px;
   }
-
-  /* Верхняя панель приборов: датчики + радар */
   .cockpit-instruments {
-    position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between;
-    width: 100%; max-width: 420px; gap: 10px; margin-top: 6px;
+    flex: 1; display: flex; align-items: center; gap: 8px;
   }
   .gauge-box {
-    flex: 1; background: linear-gradient(180deg, rgba(12, 22, 42, 0.85), rgba(4, 9, 20, 0.95));
-    border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 14px; padding: 8px 10px;
-    box-shadow: inset 0 1px 0 rgba(226, 232, 240, 0.12);
+    flex: 1; background: linear-gradient(180deg, rgba(12, 22, 42, 0.88), rgba(4, 9, 20, 0.96));
+    border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 12px; padding: 7px 9px;
+    box-shadow: inset 0 1px 0 rgba(226, 232, 240, 0.15);
   }
-  .gauge-title { font-size: 9px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
-  .gauge-bar { height: 6px; background: #020617; border-radius: 4px; overflow: hidden; border: 1px solid rgba(56, 189, 248, 0.25); }
-  .gauge-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #94a3b8); width: 25%; transition: width 0.2s; }
-  .gauge-sub { font-size: 11px; color: #cbd5e1; font-weight: bold; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .gauge-title { font-size: 8.5px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; }
+  .gauge-bar { height: 5px; background: #020617; border-radius: 4px; overflow: hidden; border: 1px solid rgba(56, 189, 248, 0.25); }
+  .gauge-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #94a3b8); width: 0%; transition: width 0.2s; }
+  .gauge-sub { font-size: 10px; color: #cbd5e1; font-weight: bold; margin-top: 4px; font-variant-numeric: tabular-nums; }
 
   /* Мини-радар в кабине */
   .cockpit-radar {
-    position: relative; width: 68px; height: 68px; border-radius: 50%; flex-shrink: 0;
-    background: radial-gradient(circle, rgba(14, 165, 233, 0.16) 0%, rgba(2, 6, 18, 0.96) 72%);
+    position: relative; width: 58px; height: 58px; border-radius: 50%; flex-shrink: 0;
+    background: radial-gradient(circle, rgba(14, 165, 233, 0.18) 0%, rgba(2, 6, 18, 0.96) 72%);
     border: 2px solid rgba(148, 163, 184, 0.45);
     box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.25), 0 0 12px rgba(2, 6, 23, 0.8);
     overflow: hidden;
   }
   .cockpit-radar::before {
-    content: ''; position: absolute; inset: 14px; border-radius: 50%;
-    border: 1px dashed rgba(125, 211, 252, 0.25);
+    content: ''; position: absolute; inset: 12px; border-radius: 50%;
+    border: 1px dashed rgba(125, 211, 252, 0.28);
   }
   .radar-sweep {
     position: absolute; inset: 0; border-radius: 50%;
-    background: conic-gradient(from 0deg, rgba(56, 189, 248, 0.45), transparent 45%);
+    background: conic-gradient(from 0deg, rgba(56, 189, 248, 0.48), transparent 45%);
     animation: radarSpin 1.6s linear infinite;
   }
   @keyframes radarSpin { to { transform: rotate(360deg); } }
 
-  /* Главный монитор кода в кабине */
-  .cockpit-screen {
-    position: relative; z-index: 3; width: 100%; max-width: 420px;
-    background: linear-gradient(180deg, rgba(8, 18, 36, 0.92), rgba(3, 8, 18, 0.96));
-    border: 2px solid rgba(148, 163, 184, 0.4); border-radius: 18px; padding: 12px 16px;
-    box-shadow: inset 0 0 24px rgba(14, 165, 233, 0.18), 0 10px 30px rgba(0, 0, 0, 0.8);
-    text-align: center;
+  /* 3D-монитор справа сверху с яркими красными цифрами таймера */
+  .timer-monitor-3d {
+    width: 118px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    background: linear-gradient(145deg, rgba(28, 10, 18, 0.95) 0%, rgba(10, 4, 10, 0.98) 100%);
+    border: 2px solid rgba(248, 113, 113, 0.65); border-radius: 14px; padding: 6px 8px;
+    transform: rotateY(-16deg) rotateX(6deg); transform-style: preserve-3d;
+    box-shadow: -6px 8px 20px rgba(0, 0, 0, 0.85), inset 0 0 18px rgba(239, 68, 68, 0.32);
+    position: relative; overflow: hidden;
   }
-  .screen-hint { font-size: 11px; color: #7dd3fc; letter-spacing: 1.4px; text-transform: uppercase; margin-bottom: 6px; }
-  .code-slots { display: flex; justify-content: center; gap: 10px; min-height: 54px; align-items: center; }
+  /* Сканлайны на 3D-экране */
+  .timer-monitor-3d::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0px, rgba(0,0,0,0.28) 2px, transparent 2px, transparent 4px);
+  }
+  .timer-mon-label {
+    font-size: 8px; color: #fca5a5; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; z-index: 1;
+  }
+  #bhCountdown {
+    font-size: 36px; font-weight: 900; line-height: 1; z-index: 1;
+    color: #ff3b3b; text-shadow: 0 0 14px rgba(239, 68, 68, 0.95), 0 0 28px rgba(220, 38, 38, 0.7);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Корпус с прорезью, из которой вылезает панель с цифрами */
+  .cockpit-bay {
+    position: relative; z-index: 3; width: 100%; max-width: 420px; height: 106px;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  }
+  /* Выезжающая и заклинившая панель с цифрами (видны нижние хвосты цифр) */
+  .jammed-slide-panel {
+    position: absolute; bottom: 26px; width: 90%; max-width: 360px;
+    background: linear-gradient(180deg, #1e293b 0%, #0b1324 100%);
+    border: 2px solid #64748b; border-bottom: none; border-radius: 14px 14px 0 0;
+    padding: 8px 12px 10px; text-align: center;
+    box-shadow: 0 -6px 22px rgba(14, 165, 233, 0.22), inset 0 1px 0 rgba(248, 250, 252, 0.25);
+    overflow: hidden;
+    animation: slideJamAndShake 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  /* Выезд наверх -> попытка задвинуться обратно -> застревание с висящими хвостами цифр и тряской */
+  @keyframes slideJamAndShake {
+    0%   { transform: translateY(58px); }
+    24%  { transform: translateY(-8px); }
+    46%  { transform: translateY(34px); }
+    54%  { transform: translateY(30px) rotate(-0.7deg); }
+    62%  { transform: translateY(35px) rotate(0.7deg); }
+    70%  { transform: translateY(31px) rotate(-0.5deg); }
+    78%  { transform: translateY(34px) rotate(0.5deg); }
+    86%  { transform: translateY(32px) rotate(-0.4deg); }
+    94%  { transform: translateY(34px) rotate(0.4deg); }
+    100% { transform: translateY(33px) rotate(0deg); }
+  }
+  .jammed-slide-panel.jitter {
+    animation: stuckMicroShake 0.14s infinite alternate;
+  }
+  @keyframes stuckMicroShake {
+    0%   { transform: translate(0px, 33px) rotate(-0.45deg); }
+    50%  { transform: translate(1px, 32px) rotate(0.45deg); }
+    100% { transform: translate(-1px, 34px) rotate(-0.3deg); }
+  }
+
+  .code-slots { display: flex; justify-content: center; gap: 10px; align-items: center; }
   .code-digit {
-    width: 46px; height: 54px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-    font-size: 30px; font-weight: 800; color: #e2e8f0;
-    background: rgba(15, 23, 42, 0.85); border: 1.5px solid rgba(56, 189, 248, 0.45);
-    text-shadow: 0 0 12px rgba(125, 211, 252, 0.65); transition: 0.15s;
+    width: 44px; height: 54px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
+    font-size: 36px; font-weight: 900; line-height: 1; color: #e2e8f0;
+    background: rgba(2, 6, 23, 0.9); border: 1.5px solid rgba(56, 189, 248, 0.5);
+    text-shadow: 0 0 12px rgba(125, 211, 252, 0.8); transition: 0.15s;
   }
   .code-digit.done {
-    background: rgba(14, 165, 233, 0.25); border-color: #cbd5e1; color: #ffffff;
-    box-shadow: 0 0 15px rgba(56, 189, 248, 0.45); transform: scale(1.05);
+    background: rgba(14, 165, 233, 0.3); border-color: #f8fafc; color: #ffffff;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
   }
-  .code-digit.error { border-color: #ef4444; background: rgba(239, 68, 68, 0.25); }
+  .code-digit.error { border-color: #ef4444; background: rgba(239, 68, 68, 0.35); }
+
+  /* Нижняя металлическая переборка кабины, в которую упирается и застревает панель */
+  .cockpit-bulkhead {
+    position: relative; z-index: 4; width: 100%; height: 34px;
+    background: linear-gradient(180deg, #162238 0%, #070d19 100%);
+    border: 2px solid #475569; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(226, 232, 240, 0.25);
+  }
+  .screen-hint { font-size: 10px; color: #7dd3fc; letter-spacing: 1.3px; text-transform: uppercase; font-weight: bold; }
 
   /* Потёртый, слегка поломанный циферблат внизу */
   .keypad-chassis {
@@ -253,25 +309,30 @@
 
 <div id="bhCockpitOverlay">
   <div id="bhAlertBanner">⚠ ПОПАЛ! ⚠</div>
-  <div id="bhCountdown">10...</div>
 
-  <div class="cockpit-instruments">
-    <div class="gauge-box">
-      <div class="gauge-title">Гравитация дыры</div>
-      <div class="gauge-bar"><div class="gauge-fill" style="width:92%; background:linear-gradient(90deg,#38bdf8,#ef4444);"></div></div>
-      <div class="gauge-sub">9.8G • КРИТИЧНО</div>
+  <div class="cockpit-top-deck">
+    <div class="cockpit-instruments">
+      <div class="gauge-box">
+        <div class="gauge-title">Реактивная тяга</div>
+        <div class="gauge-bar"><div class="gauge-fill" id="thrusterGaugeFill"></div></div>
+        <div class="gauge-sub" id="thrusterGaugeText">ОЖИДАНИЕ</div>
+      </div>
+      <div class="cockpit-radar"><div class="radar-sweep"></div></div>
     </div>
-    <div class="cockpit-radar"><div class="radar-sweep"></div></div>
-    <div class="gauge-box">
-      <div class="gauge-title">Реактивная тяга</div>
-      <div class="gauge-bar"><div class="gauge-fill" id="thrusterGaugeFill"></div></div>
-      <div class="gauge-sub" id="thrusterGaugeText">ОЖИДАНИЕ</div>
+
+    <div class="timer-monitor-3d">
+      <div class="timer-mon-label">СБОЙ СИСТЕМЫ</div>
+      <div id="bhCountdown">10...</div>
     </div>
   </div>
 
-  <div class="cockpit-screen">
-    <div class="screen-hint">ВВЕДИТЕ КОД ЗАПУСКА РЕАКТИВНОЙ ТЯГИ</div>
-    <div class="code-slots" id="bhCodeSlots"></div>
+  <div class="cockpit-bay">
+    <div class="jammed-slide-panel" id="bhSlidePanel">
+      <div class="code-slots" id="bhCodeSlots"></div>
+    </div>
+    <div class="cockpit-bulkhead">
+      <div class="screen-hint">СБОЙ ПРИВОДА • ВВЕДИТЕ КОД ТЯГИ</div>
+    </div>
   </div>
 
   <div class="keypad-chassis">
@@ -561,6 +622,18 @@ document.addEventListener('DOMContentLoaded', function() {
     bhGame = { active: true, code: code, index: 0, count: 10, stepTimer: 2.0, tickCount: 0, targetHole: bh };
     bhCountdownEl.textContent = '10...';
     renderBhSlots(false);
+
+    const slidePanel = document.getElementById('bhSlidePanel');
+    if (slidePanel) {
+      slidePanel.classList.remove('jitter');
+      slidePanel.style.animation = 'none';
+      void slidePanel.offsetWidth; // перезапуск анимации выезда
+      slidePanel.style.animation = '';
+      setTimeout(function() {
+        if (bhGame.active) slidePanel.classList.add('jitter');
+      }, 2550);
+    }
+
     bhCockpitOverlay.classList.add('active');
     playScaryTick(10);
   }
