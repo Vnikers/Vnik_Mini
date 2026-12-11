@@ -620,7 +620,7 @@ function update(dt) {
   captureDecayTimer += dt;
   if (captureDecayTimer >= 1) {
     captureDecayTimer = 0;
-    state.captureLevel = Math.max(0, state.captureLevel - 0.55);
+    state.captureLevel = Math.max(0, +(state.captureLevel - 0.08).toFixed(2));
     if (state.captureLevel <= 0 && state.incomeBase > 0) {
       state.incomeBase = 0;
       updateCaptureUI();
@@ -1131,22 +1131,33 @@ function closeCapture() {
   document.getElementById('captureModal').classList.remove('open');
 }
 
+let capResultTimer = null;
+function showCapMessage(text, color, duration = 1500) {
+  const resultEl = document.getElementById('capResult');
+  resultEl.textContent = text;
+  resultEl.style.color = color;
+  resultEl.classList.remove('show');
+  void resultEl.offsetWidth;
+  resultEl.classList.add('show');
+  clearTimeout(capResultTimer);
+  capResultTimer = setTimeout(() => resultEl.classList.remove('show'), duration);
+}
+
 document.getElementById('capVillage').addEventListener('pointerdown', (e) => {
-  if (state.fatigue < 2) {
-    floatTexts.push({ x: W/2, y: H/2, text: 'Нет сил!', color: '#ef476f', life: 1.5, size: 20 });
+  if (state.fatigue < 1) {
+    showCapMessage('Нет сил!', '#ef476f', 1200);
+    Sound.playFail();
     return;
   }
   
-  state.fatigue -= 2;
-  state.stress = Math.min(100, state.stress + 15);
+  state.fatigue -= 1;
+  state.stress = Math.min(100, state.stress + 18);
+  updateCaptureUI();
   
   const effect = document.getElementById('capCastEffect');
   effect.classList.remove('active');
   void effect.offsetWidth;
   effect.classList.add('active');
-  
-  const resultEl = document.getElementById('capResult');
-  resultEl.classList.remove('show');
   
   setTimeout(() => {
     const roll = Math.random();
@@ -1154,20 +1165,17 @@ document.getElementById('capVillage').addEventListener('pointerdown', (e) => {
       const gain = Math.floor(Math.random() * 3) + 2;
       state.incomeBase += gain;
       state.captureLevel = Math.min(100, state.captureLevel + 10);
-      resultEl.textContent = 'Удача! +' + gain + ' 🪙/сек';
-      resultEl.style.color = '#06d6a0';
+      showCapMessage('Удача! +' + gain + ' 🪙/сек', '#06d6a0', 1500);
       Sound.playSuccess();
     } else {
-      resultEl.textContent = 'Не повезло...';
-      resultEl.style.color = '#ef476f';
+      showCapMessage('Не повезло...', '#ef476f', 1500);
       Sound.playFail();
     }
-    resultEl.classList.add('show');
-    setTimeout(() => resultEl.classList.remove('show'), 1500);
     
     if (state.stress >= 100) {
       state.debuffTimer = 180;
       state.stress = 0;
+      showCapMessage('ПЕРЕГРЕВ! Замок -30% ХП на 3 мин', '#ffbe0b', 2500);
       floatTexts.push({ x: W/2, y: H/2, text: 'ПЕРЕГРЕВ! Замок ослаблен на 3 минуты (-30% ХП)', color: '#ef476f', life: 4, size: 24 });
       baseHp = Math.min(getStats().baseHpMax, baseHp);
     }
