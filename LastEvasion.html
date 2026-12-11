@@ -964,7 +964,7 @@ document.addEventListener('DOMContentLoaded', function() {
       ballTimer: 3,
       dashState: 'idle', dashTimer: 15, dashTelegraph: 0, dashDirX: 0, dashDirY: 0, dashSpeed: 0,
       stoneState: 'idle', stoneTimer: 10, stoneRegen: 0,
-      evasionTimer: 0, evasionDir: 0,
+      evasionTimer: 0, evasionDir: 0, patrolPhase: 0,
       mouthGlow: 0, eyeGlow: 0.5,
       isStone: false,
       burnActive: false, burnTimer: 0, burnBeam: 0
@@ -1531,13 +1531,6 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!b) return;
 
     if (b.y < H * 0.2) b.y += 60 * dt;
-    if (b.evasionTimer > 0) {
-      b.evasionTimer -= dt;
-      b.x += b.evasionDir * 120 * dt;
-      b.x = Math.max(b.radius + 20, Math.min(W - b.radius - 20, b.x));
-    } else {
-      b.x = W / 2 + Math.sin(performance.now() * 0.001) * Math.min(160, W * 0.25);
-    }
     b.angle += dt * 0.4;
 
     if (b.isStone) {
@@ -1587,10 +1580,11 @@ document.addEventListener('DOMContentLoaded', function() {
         hp -= 4; invuln = 1.5; emitParticles(shipX, shipY, '#8a8a9a', 30, 2); playHit();
         if (hp <= 0) { hp = 0; gameOver(false); return; }
       }
-      if (b.x < 40 || b.x > W - 40 || b.y < 40 || b.y > H - 40) {
-        b.dashState = 'idle'; b.dashTimer = 15;
+      if (b.x < b.radius + 16 || b.x > W - b.radius - 16 || b.y < b.radius + 16 || b.y > H - b.radius - 16) {
+        b.dashState = 'idle';
+        b.dashTimer = 15;
         b.x = Math.max(b.radius + 20, Math.min(W - b.radius - 20, b.x));
-        b.y = Math.max(b.radius + 20, Math.min(H * 0.3, b.y));
+        b.y = Math.max(b.radius + 20, Math.min(H - b.radius - 20, b.y));
       }
     }
 
