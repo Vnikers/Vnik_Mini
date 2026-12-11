@@ -83,12 +83,9 @@
   .upgrade-grid { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-bottom: 8px; }
   .upgrade-card { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border-radius: 16px; background: rgba(15, 23, 42, 0.9); border: 2px solid rgba(56, 189, 248, 0.4); cursor: pointer; text-align: left; transition: 0.18s; color: #e2e8f0; }
   .upgrade-card:hover, .upgrade-card:active { border-color: #38bdf8; background: rgba(56, 189, 248, 0.18); transform: scale(1.01); }
-  .upgrade-card.digit { border-color: rgba(120, 120, 130, 0.5); }
-  .upgrade-card.digit:hover { border-color: #c0c8d8; background: rgba(160, 170, 190, 0.12); }
   .upgrade-icon { font-size: 30px; flex-shrink: 0; width: 46px; text-align: center; }
   .upgrade-info { flex: 1; }
   .upgrade-title { font-size: 15px; font-weight: bold; color: #7dd3fc; margin-bottom: 3px; }
-  .upgrade-card.digit .upgrade-title { color: #d8dde8; }
   .upgrade-desc { font-size: 12px; color: #94a3b8; line-height: 1.35; }
   .upgrade-lvl { font-size: 11px; color: #fbbf24; margin-top: 3px; }
 
@@ -949,7 +946,6 @@ document.addEventListener('DOMContentLoaded', function() {
     if (activeSkills.laser > 0) addSkillBadge('🔫 ' + activeSkills.laser.toFixed(1) + 'с');
     if (activeSkills.grenade > 0) addSkillBadge('💣 ' + activeSkills.grenade.toFixed(1) + 'с');
     if (activeSkills.mines > 0) addSkillBadge('💠 ' + activeSkills.mines.toFixed(1) + 'с');
-    if (upgrades.digit > 0) addSkillBadge('⬡ Цифра ' + upgrades.digit);
   }
 
   function getDamageStage() {
@@ -971,32 +967,26 @@ document.addEventListener('DOMContentLoaded', function() {
     upgradeSub.textContent = 'Выберите улучшение оборудования';
 
     upgradeGrid.innerHTML = '';
-    const engLvl = upgrades.engine, dmgLvl = upgrades.damage, hullLvl = upgrades.hull, digLvl = upgrades.digit;
+    const engLvl = upgrades.engine, dmgLvl = upgrades.damage, hullLvl = upgrades.hull;
 
     const cards = [
       {
-        icon: '🚀', title: 'Реактивный двигатель', cls: '',
-        desc: 'Увеличивает скорость корабля.',
-        lvl: 'Уровень ' + (engLvl + 1) + ' → скорость +12%',
-        action: function() { upgrades.engine++; baseSpeed = 300 * Math.pow(1.12, upgrades.engine); closeUpgradeMenu(); }
+        icon: '🚀', title: 'Форсаж двигателя', cls: '',
+        desc: 'Существенно повышает манёвренность и максимальную скорость корабля.',
+        lvl: 'Уровень ' + (engLvl + 1) + ' → скорость +25%',
+        action: function() { upgrades.engine++; baseSpeed = 300 * Math.pow(1.25, upgrades.engine); closeUpgradeMenu(); }
       },
       {
-        icon: '💥', title: 'Увеличение урона', cls: '',
-        desc: 'Повышает урон выстрелов.',
-        lvl: 'Уровень ' + (dmgLvl + 1) + ' → урон +10%',
-        action: function() { upgrades.damage++; bulletDamage = 1 * Math.pow(1.10, upgrades.damage); closeUpgradeMenu(); }
+        icon: '💥', title: 'Плазменный усилитель', cls: '',
+        desc: 'Мощно увеличивает базовый урон всех орудий корабля.',
+        lvl: 'Уровень ' + (dmgLvl + 1) + ' → урон +30%',
+        action: function() { upgrades.damage++; bulletDamage = 1 * Math.pow(1.30, upgrades.damage); closeUpgradeMenu(); }
       },
       {
-        icon: '🛡️', title: 'Улучшение фюзеляжа', cls: '',
-        desc: 'Увеличивает максимальный запас прочности.',
-        lvl: 'Уровень ' + (hullLvl + 1) + ' → макс. HP +1',
-        action: function() { upgrades.hull++; maxHp += 1; hp = Math.min(maxHp, hp + 1); closeUpgradeMenu(); }
-      },
-      {
-        icon: '⬡', title: 'Цифра', cls: 'digit',
-        desc: 'При прокачке улучшается незаменимость. Серебристое свечение под кораблём, и шанс выпустить ракету в ближайшую цель. Бонус растёт с уровнем.',
-        lvl: 'Уровень ' + (digLvl + 1) + ' → ракета чаще и сильнее',
-        action: function() { upgrades.digit++; rocketTimer = 0; closeUpgradeMenu(); }
+        icon: '🛡️', title: 'Титановый фюзеляж', cls: '',
+        desc: 'Укрепляет корпус и мгновенно восстанавливает часть прочности.',
+        lvl: 'Уровень ' + (hullLvl + 1) + ' → макс. HP +3 и ремонт +3 HP',
+        action: function() { upgrades.hull++; maxHp += 3; hp = Math.min(maxHp, hp + 3); closeUpgradeMenu(); }
       }
     ];
 
@@ -1253,14 +1243,14 @@ document.addEventListener('DOMContentLoaded', function() {
           addScore(80 + wave * 12, false);
           waveEl.textContent = wave;
           if (wave % 10 === 0 && !boss) spawnBoss();
-          else {
-            if (wave % 2 === 0) { pendingUpgrades++; showUpgradeMenu(); }
-            else {
-              if (hp < maxHp) {
-                const heal = Math.max(1, Math.round(maxHp * 0.10));
-                hp = Math.min(maxHp, hp + heal);
-                showRepairToast();
-              }
+          else if (wave % 3 === 0) {
+            pendingUpgrades++;
+            showUpgradeMenu();
+          } else {
+            if (hp < maxHp) {
+              const heal = Math.max(1, Math.round(maxHp * 0.10));
+              hp = Math.min(maxHp, hp + heal);
+              showRepairToast();
             }
           }
         }
@@ -1609,15 +1599,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
   function drawPlayerShip() {
     if (!gameRunning) return;
-    // Digit — silver neon shadow
-    if (upgrades.digit > 0) {
-      const glowR = 20 + upgrades.digit * 3;
-      const g = ctx.createRadialGradient(shipX, shipY + 8, 0, shipX, shipY + 8, glowR);
-      g.addColorStop(0, 'rgba(200, 210, 230, ' + (0.08 + upgrades.digit * 0.03) + ')');
-      g.addColorStop(1, 'rgba(200, 210, 230, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.ellipse(shipX, shipY + 6, glowR, glowR * 0.5, 0, 0, Math.PI * 2); ctx.fill();
-    }
     for (let i = 0; i < trail.length; i++) {
       const ratio = i / trail.length;
       ctx.beginPath(); ctx.arc(trail[i].x, trail[i].y, 6.5 * ratio, 0, Math.PI * 2);
