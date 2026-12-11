@@ -9,592 +9,293 @@
 <title>Vnik Mini Games — а я Никита...</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><filter id='glow'><feGaussianBlur stdDeviation='3' result='blur'/><feMerge><feMergeNode in='blur'/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs><text x='50' y='75' font-family='Arial,sans-serif' font-weight='900' font-size='80' text-anchor='middle' fill='%2338bdf8' stroke='%23a78bfa' stroke-width='4' filter='url(%23glow)'>V</text></svg>">
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-html{
-  color-scheme:dark;
-  background-color:#02040a;
-}
-body{
-  background-color:#060b18;
-  background-image:radial-gradient(circle at 50% 10%,#0e1a33 0%,#060b18 55%,#02040a 100%);
-  color:#e2e8f8;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
-  font-size:16px;line-height:1.5;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;position:relative
-}
-body::before{
-  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:
-    radial-gradient(ellipse 55% 42% at 20% 32%,rgba(117,125,204,.16),transparent 70%),
-    radial-gradient(ellipse 50% 45% at 82% 62%,rgba(133,146,204,.14),transparent 70%),
-    radial-gradient(circle at 50% 85%,rgba(88,101,185,.15),transparent 65%);
-  animation:nebula 14s ease-in-out infinite alternate
-}
-@keyframes nebula{0%{transform:scale(1);opacity:.85}100%{transform:scale(1.04);opacity:1}}
-#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{color-scheme:dark;background-color:#02040a}
+  body{
+    background-color:#060b18;
+    background-image:radial-gradient(circle at 50% 10%,#0e1a33 0%,#060b18 55%,#02040a 100%);
+    color:#e2e8f8;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:16px;line-height:1.5;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;position:relative
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(ellipse 55% 42% at 20% 32%,rgba(117,125,204,.16),transparent 70%),
+      radial-gradient(ellipse 50% 45% at 82% 62%,rgba(133,146,204,.14),transparent 70%),
+      radial-gradient(circle at 50% 85%,rgba(88,101,185,.15),transparent 65%);
+    animation:nebula 14s ease-in-out infinite alternate
+  }
+  @keyframes nebula{0%{transform:scale(1);opacity:.85}100%{transform:scale(1.04);opacity:1}}
+  #bg{position:fixed;inset:0;z-index:0;pointer-events:none}
 
-#radio{
-  position:fixed;top:16px;right:18px;z-index:20;width:48px;height:31px;border-radius:6px;cursor:pointer;
-  background:linear-gradient(180deg,#25324d,#121929);border:1px solid rgba(133,146,204,.35);
-  box-shadow:0 4px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.15);
-  display:flex;align-items:center;justify-content:space-between;padding:4px 6px;
-  transition:box-shadow .35s ease,border-color .35s ease,transform .2s ease
-}
-#radio::before{
-  content:"";position:absolute;top:-7px;right:9px;width:22px;height:2px;
-  background:linear-gradient(90deg,#757dcc,#cbd5e1);transform:rotate(-16deg);transform-origin:right center;border-radius:1px
-}
-#radio:hover{
-  border-color:rgba(125,211,252,.65);
-  box-shadow:0 4px 14px rgba(56,189,248,.28),inset 0 0 8px rgba(56,189,248,.2)
-}
-.r-dial{
-  width:23px;height:19px;border-radius:3px;background:#080d18;border:1px solid rgba(117,125,204,.25);
-  display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:3px 2px;overflow:hidden
-}
-.r-dial i{display:block;width:2px;height:3px;background:#5b6999;border-radius:1px;transition:background .3s}
-#radio.on .r-dial i{background:#7dd3fc;animation:eq .7s ease-in-out infinite alternate}
-#radio.on .r-dial i:nth-child(2){animation-delay:.18s}
-#radio.on .r-dial i:nth-child(3){animation-delay:.36s}
-#radio.on .r-dial i:nth-child(4){animation-delay:.12s}
-@keyframes eq{0%{height:3px}100%{height:12px}}
-.r-btn{
-  width:8px;height:8px;border-radius:50%;background:#5c1d28;border:1px solid rgba(248,113,113,.35);
-  box-shadow:0 0 4px rgba(220,38,38,.45);transition:all .3s ease
-}
-#radio.on .r-btn{
-  background:#ef4444;border-color:#fca5a5;
-  box-shadow:0 0 8px #ef4444,0 0 14px rgba(239,68,68,.75)
-}
+  #radio{
+    position:fixed;top:16px;right:18px;z-index:20;width:48px;height:31px;border-radius:6px;cursor:pointer;
+    background:linear-gradient(180deg,#25324d,#121929);border:1px solid rgba(133,146,204,.35);
+    box-shadow:0 4px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.15);
+    display:flex;align-items:center;justify-content:space-between;padding:4px 6px;
+    transition:box-shadow .35s ease,border-color .35s ease,transform .2s ease
+  }
+  #radio::before{
+    content:"";position:absolute;top:-7px;right:9px;width:22px;height:2px;
+    background:linear-gradient(90deg,#757dcc,#cbd5e1);transform:rotate(-16deg);transform-origin:right center;border-radius:1px
+  }
+  #radio:hover{
+    border-color:rgba(125,211,252,.65);
+    box-shadow:0 4px 14px rgba(56,189,248,.28),inset 0 0 8px rgba(56,189,248,.2)
+  }
+  .r-dial{
+    width:23px;height:19px;border-radius:3px;background:#080d18;border:1px solid rgba(117,125,204,.25);
+    display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:3px 2px;overflow:hidden
+  }
+  .r-dial i{display:block;width:2px;height:3px;background:#5b6999;border-radius:1px;transition:background .3s}
+  #radio.on .r-dial i{background:#7dd3fc;animation:eq .7s ease-in-out infinite alternate}
+  #radio.on .r-dial i:nth-child(2){animation-delay:.18s}
+  #radio.on .r-dial i:nth-child(3){animation-delay:.36s}
+  #radio.on .r-dial i:nth-child(4){animation-delay:.12s}
+  @keyframes eq{0%{height:3px}100%{height:12px}}
+  .r-btn{
+    width:8px;height:8px;border-radius:50%;background:#5c1d28;border:1px solid rgba(248,113,113,.35);
+    box-shadow:0 0 4px rgba(220,38,38,.45);transition:all .3s ease
+  }
+  #radio.on .r-btn{
+    background:#ef4444;border-color:#fca5a5;
+    box-shadow:0 0 8px #ef4444,0 0 14px rgba(239,68,68,.75)
+  }
 
-header{text-align:center;padding:2.9rem 1rem 1.7rem;position:relative;z-index:1} 
-header h1{
-  display:inline-block;position:relative;font-size:clamp(2.3rem,5.2vw,3.55rem);font-weight:800;
-  letter-spacing:4px;text-transform:uppercase;color:#d6e4ff;
-  text-shadow:0 0 14px rgba(125,211,252,.38),0 0 28px rgba(56,189,248,.22);
-  animation:subtleFlicker 7s ease-in-out infinite
-}
-header h1::after{
-  content:"VNIK MINI GAMES";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(105deg,
-    transparent 0%,
-    rgba(2,4,10,.78) 18%,
-    transparent 34%,
-    rgba(255,255,255,.92) 50%,
-    rgba(125,211,252,.85) 56%,
-    transparent 70%,
-    rgba(2,4,10,.75) 86%,
-    transparent 100%);
-  background-size:260% 100%;
-  background-clip:text;
-  -webkit-background-clip:text;
-  color:transparent;
-  -webkit-text-fill-color:transparent;
-  animation:counterFlow 8.5s linear infinite
-}
-@keyframes subtleFlicker{
-  0%,100%{opacity:.97;text-shadow:0 0 14px rgba(125,211,252,.36),0 0 26px rgba(56,189,248,.2)}
-  48%{opacity:1;text-shadow:0 0 18px rgba(125,211,252,.5),0 0 34px rgba(56,189,248,.3)}
-  50%{opacity:.93;text-shadow:0 0 11px rgba(125,211,252,.28)}
-  52%{opacity:1;text-shadow:0 0 17px rgba(125,211,252,.46),0 0 30px rgba(56,189,248,.26)}
-}
-@keyframes counterFlow{
-  0%{background-position:130% 0}
-  50%{background-position:0% 0}
-  100%{background-position:-130% 0}
-}
-.sub-bg{
-  margin-top:.32rem;font-size:.66rem;letter-spacing:2.4px;text-transform:uppercase;
-  color:rgba(165,180,252,.26);font-weight:500;user-select:none
-}
+  header{text-align:center;padding:2.9rem 1rem 1.7rem;position:relative;z-index:1}
+  header h1{
+    display:inline-block;position:relative;font-size:clamp(2.3rem,5.2vw,3.55rem);font-weight:800;
+    letter-spacing:4px;text-transform:uppercase;color:#d6e4ff;
+    text-shadow:0 0 14px rgba(125,211,252,.38),0 0 28px rgba(56,189,248,.22);
+    animation:subtleFlicker 7s ease-in-out infinite
+  }
+  header h1::after{
+    content:"VNIK MINI GAMES";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(105deg,
+      transparent 0%,rgba(2,4,10,.78) 18%,transparent 34%,rgba(255,255,255,.92) 50%,
+      rgba(125,211,252,.85) 56%,transparent 70%,rgba(2,4,10,.75) 86%,transparent 100%);
+    background-size:260% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;
+    -webkit-text-fill-color:transparent;animation:counterFlow 8.5s linear infinite
+  }
+  @keyframes subtleFlicker{
+    0%,100%{opacity:.97;text-shadow:0 0 14px rgba(125,211,252,.36),0 0 26px rgba(56,189,248,.2)}
+    48%{opacity:1;text-shadow:0 0 18px rgba(125,211,252,.5),0 0 34px rgba(56,189,248,.3)}
+    50%{opacity:.93;text-shadow:0 0 11px rgba(125,211,252,.28)}
+    52%{opacity:1;text-shadow:0 0 17px rgba(125,211,252,.46),0 0 30px rgba(56,189,248,.26)}
+  }
+  @keyframes counterFlow{
+    0%{background-position:130% 0}
+    50%{background-position:0% 0}
+    100%{background-position:-130% 0}
+  }
+  .sub-bg{
+    margin-top:.32rem;font-size:.66rem;letter-spacing:2.4px;text-transform:uppercase;
+    color:rgba(165,180,252,.26);font-weight:500;user-select:none
+  }
 
-main{max-width:1060px;width:100%;margin:0 auto;padding:.6rem 1.5rem 6.2rem;flex:1;position:relative;z-index:10;pointer-events:none}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.35rem;pointer-events:auto}
-@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:580px){.grid{grid-template-columns:1fr}}
+  main{max-width:1060px;width:100%;margin:0 auto;padding:.6rem 1.5rem 6.2rem;flex:1;position:relative;z-index:10;pointer-events:none}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.35rem;pointer-events:auto}
+  @media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:580px){.grid{grid-template-columns:1fr}}
 
-article{
-  position:relative;border-radius:14px;padding:1.05rem;
-  display:flex;flex-direction:column;justify-content:space-between;gap:.82rem;
-  background:
-    radial-gradient(ellipse 80% 55% at 25% 18%,rgba(133,146,204,.16),transparent 65%),
-    radial-gradient(ellipse 70% 50% at 78% 82%,rgba(117,125,204,.12),transparent 65%),
-    repeating-linear-gradient(122deg,rgba(255,255,255,.025) 0px,rgba(255,255,255,.025) 1px,transparent 1px,transparent 6px),
-    repeating-linear-gradient(38deg,rgba(117,125,204,.02) 0px,rgba(117,125,204,.02) 1px,transparent 1px,transparent 11px),
-    linear-gradient(145deg,#202c47 0%,#141d31 52%,#0d1424 100%);
-  border:1px solid rgba(133,146,204,.32);
-  box-shadow:
-    0 14px 28px rgba(1,3,10,.78),
-    0 5px 12px rgba(5,10,24,.65),
-    inset 0 1px 0 rgba(203,213,245,.28),
-    inset 0 -1px 0 rgba(5,8,18,.8);
-  transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s ease,border-color .35s ease
-}
-article:has(a:hover){
-  transform:translateY(-2px);
-  border-color:rgba(165,180,252,.52);
-  box-shadow:
-    0 18px 34px rgba(1,3,10,.88),
-    0 6px 16px rgba(117,125,204,.22),
-    inset 0 1px 0 rgba(224,231,255,.42),
-    inset 0 -1px 0 rgba(5,8,18,.85)
-}
+  article{
+    position:relative;border-radius:14px;padding:1.05rem;
+    display:flex;flex-direction:column;justify-content:space-between;gap:.82rem;
+    background:
+      radial-gradient(ellipse 80% 55% at 25% 18%,rgba(133,146,204,.16),transparent 65%),
+      radial-gradient(ellipse 70% 50% at 78% 82%,rgba(117,125,204,.12),transparent 65%),
+      repeating-linear-gradient(122deg,rgba(255,255,255,.025) 0px,rgba(255,255,255,.025) 1px,transparent 1px,transparent 6px),
+      repeating-linear-gradient(38deg,rgba(117,125,204,.02) 0px,rgba(117,125,204,.02) 1px,transparent 1px,transparent 11px),
+      linear-gradient(145deg,#202c47 0%,#141d31 52%,#0d1424 100%);
+    border:1px solid rgba(133,146,204,.32);
+    box-shadow:
+      0 14px 28px rgba(1,3,10,.78),0 5px 12px rgba(5,10,24,.65),
+      inset 0 1px 0 rgba(203,213,245,.28),inset 0 -1px 0 rgba(5,8,18,.8);
+    transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s ease,border-color .35s ease
+  }
+  article:has(a:hover){
+    transform:translateY(-2px);border-color:rgba(165,180,252,.52);
+    box-shadow:
+      0 18px 34px rgba(1,3,10,.88),0 6px 16px rgba(117,125,204,.22),
+      inset 0 1px 0 rgba(224,231,255,.42),inset 0 -1px 0 rgba(5,8,18,.85)
+  }
 
-.game-preview{
-  height:122px;border-radius:9px;display:flex;align-items:center;justify-content:center;
-  position:relative;overflow:hidden;
-  border:1px solid rgba(117,125,204,.26);
-  background:radial-gradient(circle at center,#0d1930,#050a14);
-  box-shadow:inset 0 4px 14px rgba(0,0,0,.75),0 1px 0 rgba(203,213,245,.15)
-}
-.game-preview::after{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.04) 0%,transparent 42%,rgba(0,0,0,.38) 100%)
-}
+  .game-preview{
+    height:122px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+    position:relative;overflow:hidden;
+    border:1px solid rgba(117,125,204,.26);
+    background:radial-gradient(circle at center,#0d1930,#050a14);
+    box-shadow:inset 0 4px 14px rgba(0,0,0,.75),0 1px 0 rgba(203,213,245,.15)
+  }
+  .game-preview::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.04) 0%,transparent 42%,rgba(0,0,0,.38) 100%)
+  }
 
-h3{font-size:1.12rem;font-weight:700;color:#eef2ff;letter-spacing:.3px;margin-bottom:.12rem}
-.genre{font-size:.8rem;color:#a5b4fc;opacity:.82}
+  h3{font-size:1.12rem;font-weight:700;color:#eef2ff;letter-spacing:.3px;margin-bottom:.12rem}
+  .genre{font-size:.8rem;color:#a5b4fc;opacity:.82}
 
-article a{
-  display:block;text-align:center;padding:.6rem .9rem;border-radius:8px;text-decoration:none;
-  font-weight:700;letter-spacing:1.1px;text-transform:uppercase;font-size:.82rem;
-  color:#dce6ff;
-  background:linear-gradient(180deg,rgba(46,61,99,.78) 0%,rgba(24,34,58,.92) 100%);
-  border:1px solid rgba(133,146,204,.34);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 8px rgba(0,0,0,.45);
-  transition:color .8s ease,text-shadow .8s ease,border-color .4s ease
-}
-article a:hover{
-  color:#fef08a;
-  text-shadow:0 0 8px rgba(254,240,138,.85),0 0 16px rgba(250,204,21,.55);
-  border-color:rgba(165,180,252,.5)
-}
+  /* Обновленная кнопка "Играть" с микро-тряской */
+  article a{
+    display:block;text-align:center;padding:.6rem .9rem;border-radius:8px;text-decoration:none;
+    font-weight:700;letter-spacing:1.1px;text-transform:uppercase;font-size:.82rem;
+    color:#dce6ff;
+    background:linear-gradient(180deg,rgba(46,61,99,.78) 0%,rgba(24,34,58,.92) 100%);
+    border:1px solid rgba(133,146,204,.34);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 8px rgba(0,0,0,.45);
+    transition:color .8s ease,text-shadow .8s ease,border-color .4s ease,box-shadow .4s ease;
+    position: relative;
+  }
+  article a:hover{
+    color:#fef08a;text-shadow:0 0 8px rgba(254,240,138,.85),0 0 16px rgba(250,204,21,.55);
+    border-color:rgba(165,180,252,.5);
+    animation: btnShake 0.2s linear infinite;
+  }
+  @keyframes btnShake {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(1px, 1px); }
+    50% { transform: translate(-1px, -1px); }
+    75% { transform: translate(1px, -1px); }
+    100% { transform: translate(-1px, 1px); }
+  }
 
-/* ========================================= */
-/* НОВОЕ ПРЕВЬЮ ДЛЯ DRAGOFIREFly             */
-/* ========================================= */
-.p-drago {
-  background: radial-gradient(circle at 30% 80%, #1a1030 0%, #050a14 80%);
-}
+  /* === ПРЕВЬЮ ДЛЯ DFF === */
+  .p-drago { background: radial-gradient(circle at 30% 80%, #1a1030 0%, #050a14 80%); }
+  .df-castle { position: absolute; bottom: 15px; left: 20px; width: 40px; height: 45px; z-index: 2; }
+  .df-castle-base { position: absolute; bottom: 0; width: 100%; height: 30px; background: linear-gradient(180deg, #4a5568 0%, #2d3748 100%); border-radius: 2px; border: 1px solid #0e111a; }
+  .df-castle-tower { position: absolute; bottom: 30px; left: 10px; width: 20px; height: 15px; background: linear-gradient(180deg, #718096 0%, #4a5568 100%); border-radius: 2px 2px 0 0; border: 1px solid #0e111a; }
+  .df-castle-flag { position: absolute; top: -10px; left: 17px; width: 2px; height: 10px; background: #cbd5e1; }
+  .df-castle-flag::after { content: ""; position: absolute; top: 0; left: 2px; width: 8px; height: 6px; background: #38bdf8; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  .df-cannon { position: absolute; bottom: 35px; left: 35px; width: 15px; height: 8px; background: #a0aec0; border-radius: 4px; border: 1px solid #0e111a; z-index: 3; transform: rotate(-15deg); }
+  .df-cannon::after { content: ""; position: absolute; top: -2px; right: -4px; width: 6px; height: 12px; background: #cbd5e1; border-radius: 2px; }
+  .df-projectile { position: absolute; bottom: 45px; left: 45px; width: 8px; height: 8px; background: #fef08a; border-radius: 50%; box-shadow: 0 0 10px #fef08a, 0 0 20px #ff7b00; z-index: 3; animation: shootProjectile 1.5s linear infinite; }
+  .df-enemy { position: absolute; bottom: 15px; width: 12px; height: 16px; background: #ef4444; border-radius: 4px 4px 2px 2px; border: 1px solid #0e111a; z-index: 1; }
+  .df-enemy.e1 { right: -20px; animation: runEnemy 2.5s linear infinite; animation-delay: 0s; }
+  .df-enemy.e2 { right: -20px; animation: runEnemy 2.5s linear infinite; animation-delay: 0.8s; background: #a78bfa; }
+  .df-enemy.e3 { right: -20px; animation: runEnemy 2.5s linear infinite; animation-delay: 1.6s; background: #4ade80; }
+  .df-dragon { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); width: 60px; height: 30px; z-index: 4; animation: dragonFly 3s ease-in-out infinite alternate; }
+  .df-bat-wing-left, .df-bat-wing-right { position: absolute; width: 25px; height: 20px; background: #38bdf8; top: 5px; filter: drop-shadow(0 0 6px rgba(56,189,248,0.8)); }
+  .df-bat-wing-left { left: 5px; clip-path: polygon(100% 20%, 0 0, 20% 50%, 0 100%, 100% 80%); transform-origin: right center; animation: flapLeft 0.4s infinite alternate ease-in-out; }
+  .df-bat-wing-right { right: 5px; clip-path: polygon(0 20%, 100% 0, 80% 50%, 100% 100%, 0 80%); transform-origin: left center; animation: flapRight 0.4s infinite alternate ease-in-out; }
+  .df-bat-body { position: absolute; left: 25px; top: 8px; width: 10px; height: 14px; background: #e0f2fe; border-radius: 50% 50% 20% 20%; z-index: 5; box-shadow: 0 0 8px #e0f2fe; }
+  .df-bat-head { position: absolute; left: 27px; top: 4px; width: 6px; height: 6px; background: #e0f2fe; border-radius: 50%; z-index: 6; }
+  .df-bat-eye { position: absolute; left: 29px; top: 5px; width: 2px; height: 2px; background: #a78bfa; border-radius: 50%; box-shadow: 0 0 4px #a78bfa; z-index: 7; }
 
-/* Замок (Цитадель) */
-.df-castle {
-  position: absolute;
-  bottom: 15px;
-  left: 20px;
-  width: 40px;
-  height: 45px;
-  z-index: 2;
-}
-.df-castle-base {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  height: 30px;
-  background: linear-gradient(180deg, #4a5568 0%, #2d3748 100%);
-  border-radius: 2px;
-  border: 1px solid #0e111a;
-}
-.df-castle-tower {
-  position: absolute;
-  bottom: 30px;
-  left: 10px;
-  width: 20px;
-  height: 15px;
-  background: linear-gradient(180deg, #718096 0%, #4a5568 100%);
-  border-radius: 2px 2px 0 0;
-  border: 1px solid #0e111a;
-}
-.df-castle-flag {
-  position: absolute;
-  top: -10px;
-  left: 17px;
-  width: 2px;
-  height: 10px;
-  background: #cbd5e1;
-}
-.df-castle-flag::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 2px;
-  width: 8px;
-  height: 6px;
-  background: #38bdf8;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
+  @keyframes shootProjectile { 0% { transform: translate(0, 0) scale(0.5); opacity: 1; } 20% { transform: translate(10px, -5px) scale(1); opacity: 1; } 100% { transform: translate(80px, -20px) scale(1); opacity: 0; } }
+  @keyframes runEnemy { 0% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-120px); opacity: 0; } }
+  @keyframes dragonFly { 0% { transform: translateX(-50%) translateY(0); } 100% { transform: translateX(-50%) translateY(-6px); } }
+  @keyframes flapLeft { 0% { transform: rotate(-10deg) scaleY(0.8); } 100% { transform: rotate(15deg) scaleY(1.1); } }
+  @keyframes flapRight { 0% { transform: rotate(10deg) scaleY(0.8); } 100% { transform: rotate(-15deg) scaleY(1.1); } }
 
-/* Пушка и снаряд */
-.df-cannon {
-  position: absolute;
-  bottom: 35px;
-  left: 35px;
-  width: 15px;
-  height: 8px;
-  background: #a0aec0;
-  border-radius: 4px;
-  border: 1px solid #0e111a;
-  z-index: 3;
-  transform: rotate(-15deg);
-}
-.df-cannon::after {
-  content: "";
-  position: absolute;
-  top: -2px; right: -4px;
-  width: 6px; height: 12px;
-  background: #cbd5e1;
-  border-radius: 2px;
-}
-.df-projectile {
-  position: absolute;
-  bottom: 45px;
-  left: 45px;
-  width: 8px;
-  height: 8px;
-  background: #fef08a;
-  border-radius: 50%;
-  box-shadow: 0 0 10px #fef08a, 0 0 20px #ff7b00;
-  z-index: 3;
-  animation: shootProjectile 1.5s linear infinite;
-}
+  /* === ОСТАЛЬНЫЕ ПРЕВЬЮ === */
+  .p-grid{ background-image:linear-gradient(rgba(117,125,204,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(117,125,204,.12) 1px,transparent 1px); background-size:18px 18px; animation:gridMove 8s linear infinite; }
+  @keyframes gridMove{0%{background-position:0 0}100%{background-position:18px 18px}}
+  .p-ev{background:radial-gradient(circle at 70% 50%,#141d3b,#050914)}
+  .ev-ship{ width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent; border-bottom:19px solid #7dd3fc;filter:drop-shadow(0 0 8px rgba(56,189,248,.75)); transform:translateX(-24px);animation:evade 3.2s ease-in-out infinite; }
+  .ev-hole{ width:32px;height:32px;border-radius:50%;background:#02040a; border:2px solid #8592cc;box-shadow:0 0 14px rgba(117,125,204,.65),inset 0 0 8px #757dcc; transform:translateX(20px);animation:holeSpin 4s linear infinite; }
+  @keyframes evade{0%,100%{transform:translate(-24px,-6px) rotate(12deg)}50%{transform:translate(-20px,7px) rotate(-10deg)}}
+  @keyframes holeSpin{0%{transform:translateX(20px) rotate(0deg)}100%{transform:translateX(20px) rotate(360deg)}}
+  .p-ug{gap:8px}
+  .ug-card{ padding:5px 9px;border-radius:6px;font-weight:800;font-size:1.15rem;letter-spacing:1px; color:#dbeafe;background:rgba(30,45,82,.75);border:1px solid rgba(133,146,204,.4); box-shadow:0 4px 10px rgba(0,0,0,.45);animation:floatCard 3s ease-in-out infinite; }
+  .ug-card:nth-child(2){color:#fef08a;border-color:rgba(250,204,21,.45);animation-delay:.5s}
+  .ug-card:nth-child(3){animation-delay:1s}
+  @keyframes floatCard{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  .p-sn{gap:5px}
+  .sn-s{width:13px;height:13px;border-radius:3px;background:#38bdf8;box-shadow:0 0 7px rgba(56,189,248,.6);animation:snakeWave 1.8s ease-in-out infinite}
+  .sn-s:nth-child(2){animation-delay:.15s}
+  .sn-s:nth-child(3){animation-delay:.3s}
+  .sn-s.h{background:#e0f2fe;box-shadow:0 0 10px #7dd3fc;animation-delay:.45s}
+  .sn-o{width:10px;height:10px;border-radius:50%;background:#c4b5fd;box-shadow:0 0 10px #a78bfa;margin-left:14px;animation:ffPulse 1.6s ease-in-out infinite}
+  @keyframes snakeWave{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  .p-rc { background: linear-gradient(180deg, #050a14 0%, #0d1930 100%); perspective: 100px; overflow: hidden; }
+  .rc-sky { position: absolute; inset: 0; background-image: radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.4) 0%, transparent 100%), radial-gradient(1px 1px at 80% 30%, rgba(255,255,255,0.3) 0%, transparent 100%), radial-gradient(1px 1px at 40% 10%, rgba(255,255,255,0.5) 0%, transparent 100%); }
+  .rc-road { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); width: 150%; height: 80px; background: linear-gradient(180deg, #0f172a 0%, #020617 100%); transform-origin: bottom center; transform: perspective(100px) rotateX(60deg); border-top: 2px solid #38bdf8; box-shadow: 0 -5px 15px rgba(56,189,248,0.2); }
+  .rc-line { position: absolute; left: 50%; width: 4px; height: 30px; background: #38bdf8; box-shadow: 0 0 8px #38bdf8; transform: translateX(-50%); animation: roadMove 0.4s linear infinite; }
+  .rc-line.l1 { animation-delay: 0s; top: 50px; }
+  .rc-line.l2 { animation-delay: 0.15s; top: 50px; }
+  .rc-line.l3 { animation-delay: 0.3s; top: 50px; }
+  .rc-car { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); width: 30px; height: 15px; z-index: 3; animation: carShake 0.1s infinite alternate; }
+  .rc-car-body { position: absolute; width: 100%; height: 100%; background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); border-radius: 4px 8px 2px 2px; border: 1px solid #0e111a; box-shadow: 0 0 15px rgba(56,189,248,0.6); }
+  .rc-car-light { position: absolute; bottom: 2px; left: -5px; width: 10px; height: 4px; background: #fef08a; box-shadow: 0 0 10px #fef08a; border-radius: 2px; }
+  .rc-speed { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0%, transparent 45%, rgba(255,255,255,0.1) 50%, transparent 55%, transparent 100%); animation: speedLines 0.2s linear infinite; opacity: 0.5; }
+  @keyframes roadMove { 0% { transform: translate(-50%, 0) scale(1); opacity: 1; } 100% { transform: translate(-50%, 40px) scale(0); opacity: 0; } }
+  @keyframes carShake { 0% { transform: translateX(-50%) translateY(0); } 100% { transform: translateX(-50%) translateY(-1px); } }
+  @keyframes speedLines { 0% { background-position: 0 0; } 100% { background-position: -200px 0; } }
 
-/* Враги (бегут справа налево) */
-.df-enemy {
-  position: absolute;
-  bottom: 15px;
-  width: 12px;
-  height: 16px;
-  background: #ef4444;
-  border-radius: 4px 4px 2px 2px;
-  border: 1px solid #0e111a;
-  z-index: 1;
-}
-.df-enemy.e1 { right: -20px; animation: runEnemy 2.5s linear infinite; animation-delay: 0s; }
-.df-enemy.e2 { right: -20px; animation: runEnemy 2.5s linear infinite; animation-delay: 0.8s; background: #a78bfa; }
-.df-enemy.e3 { right: -20px; animation: runEnemy 2.5s linear infinite; animation-delay: 1.6s; background: #4ade80; }
+  .bottom-layer{position:fixed;inset:auto 0 0 0;height:86px;z-index:1;pointer-events:none}
+  #sparks{position:absolute;bottom:0;left:0;pointer-events:none}
+  #badge{
+    position:absolute;bottom:10px;left:14px;font-size:.58rem;font-weight:700;letter-spacing:1.4px;
+    text-transform:uppercase;color:rgba(165,180,252,.62);transition:text-shadow .14s ease
+  }
+  
+  /* Новый эффект дракона */
+  .dragon-wrap{ position:absolute;bottom:12px;left:50%;transform:translateX(-50%); width:44px;height:44px;pointer-events:auto;display:flex;align-items:center;justify-content:center; }
+  .dragon-link{
+    position:relative;z-index:3;width:44px;height:44px;border-radius:50%;overflow:hidden;display:block;
+    border:1.5px solid rgba(153,27,27,.6);
+    box-shadow:0 6px 16px rgba(0,0,0,.9),0 0 12px rgba(153,27,27,.35);
+    transition:transform .16s cubic-bezier(.25,.8,.25,1),box-shadow .22s ease,border-color .22s ease;
+  }
+  .dragon-link::after{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:
+      radial-gradient(circle 4.5px at 56% 37%,rgba(255,30,66,.95) 0%,rgba(159,18,57,.7) 45%,transparent 100%),
+      radial-gradient(circle 3.5px at 68% 39%,rgba(255,30,66,.85) 0%,rgba(159,18,57,.6) 45%,transparent 100%);
+    mix-blend-mode:screen;transition:opacity .2s ease;
+  }
+  .dragon-wrap:hover .dragon-link::after{opacity:1}
+  .dragon-wrap:hover .dragon-link{
+    transform:translateY(2px) scale(.96);border-color:#be123c;
+    box-shadow:0 3px 8px rgba(0,0,0,.95),0 0 16px rgba(190,18,60,.85),0 0 32px rgba(136,19,55,.65),inset 0 2px 8px rgba(0,0,0,.75);
+  }
+  .dragon-wrap:active .dragon-link{
+    transform:translateY(4px) scale(.90) !important;border-color:#ff1e42;
+    box-shadow:0 1px 4px rgba(0,0,0,1),0 0 12px rgba(255,30,66,.9),inset 0 4px 12px rgba(0,0,0,.9);
+  }
+  .dragon-link img{width:100%;height:100%;object-fit:cover;display:block}
 
-/* Дракон (Бэт-силуэт) */
-.df-dragon {
-  position: absolute;
-  top: 15px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 60px;
-  height: 30px;
-  z-index: 4;
-  animation: dragonFly 3s ease-in-out infinite alternate;
-}
-.df-bat-wing-left, .df-bat-wing-right {
-  position: absolute;
-  width: 25px;
-  height: 20px;
-  background: #38bdf8;
-  top: 5px;
-  filter: drop-shadow(0 0 6px rgba(56,189,248,0.8));
-}
-.df-bat-wing-left {
-  left: 5px;
-  clip-path: polygon(100% 20%, 0 0, 20% 50%, 0 100%, 100% 80%);
-  transform-origin: right center;
-  animation: flapLeft 0.4s infinite alternate ease-in-out;
-}
-.df-bat-wing-right {
-  right: 5px;
-  clip-path: polygon(0 20%, 100% 0, 80% 50%, 100% 100%, 0 80%);
-  transform-origin: left center;
-  animation: flapRight 0.4s infinite alternate ease-in-out;
-}
-.df-bat-body {
-  position: absolute;
-  left: 25px;
-  top: 8px;
-  width: 10px;
-  height: 14px;
-  background: #e0f2fe;
-  border-radius: 50% 50% 20% 20%;
-  z-index: 5;
-  box-shadow: 0 0 8px #e0f2fe;
-}
-.df-bat-head {
-  position: absolute;
-  left: 27px;
-  top: 4px;
-  width: 6px;
-  height: 6px;
-  background: #e0f2fe;
-  border-radius: 50%;
-  z-index: 6;
-}
-.df-bat-eye {
-  position: absolute;
-  left: 29px;
-  top: 5px;
-  width: 2px;
-  height: 2px;
-  background: #a78bfa;
-  border-radius: 50%;
-  box-shadow: 0 0 4px #a78bfa;
-  z-index: 7;
-}
+  /* Быстрый огонь + медленный дым */
+  .dragon-fire{ position:absolute;top:52%;left:50%;width:0;height:0;z-index:4;pointer-events:none; }
+  .dragon-fire i:nth-child(1){
+    position:absolute;left:14px;top:-6px;width:24px;height:12px;opacity:0;border-radius:30% 70% 70% 30% / 50%;
+    background:radial-gradient(circle at 78% 50%,#ffffff 0%,#fef08a 30%,#f97316 68%,#be123c 100%);
+    box-shadow:0 0 12px #f97316,0 0 24px rgba(225,29,72,.85),-16px 0 14px rgba(249,115,22,.6);
+  }
+  .dragon-fire i:nth-child(2){
+    position:absolute;left:12px;top:-13px;width:20px;height:26px;opacity:0;border-radius:50%;filter:blur(1.5px);
+    background:radial-gradient(circle,#ffffff 15%,#fde047 45%,rgba(249,115,22,0) 75%);
+  }
+  .dragon-wrap.burst .dragon-fire i:nth-child(1){animation:sonicFireball .25s cubic-bezier(.15,.85,.35,1) forwards}
+  .dragon-wrap.burst .dragon-fire i:nth-child(2){animation:sonicCone .18s ease-out forwards}
+  @keyframes sonicFireball{
+    0%  {transform:translateX(0) scale(.6, .8);opacity:1}
+    20% {transform:translateX(40px) scale(1.5, .85);opacity:1}
+    100%{transform:translateX(55vw) scale(1.9, .65);opacity:0}
+  }
+  @keyframes sonicCone{
+    0%  {transform:scale(.3, .5);opacity:1}
+    45% {transform:scale(1.1, 1.45);opacity:.9}
+    100%{transform:scale(1.6, 1.8);opacity:0}
+  }
 
-@keyframes shootProjectile {
-  0% { transform: translate(0, 0) scale(0.5); opacity: 1; }
-  20% { transform: translate(10px, -5px) scale(1); opacity: 1; }
-  100% { transform: translate(80px, -20px) scale(1); opacity: 0; }
-}
-@keyframes runEnemy {
-  0% { transform: translateX(0); opacity: 1; }
-  100% { transform: translateX(-120px); opacity: 0; }
-}
-@keyframes dragonFly {
-  0% { transform: translateX(-50%) translateY(0); }
-  100% { transform: translateX(-50%) translateY(-6px); }
-}
-@keyframes flapLeft {
-  0% { transform: rotate(-10deg) scaleY(0.8); }
-  100% { transform: rotate(15deg) scaleY(1.1); }
-}
-@keyframes flapRight {
-  0% { transform: rotate(10deg) scaleY(0.8); }
-  100% { transform: rotate(-15deg) scaleY(1.1); }
-}
-
-/* === ОСТАЛЬНЫЕ ПРЕВЬЮ === */
-.p-grid{
-  background-image:linear-gradient(rgba(117,125,204,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(117,125,204,.12) 1px,transparent 1px);
-  background-size:18px 18px;animation:gridMove 8s linear infinite
-}
-@keyframes gridMove{0%{background-position:0 0}100%{background-position:18px 18px}}
-.tank{width:30px;height:19px;background:#38bdf8;border-radius:4px;position:relative;box-shadow:0 0 10px rgba(56,189,248,.65);animation:tankIdle 2.4s ease-in-out infinite}
-.tank::after{content:"";position:absolute;top:7px;right:-11px;width:13px;height:4px;background:#e0f2fe;border-radius:2px}
-.shot{width:7px;height:3px;border-radius:2px;background:#bae6fd;box-shadow:0 0 8px #38bdf8;margin-left:14px;animation:shoot 2.2s linear infinite}
-.tank.v3{background:#7dd3fc;box-shadow:0 0 12px rgba(125,211,252,.75)}
-.tank.v3::before{content:"";position:absolute;inset:-5px;border:1px solid rgba(165,180,252,.65);border-radius:7px;animation:shield 3s linear infinite}
-@keyframes tankIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
-@keyframes shoot{0%{transform:translateX(0);opacity:1}80%{transform:translateX(42px);opacity:.9}100%{transform:translateX(50px);opacity:0}}
-@keyframes shield{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:.95;transform:scale(1.06)}}
-
-.p-ev{background:radial-gradient(circle at 70% 50%,#141d3b,#050914)}
-.ev-ship{
-  width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;
-  border-bottom:19px solid #7dd3fc;filter:drop-shadow(0 0 8px rgba(56,189,248,.75));
-  transform:translateX(-24px);animation:evade 3.2s ease-in-out infinite
-}
-.ev-hole{
-  width:32px;height:32px;border-radius:50%;background:#02040a;
-  border:2px solid #8592cc;box-shadow:0 0 14px rgba(117,125,204,.65),inset 0 0 8px #757dcc;
-  transform:translateX(20px);animation:holeSpin 4s linear infinite
-}
-@keyframes evade{0%,100%{transform:translate(-24px,-6px) rotate(12deg)}50%{transform:translate(-20px,7px) rotate(-10deg)}}
-@keyframes holeSpin{0%{transform:translateX(20px) rotate(0deg)}100%{transform:translateX(20px) rotate(360deg)}}
-
-.p-ug{gap:8px}
-.ug-card{
-  padding:5px 9px;border-radius:6px;font-weight:800;font-size:1.15rem;letter-spacing:1px;
-  color:#dbeafe;background:rgba(30,45,82,.75);border:1px solid rgba(133,146,204,.4);
-  box-shadow:0 4px 10px rgba(0,0,0,.45);animation:floatCard 3s ease-in-out infinite
-}
-.ug-card:nth-child(2){color:#fef08a;border-color:rgba(250,204,21,.45);animation-delay:.5s}
-.ug-card:nth-child(3){animation-delay:1s}
-@keyframes floatCard{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-
-.p-sn{gap:5px}
-.sn-s{width:13px;height:13px;border-radius:3px;background:#38bdf8;box-shadow:0 0 7px rgba(56,189,248,.6);animation:snakeWave 1.8s ease-in-out infinite}
-.sn-s:nth-child(2){animation-delay:.15s}
-.sn-s:nth-child(3){animation-delay:.3s}
-.sn-s.h{background:#e0f2fe;box-shadow:0 0 10px #7dd3fc;animation-delay:.45s}
-.sn-o{width:10px;height:10px;border-radius:50%;background:#c4b5fd;box-shadow:0 0 10px #a78bfa;margin-left:14px;animation:ffPulse 1.6s ease-in-out infinite}
-@keyframes snakeWave{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-
-/* === НОВОЕ ПРЕВЬЮ ДЛЯ VRACE === */
-.p-rc {
-  background: linear-gradient(180deg, #050a14 0%, #0d1930 100%);
-  perspective: 100px;
-  overflow: hidden;
-}
-.rc-sky {
-  position: absolute;
-  inset: 0;
-  background-image: 
-    radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.4) 0%, transparent 100%),
-    radial-gradient(1px 1px at 80% 30%, rgba(255,255,255,0.3) 0%, transparent 100%),
-    radial-gradient(1px 1px at 40% 10%, rgba(255,255,255,0.5) 0%, transparent 100%);
-}
-.rc-road {
-  position: absolute;
-  bottom: -20px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 150%;
-  height: 80px;
-  background: linear-gradient(180deg, #0f172a 0%, #020617 100%);
-  transform-origin: bottom center;
-  transform: perspective(100px) rotateX(60deg);
-  border-top: 2px solid #38bdf8;
-  box-shadow: 0 -5px 15px rgba(56,189,248,0.2);
-}
-.rc-line {
-  position: absolute;
-  left: 50%;
-  width: 4px;
-  height: 30px;
-  background: #38bdf8;
-  box-shadow: 0 0 8px #38bdf8;
-  transform: translateX(-50%);
-  animation: roadMove 0.4s linear infinite;
-}
-.rc-line.l1 { animation-delay: 0s; top: 50px; }
-.rc-line.l2 { animation-delay: 0.15s; top: 50px; }
-.rc-line.l3 { animation-delay: 0.3s; top: 50px; }
-
-.rc-car {
-  position: absolute;
-  bottom: 15px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 30px;
-  height: 15px;
-  z-index: 3;
-  animation: carShake 0.1s infinite alternate;
-}
-.rc-car-body {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
-  border-radius: 4px 8px 2px 2px;
-  border: 1px solid #0e111a;
-  box-shadow: 0 0 15px rgba(56,189,248,0.6);
-}
-.rc-car-light {
-  position: absolute;
-  bottom: 2px;
-  left: -5px;
-  width: 10px;
-  height: 4px;
-  background: #fef08a;
-  box-shadow: 0 0 10px #fef08a;
-  border-radius: 2px;
-}
-.rc-speed {
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(90deg, transparent 0%, transparent 45%, rgba(255,255,255,0.1) 50%, transparent 55%, transparent 100%);
-  animation: speedLines 0.2s linear infinite;
-  opacity: 0.5;
-}
-
-@keyframes roadMove {
-  0% { transform: translate(-50%, 0) scale(1); opacity: 1; }
-  100% { transform: translate(-50%, 40px) scale(0); opacity: 0; }
-}
-@keyframes carShake {
-  0% { transform: translateX(-50%) translateY(0); }
-  100% { transform: translateX(-50%) translateY(-1px); }
-}
-@keyframes speedLines {
-  0% { background-position: 0 0; }
-  100% { background-position: -200px 0; }
-}
-
-.bottom-layer{position:fixed;inset:auto 0 0 0;height:86px;z-index:1;pointer-events:none}
-#sparks{position:absolute;bottom:0;left:0;pointer-events:none}
-#badge{
-  position:absolute;bottom:10px;left:14px;font-size:.58rem;font-weight:700;letter-spacing:1.4px;
-  text-transform:uppercase;color:rgba(165,180,252,.62);transition:text-shadow .14s ease
-}
-.dragon-wrap{
-  position:absolute;bottom:12px;left:50%;transform:translateX(-50%);
-  width:44px;height:44px;pointer-events:auto;display:flex;align-items:center;justify-content:center
-}
-.dragon-link{
-  position:relative;z-index:3;width:44px;height:44px;border-radius:50%;overflow:hidden;display:block;
-  border:1.5px solid rgba(153,27,27,.6);
-  box-shadow:0 6px 16px rgba(0,0,0,.9),0 0 12px rgba(153,27,27,.35);
-  transition:transform .16s cubic-bezier(.25,.8,.25,1),box-shadow .22s ease,border-color .22s ease
-}
-/* Подсветка глаз дракона бордово-красным (накладывается поверх аватарки при наведении) */
-.dragon-link::after{
-  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
-  background:
-    radial-gradient(circle 4.5px at 56% 37%,rgba(255,30,66,.95) 0%,rgba(159,18,57,.7) 45%,transparent 100%),
-    radial-gradient(circle 3.5px at 68% 39%,rgba(255,30,66,.85) 0%,rgba(159,18,57,.6) 45%,transparent 100%);
-  mix-blend-mode:screen;
-  transition:opacity .2s ease
-}
-.dragon-wrap:hover .dragon-link::after{opacity:1}
-
-/* Наведение: чутка прижимает иконку, усиливает тень и бордово-красное свечение */
-.dragon-wrap:hover .dragon-link{
-  transform:translateY(2px) scale(.96);
-  border-color:#be123c;
-  box-shadow:
-    0 3px 8px rgba(0,0,0,.95),
-    0 0 16px rgba(190,18,60,.85),
-    0 0 32px rgba(136,19,55,.65),
-    inset 0 2px 8px rgba(0,0,0,.75)
-}
-/* Нажатие: ещё сильнее вжимает иконку в экран */
-.dragon-wrap:active .dragon-link{
-  transform:translateY(4px) scale(.90) !important;
-  border-color:#ff1e42;
-  box-shadow:
-    0 1px 4px rgba(0,0,0,1),
-    0 0 12px rgba(255,30,66,.9),
-    inset 0 4px 12px rgba(0,0,0,.9)
-}
-.dragon-link img{width:100%;height:100%;object-fit:cover;display:block}
-
-/* === СВЕРХЗВУКОВОЙ ФАЕРБОЛ (улетает далеко за пределы экрана вправо) === */
-.dragon-fire{
-  position:absolute;top:52%;left:50%;width:0;height:0;z-index:4;pointer-events:none
-}
-/* Ядро огненного шара */
-.dragon-fire i:nth-child(1){
-  position:absolute;left:14px;top:-7px;width:28px;height:14px;opacity:0;
-  border-radius:30% 70% 70% 30% / 50%;
-  background:radial-gradient(circle at 78% 50%,#ffffff 0%,#fef08a 30%,#f97316 68%,#be123c 100%);
-  box-shadow:0 0 14px #f97316,0 0 28px rgba(225,29,72,.85),-18px 0 16px rgba(249,115,22,.6)
-}
-/* Сверхзвуковой конус / вспышка у пасти */
-.dragon-fire i:nth-child(2){
-  position:absolute;left:12px;top:-15px;width:24px;height:30px;opacity:0;
-  border-radius:50%;filter:blur(1.5px);
-  background:radial-gradient(circle,#ffffff 15%,#fde047 45%,rgba(249,115,22,0) 75%)
-}
-.dragon-fire i:nth-child(3){display:none}
-
-.dragon-wrap.burst .dragon-fire i:nth-child(1){animation:sonicFireball .28s cubic-bezier(.15,.85,.35,1) forwards}
-.dragon-wrap.burst .dragon-fire i:nth-child(2){animation:sonicCone .2s ease-out forwards}
-
-@keyframes sonicFireball{
-  0%  {transform:translateX(0) scale(.6, .8);opacity:1}
-  20% {transform:translateX(45px) scale(1.5, .85);opacity:1}
-  100%{transform:translateX(62vw) scale(1.9, .65);opacity:0}
-}
-@keyframes sonicCone{
-  0%  {transform:scale(.3, .5);opacity:1}
-  45% {transform:scale(1.1, 1.45);opacity:.9}
-  100%{transform:scale(1.6, 1.8);opacity:0}
-}
-
-/* === ДЫМКА (постепенно и мягко развеивается после пролёта шара) === */
-.dragon-smoke{
-  position:absolute;top:52%;left:50%;width:0;height:0;z-index:2;pointer-events:none
-}
-.dragon-smoke b{
-  position:absolute;left:18px;top:-12px;height:24px;width:40px;opacity:0;
-  border-radius:40px;filter:blur(8px);transform-origin:left center;
-  background:linear-gradient(90deg,rgba(203,213,225,.5) 0%,rgba(148,163,184,.32) 55%,rgba(100,116,139,.12) 85%,transparent 100%)
-}
-.dragon-smoke b:nth-child(2),.dragon-smoke b:nth-child(3),.dragon-smoke b:nth-child(4){display:none}
-
-.dragon-wrap.burst .dragon-smoke b:nth-child(1){animation:smokeDissipate 1.15s ease-out .05s forwards}
-
-@keyframes smokeDissipate{
-  0%  {width:30px;opacity:0;transform:translateY(0) scaleY(.7)}
-  18% {width:55vw;opacity:.78;transform:translateY(-3px) scaleY(1.05)}
-  60% {width:58vw;opacity:.38;transform:translateY(-16px) scaleY(1.55)}
-  100%{width:60vw;opacity:0;transform:translateY(-30px) scaleY(2.1)}
-}
+  .dragon-smoke{ position:absolute;top:52%;left:50%;width:0;height:0;z-index:2;pointer-events:none; }
+  .dragon-smoke b{
+    position:absolute;left:18px;top:-10px;height:20px;width:30px;opacity:0;border-radius:40px;filter:blur(6px);transform-origin:left center;
+    background:linear-gradient(90deg,rgba(203,213,225,.5) 0%,rgba(148,163,184,.32) 55%,rgba(100,116,139,.12) 85%,transparent 100%);
+  }
+  .dragon-wrap.burst .dragon-smoke b:nth-child(1){animation:smokeDissipate 1.5s ease-out .1s forwards}
+  @keyframes smokeDissipate{
+    0%  {width:20px;opacity:0;transform:translateY(0) scaleY(.7)}
+    20% {width:35vw;opacity:.7;transform:translateY(-2px) scaleY(1.05)}
+    60% {width:40vw;opacity:.3;transform:translateY(-12px) scaleY(1.5)}
+    100%{width:45vw;opacity:0;transform:translateY(-20px) scaleY(2.1)}
+  }
+  /* Вспышка всей иконки при клике */
+  .dragon-wrap:active .dragon-link {
+    box-shadow: 0 0 30px rgba(255, 165, 0, 0.9), inset 0 0 20px rgba(255, 69, 0, 0.8) !important;
+    border-color: #ffa500 !important;
+  }
 </style>
 </head>
 <body>
@@ -612,7 +313,7 @@ article a:hover{
 
 <main>
   <div class="grid">
-    <!-- ОБНОВЛЕННАЯ ПЕРВАЯ КАРТОЧКА -->
+    <!-- КАРТОЧКА DFF -->
     <article>
       <div class="game-preview p-drago">
         <div class="df-castle">
@@ -633,10 +334,9 @@ article a:hover{
           <div class="df-bat-eye"></div>
         </div>
       </div>
-      <div><h3>DragoFireFly</h3><div class="genre">Динамичный экшен с драконом</div></div>
-      <a href="DragoFireFly.html">Играть</a>
+      <div><h3>DFF</h3><div class="genre">Динамичный экшен с драконом</div></div>
+      <a href="DFF.html">Играть</a>
     </article>
-    <!-- КОНЕЦ ПЕРВОЙ КАРТОЧКИ -->
 
     <article>
       <div class="game-preview p-ev"><div class="ev-ship"></div><div class="ev-hole"></div></div>
@@ -662,7 +362,6 @@ article a:hover{
       <a href="NeonSnake.html">Играть</a>
     </article>
 
-    <!-- ОБНОВЛЕННАЯ КАРТОЧКА VRACE -->
     <article>
       <div class="game-preview p-rc">
         <div class="rc-sky"></div>
@@ -680,7 +379,6 @@ article a:hover{
       <div><h3>VRace</h3><div class="genre">Гоночная аркада</div></div>
       <a href="VRace.html">Играть</a>
     </article>
-    <!-- КОНЕЦ КАРТОЧКИ VRACE -->
   </div>
 </main>
 
@@ -688,15 +386,16 @@ article a:hover{
   <canvas id="sparks" width="180" height="86"></canvas>
   <span id="badge">Vnik Mini Games</span>
   <div class="dragon-wrap">
-    <div class="dragon-smoke"><b></b><b></b><b></b><b></b></div>
+    <div class="dragon-smoke"><b></b></div>
     <a href="https://steamcommunity.com/profiles/76561199868106599/" target="_blank" rel="noopener noreferrer" class="dragon-link" title="DragoVMG — Профиль Steam">
       <img src="DragoVMG.jpg" alt="DragoVMG">
     </a>
-    <div class="dragon-fire"><i></i><i></i><i></i></div>
+    <div class="dragon-fire"><i></i><i></i></div>
   </div>
+</div>
 
 <script>
-/* Бегущие цифры и символы в синих и пурпурных тонах + искры внизу слева */
+/* Оптимизированный бегущий фон и искры */
 const bg=document.getElementById('bg'),bCtx=bg.getContext('2d'),
 sp=document.getElementById('sparks'),sCtx=sp.getContext('2d'),
 badge=document.getElementById('badge'),chars='0123456789ABCDEF+*#';
@@ -746,15 +445,15 @@ function loop(){
 }
 resize();addEventListener('resize',resize);loop();
 
-/* Радиоприёмник: релакс-мелодия с автопаузой при переключении вкладки/окна */
+/* Радио */
 const radioBtn=document.getElementById('radio');
 let ac=null,master=null,timer=null,playing=false,pausedByBlur=false,step=0;
 
 const chords=[
-  [174.61,220.00,261.63,329.63], // Fmaj7
-  [164.81,196.00,246.94,293.66], // Em7
-  [220.00,261.63,329.63,392.00], // Am7
-  [196.00,246.94,293.66,329.63]  // G6
+  [174.61,220.00,261.63,329.63],
+  [164.81,196.00,246.94,293.66],
+  [220.00,261.63,329.63,392.00],
+  [196.00,246.94,293.66,329.63]
 ];
 const arp=[523.25,659.25,587.33,493.88,440.00,523.25,392.00,493.88];
 
@@ -764,17 +463,14 @@ function initAudio(){
   ac=new Ctx();
   master=ac.createGain();
   master.gain.value=0.0001;
-
   const filter=ac.createBiquadFilter();
   filter.type='lowpass';
   filter.frequency.value=1450;
-
   const delay=ac.createDelay();
   delay.delayTime.value=0.38;
   const fb=ac.createGain();
   fb.gain.value=0.32;
   delay.connect(fb);fb.connect(delay);
-
   filter.connect(master);
   filter.connect(delay);
   delay.connect(master);
@@ -850,56 +546,14 @@ window.addEventListener('blur',()=>{
 window.addEventListener('focus',()=>{
   if(pausedByBlur&&!document.hidden){pausedByBlur=false;startRadio();}
 });
-function playDragonFireSound(){
-  try{
-    initAudio();
-    if(ac.state==='suspended')ac.resume();
-    const now=ac.currentTime;
 
-    // 1. Мягкий низкий "птыщ" (ударная волна преодоления скорости звука)
-    const osc=ac.createOscillator(),gOsc=ac.createGain();
-    osc.type='sine';
-    osc.frequency.setValueAtTime(165,now);
-    osc.frequency.exponentialRampToValueAtTime(36,now+0.24);
-    gOsc.gain.setValueAtTime(0.0001,now);
-    gOsc.gain.linearRampToValueAtTime(0.085,now+0.015);
-    gOsc.gain.exponentialRampToValueAtTime(0.0001,now+0.26);
-    osc.connect(gOsc);gOsc.connect(ac.destination);
-    osc.start(now);osc.stop(now+0.27);
-
-    // 2. Тихое объемное горение и свист улетающего фаербола (отфильтрованный шум)
-    const len=Math.floor(ac.sampleRate*0.65);
-    const buf=ac.createBuffer(1,len,ac.sampleRate);
-    const data=buf.getChannelData(0);
-    for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
-
-    const noise=ac.createBufferSource();
-    noise.buffer=buf;
-
-    const filter=ac.createBiquadFilter();
-    filter.type='bandpass';
-    filter.Q.value=1.6;
-    filter.frequency.setValueAtTime(420,now);
-    filter.frequency.exponentialRampToValueAtTime(1150,now+0.12);
-    filter.frequency.exponentialRampToValueAtTime(190,now+0.62);
-
-    const gNoise=ac.createGain();
-    gNoise.gain.setValueAtTime(0.0001,now);
-    gNoise.gain.linearRampToValueAtTime(0.045,now+0.04);
-    gNoise.gain.exponentialRampToValueAtTime(0.0001,now+0.64);
-
-    noise.connect(filter);filter.connect(gNoise);gNoise.connect(ac.destination);
-    noise.start(now);noise.stop(now+0.65);
-  }catch(e){}
-}
-
+/* Эффект огня дракона без звука */
 const dWrap = document.querySelector('.dragon-wrap');
 if (dWrap) {
   dWrap.addEventListener('mouseenter', () => {
     dWrap.classList.remove('burst');
     void dWrap.offsetWidth;
     dWrap.classList.add('burst');
-    playDragonFireSound();
   });
 }
 </script>
