@@ -15,8 +15,14 @@
   .hud-top { position: fixed; top: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; gap: 6px; }
   .hud-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; pointer-events: auto; }
   .pill { background: rgba(15, 19, 32, 0.7); border: 1.5px solid rgba(14, 17, 26, 0.8); box-shadow: 0 2px 0 rgba(14, 17, 26, 0.6); padding: 4px 10px; border-radius: 10px; font-weight: 800; font-size: 12px; display: flex; align-items: center; gap: 6px; backdrop-filter: blur(4px); }
-  .gold-text { color: #ffd166; text-shadow: 0 1px 0 #000; }
-  .wave-text { color: #70d6ff; text-shadow: 0 1px 0 #000; }
+  .gold-text { 
+  color: #ffd166; 
+  text-shadow: 0 1px 0 #000; 
+  font-variant-numeric: tabular-nums; /* Делает все цифры одинаковой ширины */
+  min-width: 4ch;                     /* Выделяет место под 4 символа (например, 1000) */
+  display: inline-block; 
+  text-align: right; 
+  }  .wave-text { color: #70d6ff; text-shadow: 0 1px 0 #000; }
   .base-hp-wrap { width: 90px; height: 10px; background: rgba(26, 16, 22, 0.8); border: 1.5px solid #0e111a; border-radius: 5px; overflow: hidden; }
   .base-hp-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ef476f, #06d6a0); transition: width 0.2s; }
   .base-hp-text { font-size: 10px; color: #b8c2e0; margin-left: 2px; }
@@ -154,7 +160,7 @@
 
 <div class="hud-top">
   <div class="hud-group">
-    <div class="pill"><span class="gold-text" id="uiGold">0</span> 🪙</div>
+    <div class="pill" style="min-width: 105px; justify-content: flex-end;"><span class="gold-text" id="uiGold">0</span> 🪙</div>
     <div class="pill"><span class="wave-text" id="uiWave">Волна 1/100</span></div>
     <div class="pill"><span>🏰</span><div class="base-hp-wrap"><div class="base-hp-fill" id="uiBaseHp"></div></div><span class="base-hp-text" id="uiBaseHpText">200</span></div>
     <button class="circle-btn" id="btnCapture" style="border-color:#06d6a0; color:#06d6a0; width:auto; border-radius:12px; padding:0 15px; font-size:14px; font-weight:900; height:42px; display:flex; gap:6px;">⚔️ Захват</button>
@@ -263,7 +269,8 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 let W = 0, H = 0, dpr = 1;
 function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+  dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
   W = window.innerWidth; H = window.innerHeight;
   canvas.width = W * dpr; canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
