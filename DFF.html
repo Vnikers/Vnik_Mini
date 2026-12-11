@@ -376,7 +376,7 @@ const Sound = {
     }
 
     const group = Math.ceil(wave / 20);
-    const notes = group % 3 === 1 ? [220, 261, 329, 392] : group % 3 === 2 ? [196, 246, 293, 349] :;
+    const notes = group % 3 === 1 ? new Array(220, 261, 329, 392) : group % 3 === 2 ? new Array(196, 246, 293, 349) : new Array(174, 220, 261, 329);
     this.bgmTimer = setInterval(() => {
       if (!this.enabled || !this.ctx || document.hidden) return;
       if (this.ctx.state === 'suspended') this.ctx.resume();
