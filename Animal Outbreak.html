@@ -178,6 +178,51 @@
     border: none; border-radius: 12px; cursor: pointer; letter-spacing: 1px;
     display: block; text-align: center;
   }
+  .upg-panel {
+    width: 100%; max-width: 470px; max-height: 88vh; overflow-y: auto;
+    background: linear-gradient(180deg, rgba(20, 32, 24, 0.98), rgba(10, 18, 13, 0.99));
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    border-radius: 20px; padding: 18px 16px;
+    box-shadow: 0 14px 44px rgba(0, 0, 0, 0.85);
+    text-align: left;
+  }
+  .upg-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px; padding-bottom: 8px;
+    border-bottom: 1px solid rgba(251, 191, 36, 0.25);
+  }
+  .upg-header h2 { color: #fbbf24; font-size: 18px; margin: 0; }
+  .upg-pts { font-size: 13px; color: #dcfce7; font-weight: 700; }
+  .upg-pts b { color: #fbbf24; font-size: 15px; }
+  .upg-section {
+    font-size: 11px; text-transform: uppercase; color: #86efac;
+    font-weight: 800; letter-spacing: 0.6px; margin: 10px 0 6px;
+  }
+  .upg-grid { display: flex; flex-direction: column; gap: 6px; }
+  .upg-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: rgba(15, 26, 20, 0.9); border: 1px solid rgba(134, 239, 172, 0.22);
+    border-radius: 11px; padding: 8px 11px;
+  }
+  .upg-info { display: flex; flex-direction: column; gap: 2px; }
+  .upg-name { font-size: 13px; font-weight: 700; color: #f8fafc; }
+  .upg-desc { font-size: 11px; color: #94a3b8; }
+  .upg-btn {
+    padding: 7px 11px; border-radius: 9px; border: 1px solid #fbbf24;
+    background: rgba(251, 191, 36, 0.18); color: #fde047;
+    font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    transition: transform 0.08s, opacity 0.15s;
+  }
+  .upg-btn:active { transform: scale(0.95); }
+  .upg-btn.disabled {
+    opacity: 0.4; border-color: #64748b; color: #94a3b8;
+    background: rgba(30, 41, 59, 0.5); cursor: default;
+  }
+  .upg-close {
+    margin-top: 14px; width: 100%; padding: 10px; border-radius: 11px;
+    background: rgba(239, 68, 68, 0.22); border: 1px solid #f87171;
+    color: #fecaca; font-weight: 800; font-size: 13px; cursor: pointer; text-align: center;
+  }
 </style>
 </head>
 <body>
@@ -235,6 +280,26 @@
     <span class="slot-name">Костёр</span>
     <span class="slot-sub" id="fire-cost-lbl">0/10 🪵</span>
   </div>
+  <div class="slot-btn" id="slot-6">
+    <span class="slot-key">6</span>
+    <span class="slot-icon">🏠</span>
+    <span class="slot-name" id="house-slot-name">Дом</span>
+    <span class="slot-sub" id="house-cost-lbl">0/20 🪵</span>
+  </div>
+</div>
+
+<div class="overlay" id="upgradeModal">
+  <div class="upg-panel">
+    <div class="upg-header">
+      <h2>📐 СТОЛ ЧЕРТЕЖЕЙ</h2>
+      <div class="upg-pts">Очки: <b id="upgPointsVal">0</b></div>
+    </div>
+    <div class="upg-section">Укрепление убежища</div>
+    <div class="upg-grid" id="upgHouseList"></div>
+    <div class="upg-section">Снаряжение охотника</div>
+    <div class="upg-grid" id="upgPlayerList"></div>
+    <div class="upg-close" id="closeUpgBtn">ЗАКРЫТЬ ЧЕРТЕЖИ</div>
+  </div>
 </div>
 
 <div class="overlay" id="gameover">
@@ -290,11 +355,19 @@ const slot2Btn = document.getElementById('slot-2');
 const slot3Btn = document.getElementById('slot-3');
 const slot4Btn = document.getElementById('slot-4');
 const slot5Btn = document.getElementById('slot-5');
+const slot6Btn = document.getElementById('slot-6');
 const cdGrenadeEl = document.getElementById('cd-grenade');
 const cdMedkitEl = document.getElementById('cd-medkit');
 const fireCostLbl = document.getElementById('fire-cost-lbl');
+const houseSlotName = document.getElementById('house-slot-name');
+const houseCostLbl = document.getElementById('house-cost-lbl');
 const pistolAmmoLbl = document.getElementById('pistol-ammo-lbl');
 const rifleAmmoLbl = document.getElementById('rifle-ammo-lbl');
+const upgradeModal = document.getElementById('upgradeModal');
+const upgPointsVal = document.getElementById('upgPointsVal');
+const upgHouseList = document.getElementById('upgHouseList');
+const upgPlayerList = document.getElementById('upgPlayerList');
+const closeUpgBtn = document.getElementById('closeUpgBtn');
 const gameoverEl = document.getElementById('gameover');
 const finalScoreEl = document.getElementById('finalScore');
 const finalKillsEl = document.getElementById('finalKills');
@@ -330,8 +403,41 @@ const GRID_COLS = Math.ceil(MAP_SIZE / CELL_SIZE);
 let obstacleGrid = new Array();
 let propGrid = new Array();
 let bloodGrid = new Array();
-const FIRE_WOOD_COST = 10;
+const BASE_FIRE_WOOD_COST = 10;
+const HOUSE_WOOD_COST = 20;
 let gameRunning = true;
+let gameTime = 0;
+let insideHouse = false;
+let doorCooldown = 0;
+let house = null;
+const indoorPlayer = { x: 0, y: 110, r: 16, angle: -Math.PI / 2, walkAnim: 0 };
+let upgrades = {
+houseHp: 0,
+fence: 0,
+pistolDmg: 0,
+rifleDmg: 0,
+grenadeDmg: 0,
+medkitCd: 0,
+fireCost: 0
+};
+function getFireWoodCost() {
+return Math.max(2, BASE_FIRE_WOOD_COST - upgrades.fireCost);
+}
+function getMedkitMaxCd() {
+return Math.max(15, 60 - upgrades.medkitCd * 6);
+}
+function getPistolDamage() {
+return 35 + upgrades.pistolDmg * 18;
+}
+function getRifleDamage() {
+return 22 + upgrades.rifleDmg * 3;
+}
+function getGrenadeDamage() {
+return 150 + upgrades.grenadeDmg * 55;
+}
+function getHouseMaxHp() {
+return 600 + upgrades.houseHp * 450 + (upgrades.fence ? 1400 : 0);
+}
 let sfxEnabled = true;
 let musicEnabled = true;
 let score = 0;
@@ -603,6 +709,8 @@ slot3Btn.classList.toggle('active', num === 3);
 useMedkit();
 } else if (num === 5) {
 buildCampfire();
+} else if (num === 6) {
+buildHouse();
 }
 }
 function useMedkit() {
@@ -611,7 +719,7 @@ if (player.hp >= player.maxHp) {
 addFloatingText(player.x, player.y - 32, 'Полное здоровье!', '#86efac');
 return;
 }
-player.medkitCd = player.medkitMaxCd;
+player.medkitCd = getMedkitMaxCd();
 const heal = 65;
 player.hp = Math.min(player.maxHp, player.hp + heal);
 playHeal();
@@ -621,8 +729,13 @@ spawnParticle(player.x, player.y, '#4ade80', 95, 0.45, 2.8);
 }
 }
 function buildCampfire() {
-if (player.wood < FIRE_WOOD_COST) {
-addFloatingText(player.x, player.y - 32, 'Нужно ' + FIRE_WOOD_COST + ' 🪵!', '#fb923c');
+if (insideHouse) {
+addFloatingText(player.x, player.y - 32, 'В доме уже есть камин!', '#fb923c');
+return;
+}
+const cost = getFireWoodCost();
+if (player.wood < cost) {
+addFloatingText(player.x, player.y - 32, 'Нужно ' + cost + ' 🪵!', '#fb923c');
 return;
 }
 const fx = player.x + Math.cos(player.angle) * 34;
@@ -631,7 +744,7 @@ if (isWaterAt(fx, fy, 15) || collidesObstacle(fx, fy, 15)) {
 addFloatingText(player.x, player.y - 32, 'Здесь нельзя развести!', '#f87171');
 return;
 }
-player.wood -= FIRE_WOOD_COST;
+player.wood -= cost;
 playFireStart();
 campfires.push({
 x: fx, y: fy,
@@ -645,11 +758,194 @@ for (let i = 0; i < 22; i++) {
 spawnParticle(fx, fy, i % 2 === 0 ? '#f97316' : '#facc15', 110, 0.5, 3.2);
 }
 }
+function buildHouse() {
+if (insideHouse) return;
+if (house) {
+addFloatingText(player.x, player.y - 32, 'Дом уже построен!', '#86efac');
+return;
+}
+if (player.wood < HOUSE_WOOD_COST) {
+addFloatingText(player.x, player.y - 32, 'Нужно ' + HOUSE_WOOD_COST + ' 🪵!', '#fb923c');
+return;
+}
+const hx = player.x + Math.cos(player.angle) * 85;
+const hy = player.y + Math.sin(player.angle) * 85;
+if (isWaterAt(hx, hy, 65) || collidesObstacle(hx, hy, 65)) {
+addFloatingText(player.x, player.y - 32, 'Мало места для дома!', '#f87171');
+return;
+}
+player.wood -= HOUSE_WOOD_COST;
+const maxHp = getHouseMaxHp();
+house = {
+x: hx,
+y: hy,
+r: 48,
+hp: maxHp,
+maxHp: maxHp,
+hitFlash: 0
+};
+playFireStart();
+addFloatingText(hx, hy - 55, 'ДОМ ПОСТРОЕН!', '#4ade80');
+for (let i = 0; i < 30; i++) {
+spawnParticle(hx, hy, i % 2 === 0 ? '#fbbf24' : '#4ade80', 140, 0.6, 3.5);
+}
+}
+function damageHouse(amount) {
+if (!house) return;
+house.hp -= amount;
+house.hitFlash = 0.09;
+if (house.hp <= 0) {
+playExplosion();
+screenShake = 0.55;
+for (let i = 0; i < 40; i++) {
+spawnParticle(house.x, house.y, i % 2 === 0 ? '#92400e' : '#f97316', 220, 0.7, 4.5);
+}
+if (insideHouse) {
+insideHouse = false;
+player.x = house.x;
+player.y = house.y;
+upgradeModal.classList.remove('active');
+addFloatingText(player.x, player.y - 40, 'ВАШ ДОМ РАЗРУШЕН!', '#ef4444');
+} else {
+addFloatingText(house.x, house.y - 40, 'ДОМ РАЗРУШЕН!', '#ef4444');
+}
+house = null;
+}
+}
+function enterHouse() {
+if (!house || insideHouse || doorCooldown > 0) return;
+insideHouse = true;
+doorCooldown = 0.7;
+indoorPlayer.x = 0;
+indoorPlayer.y = 115;
+indoorPlayer.angle = -Math.PI / 2;
+mouse.down = false;
+playTone('sine', 360, 540, 0.2, 0.08, false);
+}
+function exitHouse() {
+if (!insideHouse || doorCooldown > 0) return;
+insideHouse = false;
+doorCooldown = 0.7;
+if (house) {
+player.x = house.x;
+player.y = house.y + house.r + player.r + 12;
+}
+upgradeModal.classList.remove('active');
+mouse.down = false;
+playTone('sine', 540, 360, 0.2, 0.08, false);
+}
+function openUpgradeModal() {
+if (!insideHouse || !house) return;
+mouse.down = false;
+renderUpgradeUI();
+upgradeModal.classList.add('active');
+}
+function renderUpgradeUI() {
+upgPointsVal.textContent = Math.floor(score);
+const houseItems = [
+{
+key: 'houseHp',
+name: 'Укрепление стен (Ур. ' + upgrades.houseHp + ')',
+desc: 'Прочность дома: ' + house.maxHp + ' → ' + (house.maxHp + 450) + ' HP',
+cost: 250 + upgrades.houseHp * 200,
+maxed: false
+},
+{
+key: 'fence',
+name: upgrades.fence ? 'Частокол вокруг дома ✓' : 'Построить забор вокруг дома',
+desc: upgrades.fence ? 'Забор установлен (+1400 HP и защита)' : 'Добавляет забор вокруг дома и +1400 HP',
+cost: 600,
+maxed: upgrades.fence >= 1
+}
+];
+const playerItems = [
+{
+key: 'pistolDmg',
+name: 'Калибр пистолета (Ур. ' + upgrades.pistolDmg + ')',
+desc: 'Урон: ' + getPistolDamage() + ' → ' + (getPistolDamage() + 18) + ' (сильный прирост)',
+cost: 200 + upgrades.pistolDmg * 180,
+maxed: false
+},
+{
+key: 'rifleDmg',
+name: 'Ствол автомата (Ур. ' + upgrades.rifleDmg + ')',
+desc: 'Урон: ' + getRifleDamage() + ' → ' + (getRifleDamage() + 3) + ' (плавный прирост)',
+cost: 220 + upgrades.rifleDmg * 200,
+maxed: false
+},
+{
+key: 'grenadeDmg',
+name: 'Мощность гранат (Ур. ' + upgrades.grenadeDmg + ')',
+desc: 'Урон взрыва: ' + getGrenadeDamage() + ' → ' + (getGrenadeDamage() + 55),
+cost: 240 + upgrades.grenadeDmg * 210,
+maxed: false
+},
+{
+key: 'medkitCd',
+name: 'Быстрая аптечка (Ур. ' + upgrades.medkitCd + '/7)',
+desc: 'Откат: ' + getMedkitMaxCd() + 'с → ' + Math.max(15, getMedkitMaxCd() - 6) + 'с',
+cost: 250 + upgrades.medkitCd * 200,
+maxed: upgrades.medkitCd >= 7
+},
+{
+key: 'fireCost',
+name: 'Экономия костра (Ур. ' + upgrades.fireCost + '/8)',
+desc: 'Цена костра: ' + getFireWoodCost() + ' 🪵 → ' + Math.max(2, getFireWoodCost() - 1) + ' 🪵',
+cost: 200 + upgrades.fireCost * 160,
+maxed: upgrades.fireCost >= 8
+}
+];
+function buildList(container, list) {
+container.innerHTML = '';
+list.forEach(function(item) {
+const row = document.createElement('div');
+row.className = 'upg-row';
+const info = document.createElement('div');
+info.className = 'upg-info';
+const nm = document.createElement('div');
+nm.className = 'upg-name';
+nm.textContent = item.name;
+const ds = document.createElement('div');
+ds.className = 'upg-desc';
+ds.textContent = item.desc;
+info.appendChild(nm);
+info.appendChild(ds);
+const btn = document.createElement('div');
+const canBuy = !item.maxed && score >= item.cost;
+btn.className = 'upg-btn' + (canBuy ? '' : ' disabled');
+btn.textContent = item.maxed ? 'МАКС' : (item.cost + ' очков');
+if (canBuy) {
+btn.addEventListener('click', function(e) {
+e.stopPropagation();
+score -= item.cost;
+upgrades[item.key]++;
+playHeal();
+if (house && (item.key === 'houseHp' || item.key === 'fence')) {
+const bonus = item.key === 'fence' ? 1400 : 450;
+house.maxHp = getHouseMaxHp();
+house.hp = Math.min(house.maxHp, house.hp + bonus);
+}
+renderUpgradeUI();
+});
+}
+row.appendChild(info);
+row.appendChild(btn);
+container.appendChild(row);
+});
+}
+buildList(upgHouseList, houseItems);
+buildList(upgPlayerList, playerItems);
+}
+closeUpgBtn.addEventListener('click', function(e) {
+e.stopPropagation();
+upgradeModal.classList.remove('active');
+});
 slot1Btn.addEventListener('click', function(e) { e.stopPropagation(); selectSlot(1); });
 slot2Btn.addEventListener('click', function(e) { e.stopPropagation(); selectSlot(2); });
 slot3Btn.addEventListener('click', function(e) { e.stopPropagation(); selectSlot(3); });
 slot4Btn.addEventListener('click', function(e) { e.stopPropagation(); selectSlot(4); });
 slot5Btn.addEventListener('click', function(e) { e.stopPropagation(); selectSlot(5); });
+slot6Btn.addEventListener('click', function(e) { e.stopPropagation(); selectSlot(6); });
 window.addEventListener('keydown', function(e) {
 if (document.activeElement === nicknameInput) return;
 initAudio();
@@ -659,6 +955,8 @@ else if (e.code === 'Digit2') selectSlot(2);
 else if (e.code === 'Digit3') selectSlot(3);
 else if (e.code === 'Digit4') selectSlot(4);
 else if (e.code === 'Digit5') selectSlot(5);
+else if (e.code === 'Digit6') selectSlot(6);
+else if (e.code === 'Escape' && upgradeModal.classList.contains('active')) upgradeModal.classList.remove('active');
 else if (e.code === 'KeyR' && (player.weapon === 1 || player.weapon === 2)) startReload(player.weapon);
 });
 window.addEventListener('keyup', function(e) { keys[e.code] = false; });
@@ -669,6 +967,18 @@ mouse.y = e.clientY;
 canvas.addEventListener('mousedown', function(e) {
 if (e.button === 0) {
 initAudio();
+if (insideHouse && !upgradeModal.classList.contains('active')) {
+const roomW = 460;
+const roomH = 340;
+const rx = (W - roomW) / 2;
+const ry = (H - roomH) / 2;
+const tableX = rx + roomW * 0.5;
+const tableY = ry + roomH * 0.44;
+if (Math.hypot(e.clientX - tableX, e.clientY - tableY) <= 58) {
+openUpgradeModal();
+return;
+}
+}
 mouse.down = true;
 }
 });
@@ -825,8 +1135,8 @@ bossTimer = BOSS_INTERVAL;
 questBanner.classList.remove('active');
 }
 }
-function spawnUnitOffscreen() {
-if (units.length >= 115) return;
+function spawnUnitOffscreen(maxLimit) {
+if (units.length >= (maxLimit || 115)) return;
 let sx, sy, valid = false;
 for (let tries = 0; tries < 25; tries++) {
 sx = BORDER_WATER + 90 + Math.random() * (MAP_SIZE - BORDER_WATER * 2 - 180);
@@ -1015,7 +1325,7 @@ x: player.x + Math.cos(player.angle) * 22,
 y: player.y + Math.sin(player.angle) * 22,
 vx: Math.cos(finalAngle) * spd,
 vy: Math.sin(finalAngle) * spd,
-dmg: 35,
+dmg: getPistolDamage(),
 life: 0.85,
 fromPlayer: true,
 color: '#fef08a',
@@ -1045,7 +1355,7 @@ x: player.x + Math.cos(player.angle) * 24,
 y: player.y + Math.sin(player.angle) * 24,
 vx: Math.cos(finalAngle) * spd,
 vy: Math.sin(finalAngle) * spd,
-dmg: 22,
+dmg: getRifleDamage(),
 life: 0.75,
 fromPlayer: true,
 color: '#38bdf8',
@@ -1183,7 +1493,10 @@ questBanner.classList.remove('active');
 }
 }
 function update(dt) {
+gameTime += dt;
 updateMusic(dt);
+if (doorCooldown > 0) doorCooldown = Math.max(0, doorCooldown - dt);
+if (house && house.hitFlash > 0) house.hitFlash = Math.max(0, house.hitFlash - dt);
 if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
 if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
 if (player.fireTimer > 0) player.fireTimer = Math.max(0, player.fireTimer - dt);
@@ -1199,7 +1512,7 @@ player.reloadingWeapon = 0;
 }
 }
 updateBoss(dt);
-let nearFire = false;
+let nearFire = insideHouse;
 for (let i = campfires.length - 1; i >= 0; i--) {
 const cf = campfires[i];
 cf.life -= dt;
@@ -1207,7 +1520,7 @@ cf.flicker += dt * 14;
 if (Math.random() < 0.35) {
 spawnParticle(cf.x + (Math.random() - 0.5) * 14, cf.y + (Math.random() - 0.5) * 14, '#fb923c', 38, 0.55, 2.2);
 }
-if (Math.hypot(player.x - cf.x, player.y - cf.y) <= cf.radius) {
+if (!insideHouse && Math.hypot(player.x - cf.x, player.y - cf.y) <= cf.radius) {
 nearFire = true;
 }
 if (cf.life <= 0) {
@@ -1215,7 +1528,7 @@ campfires.splice(i, 1);
 }
 }
 if (nearFire) {
-player.warmth = Math.min(player.maxWarmth, player.warmth + 24 * dt);
+player.warmth = Math.min(player.maxWarmth, player.warmth + (insideHouse ? 32 : 24) * dt);
 } else {
 player.warmth = Math.max(0, player.warmth - 1.65 * dt);
 }
@@ -1224,24 +1537,61 @@ if (player.warmth >= 40) {
 const warmBonus = (player.warmth - 40) / 60;
 speedMult = 1.0 + warmBonus * 0.35;
 if (player.hp < player.maxHp) {
-player.hp = Math.min(player.maxHp, player.hp + (1.5 + warmBonus * 4.5) * dt);
+player.hp = Math.min(player.maxHp, player.hp + (1.5 + warmBonus * 4.5 + (insideHouse ? 4.0 : 0)) * dt);
 }
 } else {
 speedMult = 0.52 + (player.warmth / 40) * 0.33;
 }
 let mx = 0, my = 0;
+if (!upgradeModal.classList.contains('active')) {
 if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
 if (keys['KeyS'] || keys['ArrowDown']) my += 1;
 if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
 if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
 if (touchMove.id !== null) { mx = touchMove.dx; my = touchMove.dy; }
+}
 const len = Math.hypot(mx, my);
+if (insideHouse) {
+if (len > 0) {
+mx /= Math.max(1, len);
+my /= Math.max(1, len);
+indoorPlayer.walkAnim += dt * 11 * speedMult;
+const curSpeed = player.baseSpeed * speedMult;
+let nx = Math.max(-205, Math.min(205, indoorPlayer.x + mx * curSpeed * dt));
+let ny = Math.max(-135, Math.min(148, indoorPlayer.y + my * curSpeed * dt));
+if (Math.hypot(nx, ny + 18) < 54) {
+nx = indoorPlayer.x;
+ny = indoorPlayer.y;
+}
+indoorPlayer.x = nx;
+indoorPlayer.y = ny;
+}
+const roomCenterX = W / 2;
+const roomCenterY = H / 2;
+indoorPlayer.angle = Math.atan2(mouse.y - (roomCenterY + indoorPlayer.y), mouse.x - (roomCenterX + indoorPlayer.x));
+if (Math.hypot(indoorPlayer.x, indoorPlayer.y - 142) < 34) {
+exitHouse();
+}
+} else {
 if (len > 0) {
 mx /= Math.max(1, len);
 my /= Math.max(1, len);
 player.walkAnim += dt * 11 * speedMult;
 const curSpeed = player.baseSpeed * speedMult;
 resolveMovement(player, player.x + mx * curSpeed * dt, player.y + my * curSpeed * dt);
+if (house) {
+const distH = Math.hypot(player.x - house.x, player.y - house.y);
+const minDist = house.r + player.r;
+if (distH < minDist && distH > 0) {
+player.x = house.x + ((player.x - house.x) / distH) * minDist;
+player.y = house.y + ((player.y - house.y) / distH) * minDist;
+}
+const doorX = house.x;
+const doorY = house.y + house.r + 10;
+if (Math.hypot(player.x - doorX, player.y - doorY) < 28) {
+enterHouse();
+}
+}
 }
 const targetCamX = Math.max(0, Math.min(MAP_SIZE - W, player.x - W / 2));
 const targetCamY = Math.max(0, Math.min(MAP_SIZE - H, player.y - H / 2));
@@ -1251,8 +1601,9 @@ cam.y += (targetCamY - cam.y) * smooth;
 const worldMouseX = mouse.x + cam.x;
 const worldMouseY = mouse.y + cam.y;
 player.angle = Math.atan2(worldMouseY - player.y, worldMouseX - player.x);
-if (mouse.down) {
+if (mouse.down && !upgradeModal.classList.contains('active')) {
 handlePlayerAttack(worldMouseX, worldMouseY);
+}
 }
 for (let i = lootDrops.length - 1; i >= 0; i--) {
 const item = lootDrops[i];
@@ -1287,15 +1638,16 @@ screenShake = 0.35;
 for (let k = 0; k < 34; k++) {
 spawnParticle(g.x, g.y, k % 2 === 0 ? '#f97316' : '#facc15', 240, 0.55, 4.2);
 }
+const baseGrenadeDmg = getGrenadeDamage();
 units.forEach(function(u) {
 const d = Math.hypot(u.x - g.x, u.y - g.y);
 if (d <= 160 + u.r) {
 const falloff = 1 - (d / 190) * 0.45;
-damageUnit(u, 150 * falloff, true);
+damageUnit(u, baseGrenadeDmg * falloff, true);
 }
 });
 if (boss && Math.hypot(boss.x - g.x, boss.y - g.y) <= 170 + boss.r) {
-damageBoss(220);
+damageBoss(Math.round(baseGrenadeDmg * 1.45));
 }
 grenades.splice(i, 1);
 }
@@ -1333,7 +1685,12 @@ break;
 }
 if (hit) break;
 } else {
-if (Math.hypot(b.x - player.x, b.y - player.y) < player.r + 5) {
+if (house && Math.hypot(b.x - house.x, b.y - house.y) < house.r + 5) {
+damageHouse(b.dmg);
+hit = true;
+break;
+}
+if (!insideHouse && Math.hypot(b.x - player.x, b.y - player.y) < player.r + 5) {
 damagePlayer(b.dmg);
 hit = true;
 break;
@@ -1353,11 +1710,15 @@ if (hit) {
 bullets.splice(i, 1);
 }
 }
+const timeMult = Math.pow(2, gameTime / 1200);
+const maxUnits = Math.min(460, Math.round(115 * timeMult));
 spawnTimer -= dt;
 if (spawnTimer <= 0) {
-spawnTimer = 0.55;
-spawnUnitOffscreen();
-if (units.length < 75) spawnUnitOffscreen();
+spawnTimer = Math.max(0.12, 0.55 / timeMult);
+if (units.length < maxUnits) {
+spawnUnitOffscreen(maxUnits);
+if (units.length < Math.round(75 * timeMult)) spawnUnitOffscreen(maxUnits);
+}
 }
 const aggroRadius = Math.max(W, H) * 0.48;
 for (let i = units.length - 1; i >= 0; i--) {
@@ -1414,7 +1775,14 @@ targetObj = other;
 }
 }
 }
-if (u.aggroPlayer) {
+if (house) {
+const distToHouse = Math.max(0, Math.hypot(house.x - u.x, house.y - u.y) - house.r);
+if (distToHouse < 460 && distToHouse < targetDist) {
+targetDist = distToHouse;
+targetObj = house;
+}
+}
+if (!insideHouse && u.aggroPlayer) {
 if (!targetObj || distToPlayer < targetDist * 1.25) {
 targetObj = player;
 targetDist = distToPlayer;
@@ -1445,6 +1813,8 @@ len: 16
 } else {
 if (targetObj === player) {
 damagePlayer(u.dmg);
+} else if (targetObj === house) {
+damageHouse(u.dmg);
 } else {
 damageUnit(targetObj, u.dmg, false);
 }
@@ -1486,8 +1856,20 @@ cdMedkitEl.textContent = Math.ceil(player.medkitCd) + 'с';
 } else {
 slot4Btn.classList.remove('on-cd');
 }
-fireCostLbl.textContent = player.wood + '/' + FIRE_WOOD_COST + ' 🪵';
-slot5Btn.classList.toggle('ready-fire', player.wood >= FIRE_WOOD_COST);
+const curFireCost = getFireWoodCost();
+fireCostLbl.textContent = player.wood + '/' + curFireCost + ' 🪵';
+slot5Btn.classList.toggle('ready-fire', player.wood >= curFireCost);
+if (house) {
+houseSlotName.textContent = 'Построен';
+houseCostLbl.textContent = Math.max(0, Math.round(house.hp)) + ' HP';
+slot6Btn.classList.remove('ready-fire');
+slot6Btn.classList.add('active');
+} else {
+houseSlotName.textContent = 'Дом';
+houseCostLbl.textContent = player.wood + '/' + HOUSE_WOOD_COST + ' 🪵';
+slot6Btn.classList.remove('active');
+slot6Btn.classList.toggle('ready-fire', player.wood >= HOUSE_WOOD_COST);
+}
 if (player.rabbitsKilled === 0) {
 pistolAmmoLbl.textContent = '∞';
 rifleAmmoLbl.textContent = '∞';
@@ -1584,7 +1966,155 @@ ctx.fill();
 ctx.restore();
 drawBar(boss.x, boss.y + hoverY - 95, 130, 8, boss.hp / boss.maxHp, '#ef4444');
 }
+function renderHouseInterior() {
+ctx.fillStyle = '#090d0b';
+ctx.fillRect(0, 0, W, H);
+const roomW = 460;
+const roomH = 340;
+const rx = (W - roomW) / 2;
+const ry = (H - roomH) / 2;
+const wallDepth = 42;
+// Псевдо-3D верхняя и боковые стены
+ctx.fillStyle = '#3f2312';
+ctx.beginPath();
+ctx.moveTo(rx - wallDepth, ry - wallDepth);
+ctx.lineTo(rx + roomW + wallDepth, ry - wallDepth);
+ctx.lineTo(rx + roomW, ry);
+ctx.lineTo(rx, ry);
+ctx.closePath();
+ctx.fill();
+ctx.fillStyle = '#2d180c';
+ctx.beginPath();
+ctx.moveTo(rx - wallDepth, ry - wallDepth);
+ctx.lineTo(rx, ry);
+ctx.lineTo(rx, ry + roomH);
+ctx.lineTo(rx - wallDepth, ry + roomH + wallDepth * 0.4);
+ctx.closePath();
+ctx.fill();
+ctx.beginPath();
+ctx.moveTo(rx + roomW + wallDepth, ry - wallDepth);
+ctx.lineTo(rx + roomW, ry);
+ctx.lineTo(rx + roomW, ry + roomH);
+ctx.lineTo(rx + roomW + wallDepth, ry + roomH + wallDepth * 0.4);
+ctx.closePath();
+ctx.fill();
+// Деревянный пол
+ctx.fillStyle = '#5c3317';
+ctx.fillRect(rx, ry, roomW, roomH);
+ctx.strokeStyle = '#3e210d';
+ctx.lineWidth = 2;
+for (let py = ry + 24; py < ry + roomH; py += 24) {
+ctx.beginPath(); ctx.moveTo(rx, py); ctx.lineTo(rx + roomW, py); ctx.stroke();
+}
+ctx.strokeStyle = '#78350f';
+ctx.lineWidth = 5;
+ctx.strokeRect(rx, ry, roomW, roomH);
+// Камин слева сверху
+const fireX = rx + 65;
+const fireY = ry + 36;
+const fireGrad = ctx.createRadialGradient(fireX, fireY + 12, 6, fireX, fireY + 12, 115);
+fireGrad.addColorStop(0, 'rgba(251, 146, 60, 0.42)');
+fireGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+ctx.fillStyle = fireGrad;
+ctx.beginPath(); ctx.arc(fireX, fireY + 12, 115, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#475569';
+ctx.fillRect(fireX - 34, fireY - 26, 68, 38);
+ctx.fillStyle = '#1e293b';
+ctx.fillRect(fireX - 20, fireY - 12, 40, 24);
+const fl = 1 + Math.sin(performance.now() * 0.015) * 0.2;
+ctx.fillStyle = '#f97316';
+ctx.beginPath(); ctx.arc(fireX, fireY + 4, 12 * fl, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#fde047';
+ctx.beginPath(); ctx.arc(fireX, fireY + 6, 6.5 * fl, 0, Math.PI * 2); ctx.fill();
+// Кровать справа сверху
+const bedX = rx + roomW - 115;
+const bedY = ry + 26;
+ctx.fillStyle = '#451a03';
+ctx.fillRect(bedX, bedY, 92, 125);
+ctx.fillStyle = '#dc2626';
+ctx.fillRect(bedX + 6, bedY + 32, 80, 86);
+ctx.fillStyle = '#f8fafc';
+ctx.fillRect(bedX + 12, bedY + 8, 68, 22);
+// Настольные и угловые лампы с тёплым светом
+const lamps = [
+{ x: rx + 32, y: ry + roomH - 34 },
+{ x: rx + roomW - 32, y: ry + roomH - 34 }
+];
+lamps.forEach(function(lp) {
+const lg = ctx.createRadialGradient(lp.x, lp.y, 4, lp.x, lp.y, 85);
+lg.addColorStop(0, 'rgba(254, 240, 138, 0.38)');
+lg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+ctx.fillStyle = lg;
+ctx.beginPath(); ctx.arc(lp.x, lp.y, 85, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#78350f';
+ctx.beginPath(); ctx.arc(lp.x, lp.y, 13, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#fef08a';
+ctx.beginPath(); ctx.arc(lp.x, lp.y, 6, 0, Math.PI * 2); ctx.fill();
+});
+// Стол с чертежами по центру (кликабельный)
+const tableX = rx + roomW * 0.5;
+const tableY = ry + roomH * 0.44;
+ctx.fillStyle = 'rgba(0,0,0,0.4)';
+ctx.beginPath(); ctx.ellipse(tableX, tableY + 8, 54, 34, 0, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#78350f';
+ctx.strokeStyle = '#451a03';
+ctx.lineWidth = 3;
+ctx.beginPath(); ctx.roundRect(tableX - 48, tableY - 28, 96, 56, 8); ctx.fill(); ctx.stroke();
+// Лист чертежа на столе
+ctx.fillStyle = '#1d4ed8';
+ctx.strokeStyle = '#93c5fd';
+ctx.lineWidth = 1.5;
+ctx.fillRect(tableX - 24, tableY - 15, 48, 30);
+ctx.strokeRect(tableX - 24, tableY - 15, 48, 30);
+ctx.strokeStyle = '#ffffff';
+ctx.beginPath();
+ctx.moveTo(tableX - 16, tableY - 6); ctx.lineTo(tableX + 14, tableY - 6);
+ctx.moveTo(tableX - 16, tableY + 4); ctx.lineTo(tableX + 8, tableY + 4);
+ctx.stroke();
+ctx.fillStyle = '#fde047';
+ctx.font = 'bold 12px Segoe UI, sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText('📐 ЧЕРТЕЖИ (нажми)', tableX, tableY - 36);
+// Светящаяся дверь выхода снизу
+const doorX = rx + roomW / 2;
+const doorY = ry + roomH;
+const dGrad = ctx.createRadialGradient(doorX, doorY - 12, 4, doorX, doorY - 12, 65);
+dGrad.addColorStop(0, 'rgba(74, 222, 128, 0.65)');
+dGrad.addColorStop(1, 'rgba(74, 222, 128, 0)');
+ctx.fillStyle = dGrad;
+ctx.beginPath(); ctx.arc(doorX, doorY - 12, 65, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#86efac';
+ctx.fillRect(doorX - 28, doorY - 8, 56, 12);
+ctx.fillStyle = '#dcfce7';
+ctx.font = 'bold 11px Segoe UI, sans-serif';
+ctx.fillText('ВЫХОД', doorX, doorY - 14);
+// Персонаж внутри дома
+const px = rx + roomW / 2 + indoorPlayer.x;
+const py = ry + roomH / 2 + indoorPlayer.y;
+ctx.save();
+ctx.translate(px, py);
+ctx.fillStyle = 'rgba(0,0,0,0.45)';
+ctx.beginPath(); ctx.ellipse(0, 12, 13, 6, 0, 0, Math.PI * 2); ctx.fill();
+ctx.rotate(indoorPlayer.angle);
+const legOff = Math.sin(indoorPlayer.walkAnim) * 4.5;
+ctx.fillStyle = '#1e293b';
+ctx.beginPath();
+ctx.roundRect(-6 + legOff, -8, 8, 4.5, 2);
+ctx.roundRect(-6 - legOff, 3.5, 8, 4.5, 2);
+ctx.fill();
+ctx.fillStyle = '#1d4ed8';
+ctx.strokeStyle = '#93c5fd';
+ctx.lineWidth = 1.6;
+ctx.beginPath(); ctx.ellipse(0, 0, 9.5, 13.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+ctx.fillStyle = '#fde68a';
+ctx.beginPath(); ctx.arc(1, 0, 7.5, 0, Math.PI * 2); ctx.fill();
+ctx.restore();
+}
 function render() {
+if (insideHouse) {
+renderHouseInterior();
+return;
+}
 ctx.save();
 if (screenShake > 0) {
 const s = screenShake * 16;
@@ -1736,6 +2266,59 @@ ctx.fillStyle = '#facc15';
 ctx.beginPath(); ctx.arc(0, 0, 6.5 * fl, 0, Math.PI * 2); ctx.fill();
 ctx.restore();
 });
+// 5.5. Построенный дом и забор
+if (house) {
+if (upgrades.fence) {
+ctx.strokeStyle = '#92400e';
+ctx.lineWidth = 4;
+ctx.setLineDash([12, 8]);
+ctx.beginPath(); ctx.arc(house.x, house.y, house.r + 22, 0, Math.PI * 2); ctx.stroke();
+ctx.setLineDash([]);
+for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
+if (Math.abs(a - Math.PI / 2) < 0.35) continue;
+const px = house.x + Math.cos(a) * (house.r + 22);
+const py = house.y + Math.sin(a) * (house.r + 22);
+ctx.fillStyle = '#78350f';
+ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill();
+}
+}
+// Свечение открытой двери снизу
+const doorX = house.x;
+const doorY = house.y + house.r;
+const glow = ctx.createRadialGradient(doorX, doorY + 4, 4, doorX, doorY + 4, 44);
+glow.addColorStop(0, 'rgba(253, 224, 71, 0.85)');
+glow.addColorStop(0.5, 'rgba(74, 222, 128, 0.35)');
+glow.addColorStop(1, 'rgba(74, 222, 128, 0)');
+ctx.fillStyle = glow;
+ctx.beginPath(); ctx.arc(doorX, doorY + 4, 44, 0, Math.PI * 2); ctx.fill();
+// Тень и корпус дома
+ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+ctx.beginPath(); ctx.roundRect(house.x - 42, house.y - 34, 92, 84, 10); ctx.fill();
+ctx.fillStyle = house.hitFlash > 0 ? '#ffffff' : '#78350f';
+ctx.strokeStyle = '#451a03';
+ctx.lineWidth = 3;
+ctx.beginPath(); ctx.roundRect(house.x - 44, house.y - 38, 88, 78, 8); ctx.fill(); ctx.stroke();
+// Двускатная крыша (псевдо-3D)
+ctx.fillStyle = house.hitFlash > 0 ? '#f8fafc' : '#991b1b';
+ctx.beginPath();
+ctx.moveTo(house.x - 48, house.y - 38);
+ctx.lineTo(house.x, house.y - 58);
+ctx.lineTo(house.x + 48, house.y - 38);
+ctx.lineTo(house.x + 44, house.y + 8);
+ctx.lineTo(house.x - 44, house.y + 8);
+ctx.closePath();
+ctx.fill();
+ctx.strokeStyle = '#fef08a';
+ctx.lineWidth = 2;
+ctx.beginPath(); ctx.moveTo(house.x - 46, house.y - 38); ctx.lineTo(house.x, house.y - 58); ctx.lineTo(house.x + 46, house.y - 38); ctx.stroke();
+// Открытая светящаяся дверь
+ctx.fillStyle = '#fef08a';
+ctx.fillRect(doorX - 12, house.y + 22, 24, 18);
+ctx.fillStyle = '#451a03';
+ctx.fillRect(doorX - 18, house.y + 22, 6, 20);
+// Полоска HP дома
+drawBar(house.x, house.y - 68, 86, 6, house.hp / house.maxHp, '#38bdf8');
+}
 // 6. Мясо и древесина на земле
 lootDrops.forEach(function(item) {
 if (item.x < cam.x - 40 || item.x > cam.x + W + 40 || item.y < cam.y - 40 || item.y > cam.y + H + 40) return;
@@ -2151,6 +2734,20 @@ gameoverEl.classList.add('active');
 }
 function resetGame() {
 gameRunning = true;
+gameTime = 0;
+insideHouse = false;
+doorCooldown = 0;
+house = null;
+upgrades = {
+houseHp: 0,
+fence: 0,
+pistolDmg: 0,
+rifleDmg: 0,
+grenadeDmg: 0,
+medkitCd: 0,
+fireCost: 0
+};
+upgradeModal.classList.remove('active');
 currentRunId = Date.now() + Math.random();
 score = 0;
 kills = 0;
