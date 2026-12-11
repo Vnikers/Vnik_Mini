@@ -877,7 +877,7 @@ function update(dt) {
 
     const stopX = gateX + 40;
     if (en.x > stopX) {
-      en.x -= en.speed * (en.slowTimer > 0 ? 0.5 : 1) * dt;
+      en.x -= en.speed * 3 * (en.slowTimer > 0 ? 0.5 : 1) * dt;
     } else {
       en.atkCooldown -= dt;
       if (en.atkCooldown <= 0) {
