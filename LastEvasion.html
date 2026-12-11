@@ -102,6 +102,131 @@
     #score-center .hud-val { font-size: 18px; }
     .wave-progress { width: 70px; }
   }
+
+  /* === МИНИ-ИГРА: КАБИНА ПИЛОТА (ЧЁРНАЯ ДЫРА) === */
+  #bhCockpitOverlay {
+    position: fixed; inset: 0; z-index: 30; display: none; flex-direction: column;
+    justify-content: space-between; align-items: center;
+    background: radial-gradient(circle at 50% 35%, #071326 0%, #02050c 65%, #000103 100%);
+    padding: max(14px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+  #bhCockpitOverlay.active { display: flex; }
+
+  /* Виньетка и лёгкая тряска кабины */
+  #bhCockpitOverlay::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 90px rgba(2, 6, 18, 0.95), inset 0 0 25px rgba(56, 189, 248, 0.15);
+  }
+
+  /* Полупрозрачное красное уведомление ПОПАЛ! */
+  #bhAlertBanner {
+    position: relative; z-index: 3; width: 100%; max-width: 420px;
+    padding: 8px 16px; border-radius: 12px; text-align: center;
+    background: rgba(220, 38, 38, 0.22); border: 1px solid rgba(248, 113, 113, 0.55);
+    color: rgba(254, 202, 202, 0.92); font-size: 20px; font-weight: 800; letter-spacing: 3px;
+    text-shadow: 0 0 14px rgba(239, 68, 68, 0.7); backdrop-filter: blur(6px);
+    animation: alertPulse 0.7s infinite alternate;
+  }
+  @keyframes alertPulse { from { opacity: 0.65; transform: scale(0.99); } to { opacity: 1; transform: scale(1.01); } }
+
+  /* Прозрачный гигантский отсчёт по центру */
+  #bhCountdown {
+    position: absolute; top: 36%; left: 50%; transform: translate(-50%, -50%);
+    font-size: clamp(86px, 22vw, 150px); font-weight: 900; line-height: 1;
+    color: rgba(239, 68, 68, 0.28); text-shadow: 0 0 35px rgba(220, 38, 38, 0.35);
+    pointer-events: none; z-index: 2; font-variant-numeric: tabular-nums;
+  }
+
+  /* Верхняя панель приборов: датчики + радар */
+  .cockpit-instruments {
+    position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between;
+    width: 100%; max-width: 420px; gap: 10px; margin-top: 6px;
+  }
+  .gauge-box {
+    flex: 1; background: linear-gradient(180deg, rgba(12, 22, 42, 0.85), rgba(4, 9, 20, 0.95));
+    border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 14px; padding: 8px 10px;
+    box-shadow: inset 0 1px 0 rgba(226, 232, 240, 0.12);
+  }
+  .gauge-title { font-size: 9px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+  .gauge-bar { height: 6px; background: #020617; border-radius: 4px; overflow: hidden; border: 1px solid rgba(56, 189, 248, 0.25); }
+  .gauge-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #94a3b8); width: 25%; transition: width 0.2s; }
+  .gauge-sub { font-size: 11px; color: #cbd5e1; font-weight: bold; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+  /* Мини-радар в кабине */
+  .cockpit-radar {
+    position: relative; width: 68px; height: 68px; border-radius: 50%; flex-shrink: 0;
+    background: radial-gradient(circle, rgba(14, 165, 233, 0.16) 0%, rgba(2, 6, 18, 0.96) 72%);
+    border: 2px solid rgba(148, 163, 184, 0.45);
+    box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.25), 0 0 12px rgba(2, 6, 23, 0.8);
+    overflow: hidden;
+  }
+  .cockpit-radar::before {
+    content: ''; position: absolute; inset: 14px; border-radius: 50%;
+    border: 1px dashed rgba(125, 211, 252, 0.25);
+  }
+  .radar-sweep {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(56, 189, 248, 0.45), transparent 45%);
+    animation: radarSpin 1.6s linear infinite;
+  }
+  @keyframes radarSpin { to { transform: rotate(360deg); } }
+
+  /* Главный монитор кода в кабине */
+  .cockpit-screen {
+    position: relative; z-index: 3; width: 100%; max-width: 420px;
+    background: linear-gradient(180deg, rgba(8, 18, 36, 0.92), rgba(3, 8, 18, 0.96));
+    border: 2px solid rgba(148, 163, 184, 0.4); border-radius: 18px; padding: 12px 16px;
+    box-shadow: inset 0 0 24px rgba(14, 165, 233, 0.18), 0 10px 30px rgba(0, 0, 0, 0.8);
+    text-align: center;
+  }
+  .screen-hint { font-size: 11px; color: #7dd3fc; letter-spacing: 1.4px; text-transform: uppercase; margin-bottom: 6px; }
+  .code-slots { display: flex; justify-content: center; gap: 10px; min-height: 54px; align-items: center; }
+  .code-digit {
+    width: 46px; height: 54px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-size: 30px; font-weight: 800; color: #e2e8f0;
+    background: rgba(15, 23, 42, 0.85); border: 1.5px solid rgba(56, 189, 248, 0.45);
+    text-shadow: 0 0 12px rgba(125, 211, 252, 0.65); transition: 0.15s;
+  }
+  .code-digit.done {
+    background: rgba(14, 165, 233, 0.25); border-color: #cbd5e1; color: #ffffff;
+    box-shadow: 0 0 15px rgba(56, 189, 248, 0.45); transform: scale(1.05);
+  }
+  .code-digit.error { border-color: #ef4444; background: rgba(239, 68, 68, 0.25); }
+
+  /* Потёртый, слегка поломанный циферблат внизу */
+  .keypad-chassis {
+    position: relative; z-index: 3; width: 100%; max-width: 340px;
+    background: linear-gradient(145deg, #162033 0%, #090f1d 55%, #04070e 100%);
+    border: 2px solid #475569; border-radius: 20px; padding: 14px;
+    box-shadow: 0 14px 35px rgba(0, 0, 0, 0.9), inset 0 1px 1px rgba(226, 232, 240, 0.2);
+  }
+  /* Царапина / трещина на корпусе */
+  .keypad-chassis::after {
+    content: ''; position: absolute; top: 8px; right: 24px; width: 42px; height: 2px;
+    background: rgba(2, 6, 23, 0.85); transform: rotate(28deg); pointer-events: none;
+    box-shadow: 0 1px 0 rgba(148, 163, 184, 0.25);
+  }
+  .keypad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  .dial-btn {
+    position: relative; height: 48px; border-radius: 11px; border: 1px solid #64748b;
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    color: #cbd5e1; font-size: 20px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 4px 0 #020617, inset 0 1px 0 rgba(248, 250, 252, 0.22);
+    transition: transform 0.06s, box-shadow 0.06s, background 0.12s;
+  }
+  /* Эффект потёртости и сколов на некоторых кнопках */
+  .dial-btn.worn-1 { transform: rotate(-1.4deg); border-color: #475569; color: #94a3b8; }
+  .dial-btn.worn-2 { transform: rotate(1.6deg); background: linear-gradient(160deg, #172033 0%, #090d16 100%); }
+  .dial-btn.worn-3 { border-style: dashed; opacity: 0.88; }
+  /* Красивое вдавливание при нажатии */
+  .dial-btn:active, .dial-btn.pressed {
+    transform: translateY(4px) scale(0.97);
+    box-shadow: 0 0 0 #020617, inset 0 2px 6px rgba(0, 0, 0, 0.85);
+    background: linear-gradient(180deg, #0c4a6e 0%, #082f49 100%);
+    border-color: #38bdf8; color: #f0f9ff;
+  }
+  .dial-btn.zero-btn { grid-column: 2; }
 </style>
 </head>
 <body>
@@ -128,6 +253,45 @@
 
 <div class="stick-zone" id="stickLeft"></div>
 <div class="stick-zone" id="stickRight"></div>
+
+<div id="bhCockpitOverlay">
+  <div id="bhAlertBanner">⚠ ПОПАЛ! ⚠</div>
+  <div id="bhCountdown">10...</div>
+
+  <div class="cockpit-instruments">
+    <div class="gauge-box">
+      <div class="gauge-title">Гравитация дыры</div>
+      <div class="gauge-bar"><div class="gauge-fill" style="width:92%; background:linear-gradient(90deg,#38bdf8,#ef4444);"></div></div>
+      <div class="gauge-sub">9.8G • КРИТИЧНО</div>
+    </div>
+    <div class="cockpit-radar"><div class="radar-sweep"></div></div>
+    <div class="gauge-box">
+      <div class="gauge-title">Реактивная тяга</div>
+      <div class="gauge-bar"><div class="gauge-fill" id="thrusterGaugeFill"></div></div>
+      <div class="gauge-sub" id="thrusterGaugeText">ОЖИДАНИЕ</div>
+    </div>
+  </div>
+
+  <div class="cockpit-screen">
+    <div class="screen-hint">ВВЕДИТЕ КОД ЗАПУСКА РЕАКТИВНОЙ ТЯГИ</div>
+    <div class="code-slots" id="bhCodeSlots"></div>
+  </div>
+
+  <div class="keypad-chassis">
+    <div class="keypad-grid" id="bhKeypad">
+      <button class="dial-btn worn-1" data-digit="1">1</button>
+      <button class="dial-btn" data-digit="2">2</button>
+      <button class="dial-btn worn-2" data-digit="3">3</button>
+      <button class="dial-btn" data-digit="4">4</button>
+      <button class="dial-btn worn-3" data-digit="5">5</button>
+      <button class="dial-btn worn-1" data-digit="6">6</button>
+      <button class="dial-btn worn-2" data-digit="7">7</button>
+      <button class="dial-btn" data-digit="8">8</button>
+      <button class="dial-btn worn-1" data-digit="9">9</button>
+      <button class="dial-btn zero-btn worn-2" data-digit="0">0</button>
+    </div>
+  </div>
+</div>
 
 <div class="overlay" id="upgradeOverlay">
   <div class="modal-panel">
@@ -201,6 +365,13 @@ document.addEventListener('DOMContentLoaded', function() {
   const stickZoneL = document.getElementById('stickLeft');
   const stickZoneR = document.getElementById('stickRight');
 
+  const bhCockpitOverlay = document.getElementById('bhCockpitOverlay');
+  const bhCountdownEl = document.getElementById('bhCountdown');
+  const bhCodeSlots = document.getElementById('bhCodeSlots');
+  const bhKeypad = document.getElementById('bhKeypad');
+  const thrusterGaugeFill = document.getElementById('thrusterGaugeFill');
+  const thrusterGaugeText = document.getElementById('thrusterGaugeText');
+
   let W = window.innerWidth;
   let H = window.innerHeight;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -259,6 +430,9 @@ document.addEventListener('DOMContentLoaded', function() {
   let upgrades = { engine: 0, damage: 0, hull: 0, digit: 0 };
   let pendingUpgrades = 0;
   let rockets = [], rocketTimer = 0;
+
+  let blackHoleEscapes = 0;
+  let bhGame = { active: false, code: [], index: 0, count: 10, stepTimer: 0, tickCount: 0, targetHole: null };
 
   let audioCtx = null, musicStarted = false, bassInterval = null;
   let bossMusicInterval = null, bossMusicActive = false;
@@ -334,6 +508,107 @@ document.addEventListener('DOMContentLoaded', function() {
   function playBoom() { playTone('sawtooth', 150, 35, 0.35, 0.06); }
   function playRocket() { playTone('sawtooth', 300, 80, 0.25, 0.025); }
   function playWhistle() { playTone('sine', 900, 300, 0.45, 0.018); }
+
+  function playScaryTick(stepNum) {
+    if (!audioCtx || isMuted) return;
+    try {
+      const now = audioCtx.currentTime;
+      const pitchBoost = (11 - stepNum) * 7;
+      // Низкий давящий гул + резкий металлический удар
+      const osc1 = audioCtx.createOscillator(), g1 = audioCtx.createGain();
+      osc1.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(58 + pitchBoost, now);
+      osc1.frequency.exponentialRampToValueAtTime(28, now + 0.45);
+      g1.gain.setValueAtTime(0.08, now);
+      g1.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc1.connect(g1); g1.connect(audioCtx.destination);
+      osc1.start(); osc1.stop(now + 0.45);
+
+      const osc2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(220 + pitchBoost * 4, now);
+      osc2.frequency.exponentialRampToValueAtTime(75, now + 0.16);
+      g2.gain.setValueAtTime(0.055, now);
+      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc2.connect(g2); g2.connect(audioCtx.destination);
+      osc2.start(); osc2.stop(now + 0.16);
+    } catch (e) {}
+  }
+
+  function playDialClick(ok) {
+    if (ok) playTone('sine', 520, 980, 0.09, 0.04);
+    else playTone('sawtooth', 140, 60, 0.22, 0.05);
+  }
+
+  function renderBhSlots(isError) {
+    bhCodeSlots.innerHTML = '';
+    bhGame.code.forEach(function(num, idx) {
+      const slot = document.createElement('div');
+      slot.className = 'code-digit' + (idx < bhGame.index ? ' done' : '') + (isError ? ' error' : '');
+      slot.textContent = num;
+      bhCodeSlots.appendChild(slot);
+    });
+    const pct = Math.round((bhGame.index / bhGame.code.length) * 100);
+    thrusterGaugeFill.style.width = pct + '%';
+    thrusterGaugeText.textContent = pct > 0 ? ('ТЯГА ' + pct + '%') : 'ОЖИДАНИЕ';
+  }
+
+  function startBlackHoleMinigame(bh) {
+    if (bhGame.active) return;
+    paused = true;
+    mouseDown = false;
+    const len = 3 + blackHoleEscapes; // 1-й раз = 3 цифры, дальше +1
+    const code = [];
+    for (let i = 0; i < len; i++) code.push(Math.floor(Math.random() * 10));
+
+    bhGame = { active: true, code: code, index: 0, count: 10, stepTimer: 2.0, tickCount: 0, targetHole: bh };
+    bhCountdownEl.textContent = '10...';
+    renderBhSlots(false);
+    bhCockpitOverlay.classList.add('active');
+    playScaryTick(10);
+  }
+
+  function handleBhDigitInput(digit) {
+    if (!bhGame.active) return;
+    const expected = bhGame.code[bhGame.index];
+    if (digit === expected) {
+      bhGame.index++;
+      playDialClick(true);
+      renderBhSlots(false);
+      if (bhGame.index >= bhGame.code.length) {
+        // Победа: реактивная тяга выбросила корабль из дыры со всеми статами
+        bhGame.active = false;
+        bhCockpitOverlay.classList.remove('active');
+        blackHoleEscapes++;
+        paused = false;
+        invuln = 2.2;
+        if (bhGame.targetHole) {
+          const idx = blackHoles.indexOf(bhGame.targetHole);
+          if (idx !== -1) blackHoles.splice(idx, 1);
+        }
+        shipX = W / 2;
+        shipY = H * 0.78;
+        shipVx = 0;
+        shipVy = -260;
+        playRocket();
+        emitParticles(shipX, shipY, '#38bdf8', 45, 2.2, 1.4);
+      }
+    } else {
+      // Ошибка при вводе — сбрасываем прогресс текущей последовательности
+      bhGame.index = 0;
+      playDialClick(false);
+      renderBhSlots(true);
+      setTimeout(function() { if (bhGame.active) renderBhSlots(false); }, 220);
+    }
+  }
+
+  bhKeypad.addEventListener('click', function(e) {
+    const btn = e.target.closest('.dial-btn');
+    if (!btn) return;
+    btn.classList.add('pressed');
+    setTimeout(function() { btn.classList.remove('pressed'); }, 110);
+    handleBhDigitInput(Number(btn.dataset.digit));
+  });
 
   function startBossMusic() {
     if (!audioCtx || bossMusicActive) return;
@@ -489,6 +764,18 @@ document.addEventListener('DOMContentLoaded', function() {
   const keys = {};
   window.addEventListener('keydown', function(e) {
     if (document.activeElement === nicknameInput) return;
+    if (bhGame.active) {
+      if (e.key >= '0' && e.key <= '9') {
+        const d = Number(e.key);
+        const btn = bhKeypad.querySelector('[data-digit="' + d + '"]');
+        if (btn) {
+          btn.classList.add('pressed');
+          setTimeout(function() { btn.classList.remove('pressed'); }, 110);
+        }
+        handleBhDigitInput(d);
+      }
+      return;
+    }
     keys[e.code] = true;
     if (e.code === 'KeyM') muteBtn.click();
     else if (e.code === 'KeyR') activateInvisibility();
@@ -564,8 +851,8 @@ document.addEventListener('DOMContentLoaded', function() {
     if (W < 300 || H < 300) return;
     blackHoles.push({
       x: 150 + Math.random() * (W - 300), y: 150 + Math.random() * (H - 300),
-      radius: 22, maxRadius: 90, life: 12, maxLife: 12,
-      pullStrength: 820, rotation: 0, smokePhase: 0, smokeParticles: []
+      radius: 22, maxRadius: 82, life: 12, maxLife: 12,
+      pullStrength: 340, rotation: 0, smokePhase: 0, smokeParticles: []
     });
   }
 
@@ -830,14 +1117,16 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       if (bh.life <= 0) { blackHoles.splice(i, 1); continue; }
       const dx = bh.x - shipX, dy = bh.y - shipY, dist = Math.hypot(dx, dy);
-      if (dist > 1 && dist < 900) {
-        const pull = bh.pullStrength * (1 - Math.min(1, dist / 900)) / (dist * 0.015 + 1);
-        shipVx += (dx / dist) * pull * dt * 18; shipVy += (dy / dist) * pull * dt * 18;
+      const gravRange = bh.radius * 4.2;
+      if (dist > 1 && dist < gravRange) {
+        const ratio = 1 - dist / gravRange;
+        const pull = bh.pullStrength * (ratio * ratio) * 6.5;
+        shipVx += (dx / dist) * pull * dt;
+        shipVy += (dy / dist) * pull * dt;
       }
-      if (dist < bh.radius * 0.9 && invuln <= 0) {
-        hp -= 2; invuln = 0.8; emitParticles(shipX, shipY, '#4a4a5a', 18, 1.4); playHit();
-        if (dist < bh.radius * 0.55) { shipVx += (dx / dist) * 400; shipVy += (dy / dist) * 400; }
-        if (hp <= 0) { hp = 0; gameOver(false); return; }
+      if (dist < bh.radius * 0.85 && invuln <= 0) {
+        startBlackHoleMinigame(bh);
+        return;
       }
       for (let j = meteors.length - 1; j >= 0; j--) {
         const m = meteors[j], mdx = bh.x - m.x, mdy = bh.y - m.y, mdist = Math.hypot(mdx, mdy);
@@ -1777,7 +2066,28 @@ document.addEventListener('DOMContentLoaded', function() {
     let dt = (now - lastTime) / 1000;
     lastTime = now;
     if (dt > 0.08) dt = 0.08;
-    if (gameRunning && !paused) update(dt);
+    if (gameRunning && bhGame.active) {
+      bhGame.stepTimer -= dt;
+      if (bhGame.stepTimer <= 0) {
+        bhGame.count--;
+        bhGame.tickCount++;
+        if (bhGame.count <= 0) {
+          bhGame.active = false;
+          bhCockpitOverlay.classList.remove('active');
+          hp = 0;
+          gameOver(false);
+        } else {
+          bhCountdownEl.textContent = bhGame.count + '...';
+          playScaryTick(bhGame.count);
+          // Интервалы: 10->9 (2.0с), 9->8 (1.5с), 8->7 (1.2с), далее по 1.0с
+          if (bhGame.tickCount === 1) bhGame.stepTimer = 1.5;
+          else if (bhGame.tickCount === 2) bhGame.stepTimer = 1.2;
+          else bhGame.stepTimer = 1.0;
+        }
+      }
+    } else if (gameRunning && !paused) {
+      update(dt);
+    }
     draw();
   }
 
@@ -1798,6 +2108,9 @@ document.addEventListener('DOMContentLoaded', function() {
     nextBlackHoleTime = 16; nextCargoTime = 20; nextEnemyTime = 10; nextMedkitTime = 16;
     upgrades = { engine: 0, damage: 0, hull: 0, digit: 0 };
     pendingUpgrades = 0;
+    blackHoleEscapes = 0;
+    bhGame.active = false;
+    bhCockpitOverlay.classList.remove('active');
     stopBossMusic();
     gameoverEl.classList.remove('active');
     upgradeOverlay.classList.remove('active');
