@@ -557,7 +557,62 @@ function playTone(type, f1, f2, dur, vol, isMusic) {
     triggerSound();
   }
 }
-function playPistol() { playTone('triangle', 620, 130, 0.09, 0.08, false); }
+function playPistol() {
+  if (!audioCtx || !sfxEnabled) return;
+  const triggerShot = function() {
+    try {
+      const now = audioCtx.currentTime;
+
+      // 1. Пороховой хлопок (белый шум с быстрым затуханием)
+      const dur = 0.16;
+      const bufSize = Math.floor(audioCtx.sampleRate * dur);
+      const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.22));
+      }
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = noiseBuf;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1400, now);
+      filter.frequency.exponentialRampToValueAtTime(320, now + dur);
+      filter.Q.value = 0.9;
+
+      const noiseGain = audioCtx.createGain();
+      noiseGain.gain.setValueAtTime(0.32, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(audioCtx.destination);
+      noise.start(now);
+
+      // 2. Плотный ударный импульс затвора/отдачи (низкий щелчок)
+      const punch = audioCtx.createOscillator();
+      const punchGain = audioCtx.createGain();
+      punch.type = 'triangle';
+      punch.frequency.setValueAtTime(210, now);
+      punch.frequency.exponentialRampToValueAtTime(42, now + 0.075);
+
+      punchGain.gain.setValueAtTime(0.28, now);
+      punchGain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+      punch.connect(punchGain);
+      punchGain.connect(audioCtx.destination);
+      punch.start(now);
+      punch.stop(now + 0.08);
+    } catch (e) {}
+  };
+
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().then(triggerShot).catch(function() {});
+  } else if (audioCtx.state === 'running') {
+    triggerShot();
+  }
+}
 function playRifle() { playTone('sawtooth', 480, 110, 0.065, 0.065, false); }
 function playExplosion() { playTone('sawtooth', 130, 24, 0.48, 0.14, false); }
 function playHeal() { playTone('sine', 440, 880, 0.25, 0.08, false); }
