@@ -384,6 +384,7 @@ let enemies = [], projectiles = [], particles = [], floatTexts = [], lightningBo
 let screenShake = 0;
 let turretRecoil = 0, turretAngle = 0, turretMuzzlePos = { x: 0, y: 0 };
 let spawnTimer = 0, waveTimer = 0, isPaused = false;
+let waveSpawned = 0, waveTotal = 12;
 let damageAccumulators = {};
 
 function getStats() {
@@ -629,27 +630,31 @@ function update(dt) {
 
   state.fatigue = Math.min(10, state.fatigue + dt * 0.25);
 
-  if (enemies.length === 0 && !isPaused) {
+  waveTotal = 10 + state.wave * 2;
+
+  if (waveSpawned < waveTotal) {
+    spawnTimer -= dt;
+    if (spawnTimer <= 0 && enemies.length < 35) {
+      spawnEnemy();
+      waveSpawned++;
+      spawnTimer = Math.max(0.18, 0.95 - state.wave * 0.02);
+    }
+  } else if (enemies.length === 0) {
+    if (waveTimer <= 0) {
+      waveTimer = 2.5;
+    }
+    waveTimer -= dt;
     if (waveTimer <= 0) {
       state.wave++;
-      if (state.wave > 1) {
-        state.talentsPending++;
-        showTalentModal();
-      }
+      waveSpawned = 0;
       if (state.wave > 100) {
         floatTexts.push({ x: W/2, y: H/2, text: 'ПОБЕДА! 100 ВОЛН ПРОЙДЕНО!', color: '#ffd166', life: 5, size: 30 });
         isPaused = true;
         return;
       }
-      waveTimer = 5 + state.wave * 0.1;
+      showTalentModal();
+      saveGame();
     }
-    waveTimer -= dt;
-  }
-
-  spawnTimer -= dt;
-  if (spawnTimer <= 0 && enemies.length < 30) {
-    spawnEnemy();
-    spawnTimer = Math.max(0.2, 1.0 - state.wave * 0.02);
   }
 
   if (!window.dragonTimer) window.dragonTimer = 0;
@@ -890,6 +895,7 @@ function update(dt) {
           state.regenTimer = 10;
           document.getElementById('regenOverlay').classList.add('open');
           enemies = []; projectiles = [];
+          waveSpawned = 0;
           state.totalDeaths++;
           saveGame();
           return;
@@ -1106,7 +1112,7 @@ function renderSurrenderStep() {
     document.getElementById('restartBtn').addEventListener('pointerdown', () => {
       state = Object.assign({}, DEFAULT_STATE);
       baseHp = getStats().baseHpMax;
-      enemies = []; projectiles = []; particles = []; floatTexts = [];
+      enemies = []; projectiles = []; particles = []; floatTexts = []; waveSpawned = 0; waveTimer = 0;
       document.getElementById('surrenderModal').classList.remove('open');
       updateUI(); saveGame();
     });
