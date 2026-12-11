@@ -9,32 +9,27 @@
 <title>Vnik Mini Games — Космический уклон</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #010206; font-family: 'Segoe UI', Tahoma, sans-serif; touch-action: none; overscroll-behavior: none; user-select: none; }
-  html { background: #010206; }
-  body { background: #010206; }
-  canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+  html, body { position: fixed; inset: 0; width: 100%; height: 100dvh; overflow: hidden; background: #010206; font-family: 'Segoe UI', Tahoma, sans-serif; touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
 
-  /* HUD: score in top-left corner */
-  #hud-top-left { position: absolute; top: 12px; left: 12px; display: flex; align-items: flex-start; gap: 10px; pointer-events: none; z-index: 10; }
-  .hud-box { background: rgba(5, 9, 20, 0.72); border: 1px solid rgba(56, 189, 248, 0.35); padding: 7px 14px; border-radius: 12px; backdrop-filter: blur(8px); }
-  .hud-label { font-size: 10px; color: #7dd3fc; text-transform: uppercase; letter-spacing: 1.5px; }
-  .hud-val { font-size: 20px; font-weight: bold; color: #e0f2fe; font-variant-numeric: tabular-nums; }
-  #score-center { min-width: 110px; }
-  #score-center .hud-val { font-size: 22px; text-shadow: 0 0 12px rgba(56, 189, 248, 0.6); }
+  /* HUD с учетом челки и скруглений iPhone */
+  #hud-top-left { position: fixed; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); display: flex; align-items: flex-start; gap: 8px; pointer-events: none; z-index: 10; }
+  .hud-box { background: rgba(5, 9, 20, 0.38); border: 1px solid rgba(56, 189, 248, 0.25); padding: 5px 10px; border-radius: 10px; backdrop-filter: blur(4px); }
+  .hud-label { font-size: 9px; color: #7dd3fc; text-transform: uppercase; letter-spacing: 1.2px; }
+  .hud-val { font-size: 16px; font-weight: bold; color: #e0f2fe; font-variant-numeric: tabular-nums; }
+  #score-center { min-width: 82px; }
+  #score-center .hud-val { font-size: 18px; text-shadow: 0 0 10px rgba(56, 189, 248, 0.5); }
 
-  #hud-top-right { position: absolute; top: 12px; right: 12px; display: flex; align-items: flex-start; gap: 8px; pointer-events: none; z-index: 10; }
-  #wave-block { text-align: right; display: flex; flex-direction: column; justify-content: center; min-height: 44px; }
-  .wave-progress { width: 90px; height: 4px; background: rgba(56, 189, 248, 0.2); margin-top: 6px; border-radius: 2px; overflow: hidden; margin-left: auto; }
+  #hud-top-right { position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 6px; pointer-events: none; z-index: 10; }
+  #wave-block { text-align: right; display: flex; flex-direction: column; justify-content: center; min-height: 36px; }
+  .wave-progress { width: 72px; height: 3px; background: rgba(56, 189, 248, 0.2); margin-top: 4px; border-radius: 2px; overflow: hidden; margin-left: auto; }
   .wave-fill { height: 100%; background: #38bdf8; width: 0%; transition: width 0.1s linear; }
 
-  .icon-btn { pointer-events: auto; width: 44px; height: 44px; border-radius: 12px; background: rgba(5, 9, 20, 0.72); border: 1px solid rgba(56, 189, 248, 0.4); color: #e0f2fe; font-size: 19px; cursor: pointer; backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+  .icon-btn { pointer-events: auto; width: 36px; height: 36px; border-radius: 10px; background: rgba(5, 9, 20, 0.42); border: 1px solid rgba(56, 189, 248, 0.3); color: #e0f2fe; font-size: 16px; cursor: pointer; backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; transition: 0.15s; }
   .icon-btn:active, .icon-btn:hover { background: rgba(56, 189, 248, 0.25); border-color: #38bdf8; }
 
-  #skills-ui { position: absolute; top: 64px; right: 12px; display: flex; flex-direction: column; gap: 5px; pointer-events: none; z-index: 10; }
-  .skill-badge { padding: 4px 10px; border-radius: 14px; font-size: 11px; font-weight: bold; backdrop-filter: blur(6px); border: 1px solid; color: #e0f2fe; background: rgba(15, 23, 42, 0.75); border-color: rgba(56, 189, 248, 0.5); }
-
-  #stopBtn { position: absolute; bottom: 18px; left: 16px; padding: 8px 16px; border-radius: 20px; background: rgba(8, 14, 28, 0.3); border: 1px solid rgba(56, 189, 248, 0.35); color: rgba(186, 230, 253, 0.75); font-size: 11px; font-weight: bold; letter-spacing: 1.2px; backdrop-filter: blur(4px); cursor: pointer; z-index: 10; transition: 0.15s; }
-  #stopBtn:active, #stopBtn.pressed { background: rgba(56, 189, 248, 0.28); border-color: #38bdf8; color: #fff; }
+  #skills-ui { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 44px); right: max(10px, env(safe-area-inset-right)); display: flex; flex-direction: column; gap: 4px; pointer-events: none; z-index: 10; }
+  .skill-badge { padding: 3px 8px; border-radius: 10px; font-size: 10px; font-weight: bold; backdrop-filter: blur(4px); border: 1px solid rgba(56, 189, 248, 0.35); color: #e0f2fe; background: rgba(15, 23, 42, 0.45); }
 
   #repairToast { position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%); background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(16, 185, 129, 0.5); color: #a7f3d0; font-size: 12px; font-weight: bold; padding: 6px 14px; border-radius: 20px; backdrop-filter: blur(6px); opacity: 0; transition: opacity 0.4s; pointer-events: none; z-index: 12; letter-spacing: 0.5px; }
   #repairToast.show { opacity: 1; }
@@ -126,7 +121,6 @@
 </div>
 
 <div id="skills-ui"></div>
-<button id="stopBtn">ЗАМЕДЛЕНИЕ (ПРОБЕЛ)</button>
 <div id="repairToast">🔧 Ремонт</div>
 
 <div class="stick-zone" id="stickLeft"></div>
@@ -178,7 +172,6 @@ document.addEventListener('DOMContentLoaded', function() {
   const waveEl = document.getElementById('waveVal');
   const waveFill = document.getElementById('waveFill');
   const skillsUI = document.getElementById('skills-ui');
-  const stopBtn = document.getElementById('stopBtn');
   const muteBtn = document.getElementById('muteBtn');
   const pauseBtn = document.getElementById('pauseBtn');
   const repairToast = document.getElementById('repairToast');
@@ -403,11 +396,6 @@ document.addEventListener('DOMContentLoaded', function() {
   pauseBtn.addEventListener('click', togglePause);
   resumeBtn.addEventListener('click', togglePause);
 
-  // Slowdown (smooth) — SPACE only
-  stopBtn.addEventListener('mousedown', function(e) { e.stopPropagation(); touchStopHeld = true; });
-  window.addEventListener('mouseup', function() { touchStopHeld = false; });
-  stopBtn.addEventListener('touchstart', function(e) { e.preventDefault(); e.stopPropagation(); touchStopHeld = true; }, { passive: false });
-  stopBtn.addEventListener('touchend', function(e) { e.preventDefault(); touchStopHeld = false; }, { passive: false });
 
   // Desktop mouse — very responsive shooting
   window.addEventListener('mousemove', function(e) { isTouchDevice = false; mouseX = e.clientX; mouseY = e.clientY; });
@@ -421,10 +409,10 @@ document.addEventListener('DOMContentLoaded', function() {
   const stickBaseR = document.createElement('div');
   const stickKnobR = document.createElement('div');
   [stickBaseL, stickKnobL, stickBaseR, stickKnobR].forEach(function(el) { el.style.position = 'absolute'; el.style.display = 'none'; el.style.pointerEvents = 'none'; el.style.zIndex = '9'; });
-  stickBaseL.style.width = '120px'; stickBaseL.style.height = '120px'; stickBaseL.style.borderRadius = '50%'; stickBaseL.style.border = '2px solid rgba(56,189,248,0.25)'; stickBaseL.style.background = 'rgba(56,189,248,0.05)';
-  stickKnobL.style.width = '52px'; stickKnobL.style.height = '52px'; stickKnobL.style.borderRadius = '50%'; stickKnobL.style.background = 'rgba(56,189,248,0.3)'; stickKnobL.style.border = '2px solid rgba(56,189,248,0.6)';
-  stickBaseR.style.width = '120px'; stickBaseR.style.height = '120px'; stickBaseR.style.borderRadius = '50%'; stickBaseR.style.border = '2px solid rgba(251,191,36,0.25)'; stickBaseR.style.background = 'rgba(251,191,36,0.05)';
-  stickKnobR.style.width = '52px'; stickKnobR.style.height = '52px'; stickKnobR.style.borderRadius = '50%'; stickKnobR.style.background = 'rgba(251,191,36,0.3)'; stickKnobR.style.border = '2px solid rgba(251,191,36,0.6)';
+  stickBaseL.style.width = '112px'; stickBaseL.style.height = '112px'; stickBaseL.style.borderRadius = '50%'; stickBaseL.style.border = '1.5px solid rgba(56,189,248,0.18)'; stickBaseL.style.background = 'rgba(56,189,248,0.03)';
+  stickKnobL.style.width = '44px'; stickKnobL.style.height = '44px'; stickKnobL.style.borderRadius = '50%'; stickKnobL.style.background = 'rgba(56,189,248,0.18)'; stickKnobL.style.border = '1.5px solid rgba(56,189,248,0.35)';
+  stickBaseR.style.width = '112px'; stickBaseR.style.height = '112px'; stickBaseR.style.borderRadius = '50%'; stickBaseR.style.border = '1.5px solid rgba(251,191,36,0.18)'; stickBaseR.style.background = 'rgba(251,191,36,0.03)';
+  stickKnobR.style.width = '44px'; stickKnobR.style.height = '44px'; stickKnobR.style.borderRadius = '50%'; stickKnobR.style.background = 'rgba(251,191,36,0.18)'; stickKnobR.style.border = '1.5px solid rgba(251,191,36,0.35)';
   document.body.appendChild(stickBaseL); document.body.appendChild(stickKnobL);
   document.body.appendChild(stickBaseR); document.body.appendChild(stickKnobR);
 
@@ -602,7 +590,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const tier = Math.floor(wave / 10);
     const baseHp = Math.round((250 + tier * 380) * 0.9);
     boss = {
-      x: W / 2, y: -150, radius: 70 + tier * 4,
+      x: W / 2, y: -120, radius: 46 + tier * 2.5,
+      biteCooldown: 0,
       hp: baseHp, maxHp: baseHp,
       angle: 0, hitFlash: 0, level: tier, tier: tier,
       ballTimer: 3,
@@ -755,38 +744,42 @@ document.addEventListener('DOMContentLoaded', function() {
       invisCooldown = Math.max(0, invisCooldown - dt);
     }
 
-    // Smooth slowdown
-    const stopActive = keys['Space'] || touchStopHeld;
-    const targetStop = stopActive ? 1 : 0;
-    stopPressProgress += (targetStop - stopPressProgress) * Math.min(1, dt * 8);
-    isStopping = stopPressProgress > 0.5;
-    stopBtn.classList.toggle('pressed', isStopping);
-
-    // Movement — touch stick or mouse (desktop follows cursor smoothly)
+    // Движение: левый стик на телефоне ИЛИ WASD / Стрелки на ПК
     let moveX = 0, moveY = 0;
-    if (leftStick.active) { moveX = leftStick.dx; moveY = leftStick.dy; }
+    if (leftStick.active) {
+      moveX = leftStick.dx;
+      moveY = leftStick.dy;
+    } else {
+      if (keys['KeyW'] || keys['ArrowUp']) moveY -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) moveY += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+    }
 
-    const speedMul = isStopping ? 0.12 : 1;
-    const maxSpeed = baseSpeed * speedMul;
+    const maxSpeed = baseSpeed;
+    if (Math.hypot(moveX, moveY) > 0.1) {
+      const len = Math.hypot(moveX, moveY);
+      const nx = len > 1 ? moveX / len : moveX;
+      const ny = len > 1 ? moveY / len : moveY;
+      shipVx += (nx * maxSpeed - shipVx) * Math.min(1, dt * 20);
+      shipVy += (ny * maxSpeed - shipVy) * Math.min(1, dt * 20);
+    } else {
+      shipVx *= Math.max(0, 1 - dt * 12);
+      shipVy *= Math.max(0, 1 - dt * 12);
+    }
 
-    if (Math.abs(moveX) > 0.12 || Math.abs(moveY) > 0.12) {
-      const len = Math.hypot(moveX, moveY) || 1;
-      shipVx += ((moveX / len) * maxSpeed - shipVx) * Math.min(1, dt * 18);
-      shipVy += ((moveY / len) * maxSpeed - shipVy) * Math.min(1, dt * 18);
-      shipAngle = Math.atan2(moveY, moveX) + Math.PI / 2;
-    } else if (!isTouchDevice) {
+    // Прицеливание (поворот корабля): только правый стик на телефоне ИЛИ мышь на ПК
+    if (isTouchDevice) {
+      if (rightStick.active && Math.hypot(rightStick.dx, rightStick.dy) > 0.15) {
+        shipAngle = Math.atan2(rightStick.dy, rightStick.dx) + Math.PI / 2;
+      }
+    } else {
       const dx = mouseX - shipX, dy = mouseY - shipY;
       if (Math.hypot(dx, dy) > 2) shipAngle = Math.atan2(dy, dx) + Math.PI / 2;
-      shipVx = dx * 12 * speedMul; shipVy = dy * 12 * speedMul;
-      const spd = Math.hypot(shipVx, shipVy);
-      if (spd > maxSpeed) { shipVx = (shipVx / spd) * maxSpeed; shipVy = (shipVy / spd) * maxSpeed; }
-    } else {
-      shipVx *= (1 - Math.min(1, dt * 10));
-      shipVy *= (1 - Math.min(1, dt * 10));
     }
 
     const currentSpeed = Math.hypot(shipVx, shipVy);
-    const targetThrust = isStopping ? 0 : Math.min(1.4, currentSpeed / 300);
+    const targetThrust = Math.min(1.4, currentSpeed / 300);
     thrustPower += (targetThrust - thrustPower) * Math.min(1, dt * 14);
 
     if (thrustPower > 0.12 && !isInvisible && Math.random() < thrustPower * 0.85 && particles.length < MAX_PARTICLES) {
@@ -854,10 +847,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Shooting — instant response
     lastShot -= dt;
-    const firingTouch = isTouchDevice && rightStick.firing;
+    const firingTouch = isTouchDevice && rightStick.firing && Math.hypot(rightStick.dx, rightStick.dy) > 0.15;
     if ((mouseDown || keys['Enter'] || firingTouch) && lastShot <= 0 && gameRunning) {
       lastShot = shotCooldown;
-      const baseAngle = isTouchDevice ? -Math.PI / 2 : Math.atan2(mouseY - shipY, mouseX - shipX);
+      const baseAngle = shipAngle - Math.PI / 2;
       const isL = activeSkills.lightning > 0, isLas = activeSkills.laser > 0, isG = activeSkills.grenade > 0, isS = activeSkills.spread > 0;
       function makeBullet(ang) {
         let type = 'normal', dmg = bulletDamage;
@@ -1184,25 +1177,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     b.angle += dt * 0.4;
 
-    // Close-range fire burn: when player is near, boss activates burn beam
-    const dxp = shipX - b.x, dyp = shipY - b.y, distP = Math.hypot(dxp, dyp);
-    if (distP < b.radius * 3.2 && !b.isStone) {
-      b.burnActive = true;
-      b.burnTimer += dt;
-      b.burnBeam = Math.min(1, b.burnBeam + dt * 3);
-      if (b.burnTimer >= 0.5 && invuln <= 0) {
-        hp -= 2;
-        invuln = 0.5;
-        emitParticles(shipX, shipY, '#c9a227', 12, 1.2);
-        playHit();
-        if (hp <= 0) { hp = 0; gameOver(false); return; }
-      }
-    } else {
-      b.burnActive = false;
-      b.burnTimer = 0;
-      b.burnBeam = Math.max(0, b.burnBeam - dt * 3);
-    }
-
     if (b.isStone) {
       b.stoneRegen += dt;
       b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.05 * dt / 2);
@@ -1264,8 +1238,14 @@ document.addEventListener('DOMContentLoaded', function() {
       emitParticles(b.x, b.y, '#88aacc', 25, 1.6);
     }
 
-    if (Math.hypot(b.x - shipX, b.y - shipY) < b.radius + shipRadius && invuln <= 0 && !b.isStone) {
-      hp -= 2; invuln = 1.0; playHit();
+    if (b.biteCooldown > 0) b.biteCooldown -= dt;
+    if (Math.hypot(b.x - shipX, b.y - shipY) < b.radius + shipRadius + 8 && invuln <= 0 && !b.isStone && b.biteCooldown <= 0) {
+      const biteDamage = Math.max(1, Math.ceil(maxHp * 0.25));
+      hp -= biteDamage;
+      invuln = 1.1;
+      b.biteCooldown = 1.6;
+      emitParticles(shipX, shipY, '#ef4444', 22, 1.6);
+      playHit();
       if (hp <= 0) { hp = 0; gameOver(false); return; }
     }
   }
@@ -1567,23 +1547,14 @@ document.addEventListener('DOMContentLoaded', function() {
     ctx.fillStyle = eg;
     ctx.beginPath(); ctx.arc(-r * 1.15, 0, r * 0.45, 0, Math.PI * 2); ctx.fill();
 
-    // Burn beam (close-range fire)
-    if (b.burnActive && b.burnBeam > 0.1) {
-      const bdx = shipX - b.x, bdy = shipY - b.y;
-      const bang = Math.atan2(bdy, bdx);
-      ctx.save();
-      ctx.rotate(bang);
-      const beamLen = Math.hypot(bdx, bdy);
-      const beamGrad = ctx.createLinearGradient(0, 0, beamLen, 0);
-      beamGrad.addColorStop(0, 'rgba(255, 200, 80, ' + (0.8 * b.burnBeam) + ')');
-      beamGrad.addColorStop(0.5, 'rgba(255, 120, 30, ' + (0.5 * b.burnBeam) + ')');
-      beamGrad.addColorStop(1, 'rgba(255, 50, 0, 0)');
-      ctx.fillStyle = beamGrad;
-      ctx.beginPath();
-      ctx.moveTo(r * 1.3, -6); ctx.lineTo(beamLen, -14); ctx.lineTo(beamLen, 14); ctx.lineTo(r * 1.3, 6);
-      ctx.closePath(); ctx.fill();
-      ctx.restore();
-    }
+    // Энергетическое ядро и защитный контур компактного босса
+    const corePulse = 0.75 + Math.sin(performance.now() * 0.006) * 0.25;
+    const coreGrad = ctx.createRadialGradient(r * 0.15, 0, 0, r * 0.15, 0, r * 0.32);
+    coreGrad.addColorStop(0, 'rgba(224, 242, 254, ' + corePulse + ')');
+    coreGrad.addColorStop(0.5, 'rgba(56, 189, 248, ' + (0.5 * corePulse) + ')');
+    coreGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath(); ctx.arc(r * 0.15, 0, r * 0.32, 0, Math.PI * 2); ctx.fill();
 
     // Dash telegraph
     if (b.dashState === 'telegraph') {
@@ -1735,20 +1706,8 @@ document.addEventListener('DOMContentLoaded', function() {
     ctx.globalAlpha = 1;
     drawPlayerShip();
 
-    if (isTouchDevice) {
-      if (leftStick.active) {
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(leftStick.startX, leftStick.startY, 56, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
-        ctx.beginPath(); ctx.arc(leftStick.startX + leftStick.dx * 56, leftStick.startY + leftStick.dy * 56, 26, 0, Math.PI * 2); ctx.fill();
-      }
-      if (rightStick.active) {
-        ctx.strokeStyle = 'rgba(201, 162, 39, 0.16)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(rightStick.startX, rightStick.startY, 56, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = 'rgba(201, 162, 39, 0.2)';
-        ctx.beginPath(); ctx.arc(rightStick.startX + rightStick.dx * 56, rightStick.startY + rightStick.dy * 56, 26, 0, Math.PI * 2); ctx.fill();
-      }
-    }
+    // Стики отрисовываются через легкие полупрозрачные DOM-элементы без лишней нагрузки на canvas
+
   }
 
   // ============ LEADERBOARD ============
