@@ -368,6 +368,24 @@ const Sound = {
       }, 160);
       return;
     }
+    const group = Math.ceil(wave / 20);
+    const notes = group % 3 === 1
+      ? new Array(220, 261, 329, 392)
+      : group % 3 === 2
+        ? new Array(196, 246, 293, 349)
+        : new Array(174, 220, 261, 329);
+    this.bgmTimer = setInterval(() => {
+      if (!this.enabled || !this.ctx || document.hidden) return;
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      const t = this.ctx.currentTime, freq = notes[this.step % notes.length];
+      this.step++;
+      const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(freq / 2, t);
+      g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.03, t + 0.5); g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+      osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 1.6);
+    }, 600);
+  }
+};
 
 document.body.addEventListener('pointerdown', () => { Sound.init(); if (!Sound.bgmTimer) Sound.startBgm(state.wave); }, { once: true });
 
