@@ -414,12 +414,25 @@ const indoorPlayer = { x: 0, y: 110, r: 16, angle: -Math.PI / 2, walkAnim: 0 };
 let upgrades = {
 houseHp: 0,
 fence: 0,
+houseRegen: 0,
 pistolDmg: 0,
 rifleDmg: 0,
 grenadeDmg: 0,
 medkitCd: 0,
 fireCost: 0
 };
+let restedTimer = 0;
+let warmedBuffTimer = 0;
+let infectedDebuff = false;
+let infectTickTimer = 0;
+let zombieEventTimer = 75;
+let zombieEventActive = false;
+let zombieEventDuration = 0;
+let tombstones = new Array();
+let dogCompanion = null;
+function getHouseRegenPerSec() {
+return upgrades.houseRegen * 7;
+}
 function getFireWoodCost() {
 return Math.max(2, BASE_FIRE_WOOD_COST - upgrades.fireCost);
 }
@@ -820,6 +833,10 @@ indoorPlayer.x = 0;
 indoorPlayer.y = 115;
 indoorPlayer.angle = -Math.PI / 2;
 mouse.down = false;
+if (infectedDebuff) {
+infectedDebuff = false;
+addFloatingText(W / 2, H / 2 - 90, 'ЗАРАЖЕНИЕ ИЗЛЕЧЕНО!', '#4ade80', 0.95, 14);
+}
 playTone('sine', 360, 540, 0.2, 0.08, false);
 }
 function exitHouse() {
@@ -856,6 +873,13 @@ name: upgrades.fence ? 'Частокол вокруг дома ✓' : 'Пост�
 desc: upgrades.fence ? 'Забор установлен (+1400 HP и защита)' : 'Добавляет забор вокруг дома и +1400 HP',
 cost: 600,
 maxed: upgrades.fence >= 1
+},
+{
+key: 'houseRegen',
+name: 'Авторемонт стен (Ур. ' + upgrades.houseRegen + '/6)',
+desc: 'Восстановление: ' + getHouseRegenPerSec() + ' → ' + ((upgrades.houseRegen + 1) * 7) + ' HP/сек',
+cost: 300 + upgrades.houseRegen * 250,
+maxed: upgrades.houseRegen >= 6
 }
 ];
 const playerItems = [
@@ -978,6 +1002,26 @@ if (Math.hypot(e.clientX - tableX, e.clientY - tableY) <= 58) {
 openUpgradeModal();
 return;
 }
+const bedX = rx + roomW - 115;
+const bedY = ry + 26;
+if (e.clientX >= bedX && e.clientX <= bedX + 92 && e.clientY >= bedY && e.clientY <= bedY + 125) {
+restedTimer = 120;
+playHeal();
+addFloatingText(rx + roomW / 2 + indoorPlayer.x, ry + roomH / 2 + indoorPlayer.y - 28, 'отоспался', '#4ade80', 0.65, 11);
+return;
+}
+const fireX = rx + 65;
+const fireY = ry + 36;
+if (Math.hypot(e.clientX - fireX, e.clientY - fireY) <= 46) {
+warmedBuffTimer = 120;
+player.reloadTimer = 0;
+player.reloadingWeapon = 0;
+player.pistolAmmo = getMaxPistolAmmo();
+player.rifleAmmo = getMaxRifleAmmo();
+playFireStart();
+addFloatingText(rx + roomW / 2 + indoorPlayer.x, ry + roomH / 2 + indoorPlayer.y - 28, 'Отогрелся', '#4ade80', 0.65, 11);
+return;
+}
 }
 mouse.down = true;
 }
@@ -1053,11 +1097,11 @@ if (player.rabbitsKilled === 0) return Infinity;
 return Math.max(1, 45 - player.rabbitsKilled);
 }
 function startReload(weaponId) {
-if (player.reloadTimer > 0 || player.rabbitsKilled === 0) return;
+if (player.reloadTimer > 0 || player.rabbitsKilled === 0 || warmedBuffTimer > 0) return;
 const maxA = weaponId === 1 ? getMaxPistolAmmo() : getMaxRifleAmmo();
 const curA = weaponId === 1 ? player.pistolAmmo : player.rifleAmmo;
 if (curA >= maxA) return;
-player.reloadTimer = 1.0;
+player.reloadTimer = 2.0;
 player.reloadingWeapon = weaponId;
 playTone('triangle', 320, 520, 0.18, 0.06, false);
 addFloatingText(player.x, player.y - 34, 'Перезарядка...', '#93c5fd', 0.9, 12);
@@ -1281,7 +1325,7 @@ pulse: 0
 }
 if (fromPlayer) {
 kills++;
-const pts = u.subtype === 'bear' ? 150 : (u.faction === 'orc' ? 100 : 85);
+const pts = u.faction === 'zombie' ? 1500 : (u.subtype === 'bear' ? 150 : (u.faction === 'orc' ? 100 : 85));
 score += pts;
 addFloatingText(u.x, u.y - 24, '+' + pts, '#4ade80');
 }
@@ -1307,7 +1351,8 @@ if (player.reloadTimer > 0) return;
 const distToAim = Math.hypot(worldMouseX - player.x, worldMouseY - player.y);
 if (player.weapon === 1) {
 if (player.fireTimer > 0) return;
-if (player.rabbitsKilled > 0) {
+const needAmmo1 = player.rabbitsKilled > 0 && warmedBuffTimer <= 0;
+if (needAmmo1) {
 if (player.pistolAmmo <= 0) {
 startReload(1);
 return;
@@ -1332,12 +1377,13 @@ color: '#fef08a',
 trailColor: 'rgba(254, 240, 138, 0.35)',
 len: 22
 });
-if (player.rabbitsKilled > 0 && player.pistolAmmo <= 0) {
+if (needAmmo1 && player.pistolAmmo <= 0) {
 startReload(1);
 }
 } else if (player.weapon === 2) {
 if (player.fireTimer > 0) return;
-if (player.rabbitsKilled > 0) {
+const needAmmo2 = player.rabbitsKilled > 0 && warmedBuffTimer <= 0;
+if (needAmmo2) {
 if (player.rifleAmmo <= 0) {
 startReload(2);
 return;
@@ -1362,7 +1408,7 @@ color: '#38bdf8',
 trailColor: 'rgba(56, 189, 248, 0.45)',
 len: 32
 });
-if (player.rabbitsKilled > 0 && player.rifleAmmo <= 0) {
+if (needAmmo2 && player.rifleAmmo <= 0) {
 startReload(2);
 }
 } else if (player.weapon === 3) {
@@ -1379,6 +1425,188 @@ timer: 0, duration: 0.65
 });
 mouse.down = false;
 selectSlot(player.prevWeapon || 1);
+}
+}
+function spawnZombieArmy() {
+zombieEventActive = true;
+zombieEventDuration = 30.0;
+screenShake = 0.65;
+playDragonRoar();
+addFloatingText(player.x, player.y - 48, 'АРМИЯ ЗОМБИ НА МОСТАХ!', '#fbbf24');
+for (let bIdx = 0; bIdx < BRIDGES.length; bIdx++) {
+const br = BRIDGES[bIdx];
+for (let z = 0; z < 16; z++) {
+const zx = br.x + (Math.random() - 0.5) * (br.w - 30);
+const zy = RIVER_Y + (Math.random() - 0.5) * 160;
+units.push({
+faction: 'zombie', subtype: 'zombie',
+x: zx, y: zy, r: 19, hp: 1560, maxHp: 1560,
+speed: 62, dmg: 75, range: 38, attackCd: 1.2, attackTimer: Math.random() * 0.5,
+angle: Math.random() * 6.28, aggroPlayer: true, hitFlash: 0, walkAnim: 0, fadeAlpha: 1
+});
+}
+}
+}
+function finishZombieArmy() {
+zombieEventActive = false;
+for (let i = units.length - 1; i >= 0; i--) {
+const u = units[i];
+if (u.faction === 'zombie') {
+for (let p = 0; p < 8; p++) {
+spawnParticle(u.x, u.y, '#86efac', 75, 0.5, 3);
+}
+units.splice(i, 1);
+}
+}
+tombstones = new Array();
+for (let bIdx = 0; bIdx < BRIDGES.length; bIdx++) {
+const br = BRIDGES[bIdx];
+tombstones.push({
+x: br.x,
+y: RIVER_Y,
+r: 46,
+hp: 15600,
+maxHp: 15600,
+hitFlash: 0
+});
+}
+addFloatingText(player.x, player.y - 45, 'НА МОСТАХ ПОЯВИЛИСЬ НАДГРОБИЯ!', '#c084fc');
+}
+function damageTombstone(ts, amount) {
+ts.hp -= amount;
+ts.hitFlash = 0.08;
+addFloatingText(ts.x + (Math.random() - 0.5) * 30, ts.y - 45, '-' + Math.round(amount), '#e2e8f0');
+for (let i = 0; i < 5; i++) {
+spawnParticle(ts.x, ts.y, '#94a3b8', 130, 0.35, 3);
+}
+if (ts.hp <= 0) {
+playExplosion();
+screenShake = 0.6;
+for (let i = 0; i < 36; i++) {
+spawnParticle(ts.x, ts.y, i % 2 === 0 ? '#cbd5e1' : '#a855f7', 230, 0.65, 4);
+}
+const idx = tombstones.indexOf(ts);
+if (idx !== -1) tombstones.splice(idx, 1);
+if (!dogCompanion) {
+dogCompanion = {
+x: player.x + 28,
+y: player.y + 28,
+r: 13,
+speed: 450,
+dmg: 40,
+range: 34,
+attackCd: 0.35,
+attackTimer: 0,
+angle: 0,
+walkAnim: 0
+};
+playHeal();
+addFloatingText(player.x, player.y - 52, 'НОВЫЙ КОМПАНЬОН: БОЕВОЙ ПЁС!', '#4ade80');
+} else {
+score += 2500;
+addFloatingText(ts.x, ts.y - 30, '+2500 ОЧКОВ!', '#fbbf24');
+}
+}
+}
+function updateZombieEvent(dt) {
+if (tombstones.length > 0 && !boss && bossTimer <= 5.0) {
+tombstones = new Array();
+addFloatingText(player.x, player.y - 42, 'Надгробия рассыпались перед Драконом...', '#94a3b8');
+}
+if (zombieEventActive) {
+zombieEventDuration -= dt;
+questBanner.classList.add('active', 'warning');
+questTitle.textContent = 'Армия Зомби на мостах!';
+questSub.textContent = 'Исчезнут через ' + Math.max(0, zombieEventDuration).toFixed(1) + 'с';
+bossHpWrap.style.display = 'none';
+for (let i = 0; i < units.length; i++) {
+if (units[i].faction === 'zombie' && zombieEventDuration < 3.0) {
+units[i].fadeAlpha = Math.max(0.05, zombieEventDuration / 3.0);
+}
+}
+if (zombieEventDuration <= 0) {
+finishZombieArmy();
+if (!boss && bossTimer > BOSS_WARNING_TIME) {
+questBanner.classList.remove('active');
+}
+}
+return;
+}
+if (!boss && bossTimer > BOSS_WARNING_TIME + 5) {
+zombieEventTimer -= dt;
+if (zombieEventTimer <= 15 && zombieEventTimer > 0) {
+questBanner.classList.add('active', 'warning');
+questTitle.textContent = 'Скоро наступит Армия Зомби!';
+questSub.textContent = 'На мостах через ' + Math.ceil(zombieEventTimer) + 'с';
+bossHpWrap.style.display = 'none';
+} else if (zombieEventTimer <= 0) {
+spawnZombieArmy();
+zombieEventTimer = BOSS_INTERVAL;
+}
+}
+}
+function updateDog(dt) {
+if (!dogCompanion || insideHouse) return;
+if (dogCompanion.attackTimer > 0) dogCompanion.attackTimer -= dt;
+const distOwner = Math.hypot(player.x - dogCompanion.x, player.y - dogCompanion.y);
+if (distOwner > 850) {
+dogCompanion.x = player.x - Math.cos(player.angle) * 32;
+dogCompanion.y = player.y - Math.sin(player.angle) * 32;
+}
+let bestTarget = null;
+let bestType = null;
+let bestDist = 360;
+for (let i = 0; i < units.length; i++) {
+const u = units[i];
+if (u.hp > 0 && u.faction !== 'rabbit') {
+const d = Math.hypot(u.x - player.x, u.y - player.y);
+if (d < bestDist) {
+bestDist = d;
+bestTarget = u;
+bestType = 'unit';
+}
+}
+}
+if (boss && Math.hypot(boss.x - player.x, boss.y - player.y) < bestDist + 80) {
+bestTarget = boss;
+bestType = 'boss';
+}
+if (!bestTarget && tombstones.length > 0) {
+for (let i = 0; i < tombstones.length; i++) {
+const d = Math.hypot(tombstones[i].x - player.x, tombstones[i].y - player.y);
+if (d < 360) {
+bestTarget = tombstones[i];
+bestType = 'tomb';
+break;
+}
+}
+}
+if (bestTarget) {
+const tx = bestTarget.x;
+const ty = bestTarget.y;
+const d = Math.hypot(tx - dogCompanion.x, ty - dogCompanion.y);
+const ang = Math.atan2(ty - dogCompanion.y, tx - dogCompanion.x);
+dogCompanion.angle = ang;
+const reach = dogCompanion.range + (bestTarget.r || 15);
+if (d > reach) {
+dogCompanion.walkAnim += dt * 18;
+resolveMovement(dogCompanion, dogCompanion.x + Math.cos(ang) * dogCompanion.speed * dt, dogCompanion.y + Math.sin(ang) * dogCompanion.speed * dt);
+} else if (dogCompanion.attackTimer <= 0) {
+dogCompanion.attackTimer = dogCompanion.attackCd;
+if (bestType === 'unit') damageUnit(bestTarget, dogCompanion.dmg, true);
+else if (bestType === 'boss') damageBoss(dogCompanion.dmg);
+else if (bestType === 'tomb') damageTombstone(bestTarget, dogCompanion.dmg);
+}
+} else {
+const followX = player.x - Math.cos(player.angle) * 34;
+const followY = player.y - Math.sin(player.angle) * 34;
+const d = Math.hypot(followX - dogCompanion.x, followY - dogCompanion.y);
+if (d > 24) {
+const ang = Math.atan2(followY - dogCompanion.y, followX - dogCompanion.x);
+dogCompanion.angle = ang;
+dogCompanion.walkAnim += dt * 14;
+resolveMovement(dogCompanion, dogCompanion.x + Math.cos(ang) * dogCompanion.speed * dt, dogCompanion.y + Math.sin(ang) * dogCompanion.speed * dt);
+}
 }
 }
 function updateBoss(dt) {
@@ -1511,7 +1739,33 @@ if (player.reloadingWeapon === 2) player.rifleAmmo = getMaxRifleAmmo();
 player.reloadingWeapon = 0;
 }
 }
+if (restedTimer > 0) {
+restedTimer = Math.max(0, restedTimer - dt);
+if (player.hp < player.maxHp) {
+player.hp = Math.min(player.maxHp, player.hp + (player.maxHp * 0.01) * dt);
+}
+}
+if (warmedBuffTimer > 0) {
+warmedBuffTimer = Math.max(0, warmedBuffTimer - dt);
+}
+if (house && house.hp < house.maxHp && upgrades.houseRegen > 0) {
+house.hp = Math.min(house.maxHp, house.hp + getHouseRegenPerSec() * dt);
+}
+if (infectedDebuff && !insideHouse) {
+infectTickTimer += dt;
+if (infectTickTimer >= 1.0) {
+infectTickTimer = 0;
+player.hp = Math.max(0, player.hp - 4);
+addFloatingText(player.x, player.y - 34, '-4 ЗАРАЖЕНИЕ', '#a3e635', 0.85, 11);
+if (player.hp <= 0) {
+endGame();
+return;
+}
+}
+}
+updateZombieEvent(dt);
 updateBoss(dt);
+updateDog(dt);
 let nearFire = insideHouse;
 for (let i = campfires.length - 1; i >= 0; i--) {
 const cf = campfires[i];
@@ -1559,7 +1813,10 @@ indoorPlayer.walkAnim += dt * 11 * speedMult;
 const curSpeed = player.baseSpeed * speedMult;
 let nx = Math.max(-205, Math.min(205, indoorPlayer.x + mx * curSpeed * dt));
 let ny = Math.max(-135, Math.min(148, indoorPlayer.y + my * curSpeed * dt));
-if (Math.hypot(nx, ny + 18) < 54) {
+const hitTable = Math.hypot(nx, ny + 18) < 54;
+const hitBed = nx > 100 && ny < -10;
+const hitFireplace = nx < -118 && ny < -85;
+if (hitTable || hitBed || hitFireplace) {
 nx = indoorPlayer.x;
 ny = indoorPlayer.y;
 }
@@ -1646,6 +1903,11 @@ const falloff = 1 - (d / 190) * 0.45;
 damageUnit(u, baseGrenadeDmg * falloff, true);
 }
 });
+for (let t = tombstones.length - 1; t >= 0; t--) {
+if (Math.hypot(tombstones[t].x - g.x, tombstones[t].y - g.y) <= 170 + tombstones[t].r) {
+damageTombstone(tombstones[t], Math.round(baseGrenadeDmg * 1.3));
+}
+}
 if (boss && Math.hypot(boss.x - g.x, boss.y - g.y) <= 170 + boss.r) {
 damageBoss(Math.round(baseGrenadeDmg * 1.45));
 }
@@ -1675,6 +1937,15 @@ damageBoss(b.dmg);
 hit = true;
 break;
 }
+for (let t = 0; t < tombstones.length; t++) {
+const ts = tombstones[t];
+if (Math.hypot(b.x - ts.x, b.y - ts.y) < ts.r + 6) {
+damageTombstone(ts, b.dmg);
+hit = true;
+break;
+}
+}
+if (hit) break;
 for (let j = 0; j < units.length; j++) {
 const u = units[j];
 if (u.hp > 0 && Math.hypot(b.x - u.x, b.y - u.y) < u.r + 5) {
@@ -1813,6 +2084,11 @@ len: 16
 } else {
 if (targetObj === player) {
 damagePlayer(u.dmg);
+if (u.faction === 'zombie' && !infectedDebuff) {
+infectedDebuff = true;
+infectTickTimer = 0;
+addFloatingText(player.x, player.y - 46, 'ВЫ ЗАРАЖЕНЫ! ИДИТЕ В ДОМ!', '#a3e635');
+}
 } else if (targetObj === house) {
 damageHouse(u.dmg);
 } else {
@@ -1870,7 +2146,7 @@ houseCostLbl.textContent = player.wood + '/' + HOUSE_WOOD_COST + ' 🪵';
 slot6Btn.classList.remove('active');
 slot6Btn.classList.toggle('ready-fire', player.wood >= HOUSE_WOOD_COST);
 }
-if (player.rabbitsKilled === 0) {
+if (player.rabbitsKilled === 0 || warmedBuffTimer > 0) {
 pistolAmmoLbl.textContent = '∞';
 rifleAmmoLbl.textContent = '∞';
 } else {
@@ -2027,14 +2303,21 @@ ctx.beginPath(); ctx.arc(fireX, fireY + 4, 12 * fl, 0, Math.PI * 2); ctx.fill();
 ctx.fillStyle = '#fde047';
 ctx.beginPath(); ctx.arc(fireX, fireY + 6, 6.5 * fl, 0, Math.PI * 2); ctx.fill();
 // Кровать справа сверху
+// Кровать справа сверху (непрозрачная, кликабельная)
 const bedX = rx + roomW - 115;
 const bedY = ry + 26;
+ctx.fillStyle = '#290f02';
+ctx.fillRect(bedX - 3, bedY - 3, 98, 131);
 ctx.fillStyle = '#451a03';
 ctx.fillRect(bedX, bedY, 92, 125);
-ctx.fillStyle = '#dc2626';
+ctx.fillStyle = '#b91c1c';
 ctx.fillRect(bedX + 6, bedY + 32, 80, 86);
 ctx.fillStyle = '#f8fafc';
 ctx.fillRect(bedX + 12, bedY + 8, 68, 22);
+ctx.fillStyle = '#86efac';
+ctx.font = 'bold 10px Segoe UI, sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText('🛏️ КРОВАТЬ', bedX + 46, bedY + 137);
 // Настольные и угловые лампы с тёплым светом
 const lamps = [
 { x: rx + 32, y: ry + roomH - 34 },
@@ -2072,7 +2355,11 @@ ctx.moveTo(tableX - 16, tableY - 6); ctx.lineTo(tableX + 14, tableY - 6);
 ctx.moveTo(tableX - 16, tableY + 4); ctx.lineTo(tableX + 8, tableY + 4);
 ctx.stroke();
 ctx.fillStyle = '#fde047';
-ctx.font = 'bold 12px Segoe UI, sans-serif';
+ctx.beginPath(); ctx.arc(fireX, fireY + 6, 6.5 * fl, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#fdba74';
+ctx.font = 'bold 10px Segoe UI, sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText('🔥 КАМИН', fireX, fireY + 26);
 ctx.textAlign = 'center';
 ctx.fillText('📐 ЧЕРТЕЖИ (нажми)', tableX, tableY - 36);
 // Светящаяся дверь выхода снизу
@@ -2374,16 +2661,64 @@ ctx.fillRect(obs.x - obs.r * 0.6, obs.y - 2, obs.r * 0.8, 3);
 }
 }
 }
-// 8. Орки и дикие звери
+// 7.5. Огромные Надгробия на мостах
+tombstones.forEach(function(ts) {
+if (ts.x < cam.x - 100 || ts.x > cam.x + W + 100 || ts.y < cam.y - 100 || ts.y > cam.y + H + 100) return;
+ctx.save();
+ctx.translate(ts.x, ts.y);
+ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+ctx.beginPath(); ctx.ellipse(0, 36, 46, 18, 0, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = ts.hitFlash > 0 ? '#ffffff' : '#334155';
+ctx.strokeStyle = '#94a3b8';
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.moveTo(-32, 34);
+ctx.lineTo(-32, -16);
+ctx.arc(0, -16, 32, Math.PI, 0, false);
+ctx.lineTo(32, 34);
+ctx.closePath();
+ctx.fill();
+ctx.stroke();
+ctx.fillStyle = '#475569';
+ctx.fillRect(-40, 26, 80, 14);
+ctx.strokeStyle = '#a855f7';
+ctx.lineWidth = 4;
+ctx.beginPath();
+ctx.moveTo(0, -32); ctx.lineTo(0, 8);
+ctx.moveTo(-14, -18); ctx.lineTo(14, -18);
+ctx.stroke();
+drawBar(0, -60, 96, 7, ts.hp / ts.maxHp, '#c084fc');
+ctx.restore();
+});
+// 8. Орки, зомби и дикие звери
 units.forEach(function(u) {
 if (u.x < cam.x - 60 || u.x > cam.x + W + 60 || u.y < cam.y - 60 || u.y > cam.y + H + 60) return;
 ctx.save();
+if (u.fadeAlpha !== undefined && u.fadeAlpha < 1) ctx.globalAlpha = u.fadeAlpha;
 ctx.translate(u.x, u.y);
 ctx.fillStyle = 'rgba(0,0,0,0.42)';
 ctx.beginPath(); ctx.ellipse(0, u.r * 0.72, u.r * 0.9, u.r * 0.48, 0, 0, Math.PI * 2); ctx.fill();
 ctx.save();
 ctx.rotate(u.angle);
-if (u.faction === 'orc') {
+if (u.faction === 'zombie') {
+const legOff = Math.sin(u.walkAnim) * 3;
+ctx.fillStyle = '#1e293b';
+ctx.fillRect(-6 + legOff, -10, 7, 5);
+ctx.fillRect(-6 - legOff, 5, 7, 5);
+ctx.fillStyle = u.hitFlash > 0 ? '#ffffff' : '#65a30d';
+ctx.strokeStyle = '#365314';
+ctx.lineWidth = 2;
+ctx.beginPath(); ctx.ellipse(0, 0, u.r * 0.95, u.r * 1.1, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+ctx.fillRect(8, -11, 16, 5);
+ctx.fillRect(8, 6, 16, 5);
+ctx.fillStyle = u.hitFlash > 0 ? '#ffffff' : '#84cc16';
+ctx.beginPath(); ctx.arc(3, 0, u.r * 0.6, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#ef4444';
+ctx.beginPath();
+ctx.arc(8, -4, 2, 0, Math.PI * 2);
+ctx.arc(8, 4, 2, 0, Math.PI * 2);
+ctx.fill();
+} else if (u.faction === 'orc') {
 const legOff = Math.sin(u.walkAnim) * 4;
 ctx.fillStyle = '#1c1917';
 ctx.fillRect(-5 + legOff, -9, 6, 4);
@@ -2583,10 +2918,44 @@ ctx.lineTo(4.5, 5.5);
 ctx.closePath();
 ctx.fill();
 ctx.restore();
-drawBar(0, -player.r - 19, 44, 5, player.hp / player.maxHp, '#4ade80');
+drawBar(0, -player.r - 19, 44, 5, player.hp / player.maxHp, infectedDebuff ? '#a3e635' : '#4ade80');
 const warmColor = player.warmth < 40 ? '#38bdf8' : '#fb923c';
 drawBar(0, -player.r - 12, 44, 4, player.warmth / player.maxWarmth, warmColor);
+if (infectedDebuff || restedTimer > 0 || warmedBuffTimer > 0) {
+let statusTxt = '';
+if (infectedDebuff) statusTxt += '☣️ ';
+if (restedTimer > 0) statusTxt += '🛏️' + Math.ceil(restedTimer) + 'с ';
+if (warmedBuffTimer > 0) statusTxt += '🔥' + Math.ceil(warmedBuffTimer) + 'с';
+ctx.font = 'bold 10px Segoe UI, sans-serif';
+ctx.textAlign = 'center';
+ctx.fillStyle = infectedDebuff ? '#a3e635' : '#86efac';
+ctx.fillText(statusTxt.trim(), 0, -player.r - 25);
+}
 ctx.restore();
+// 9.5. Компаньон Собака
+if (dogCompanion) {
+ctx.save();
+ctx.translate(dogCompanion.x, dogCompanion.y);
+ctx.fillStyle = 'rgba(0,0,0,0.38)';
+ctx.beginPath(); ctx.ellipse(0, 9, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
+ctx.rotate(dogCompanion.angle);
+const wag = Math.sin(dogCompanion.walkAnim * 1.4) * 4;
+ctx.strokeStyle = '#92400e';
+ctx.lineWidth = 3;
+ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(-20, wag); ctx.stroke();
+ctx.fillStyle = '#b45309';
+ctx.beginPath(); ctx.ellipse(0, 0, 14, 9, 0, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#d97706';
+ctx.beginPath(); ctx.arc(10, 0, 7, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#78350f';
+ctx.beginPath();
+ctx.ellipse(7, -6, 4, 2.5, -0.4, 0, Math.PI * 2);
+ctx.ellipse(7, 6, 4, 2.5, 0.4, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = '#0f172a';
+ctx.beginPath(); ctx.arc(16, 0, 2, 0, Math.PI * 2); ctx.fill();
+ctx.restore();
+}
 // 10. Гранаты в полёте
 grenades.forEach(function(g) {
 const arcH = Math.sin((g.timer / g.duration) * Math.PI) * 35;
@@ -2741,12 +3110,22 @@ house = null;
 upgrades = {
 houseHp: 0,
 fence: 0,
+houseRegen: 0,
 pistolDmg: 0,
 rifleDmg: 0,
 grenadeDmg: 0,
 medkitCd: 0,
 fireCost: 0
 };
+restedTimer = 0;
+warmedBuffTimer = 0;
+infectedDebuff = false;
+infectTickTimer = 0;
+zombieEventTimer = 75;
+zombieEventActive = false;
+zombieEventDuration = 0;
+tombstones = new Array();
+dogCompanion = null;
 upgradeModal.classList.remove('active');
 currentRunId = Date.now() + Math.random();
 score = 0;
