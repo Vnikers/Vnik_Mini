@@ -810,6 +810,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
   function handleTouchMove(e) {
+    if (paused || !gameRunning || e.target.closest('.overlay, #bhCockpitOverlay, button, input')) return;
     e.preventDefault();
     for (let i = 0; i < e.changedTouches.length; i++) {
       const t = e.changedTouches[i];
@@ -818,7 +819,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
   function handleTouchEnd(e) {
-    e.preventDefault();
+    if (leftStick.active || rightStick.active) {
+      e.preventDefault();
+    }
     for (let i = 0; i < e.changedTouches.length; i++) {
       const t = e.changedTouches[i];
       if (leftStick.active && t.identifier === leftStick.id) endStick(leftStick, stickBaseL, stickKnobL);
@@ -1034,6 +1037,8 @@ document.addEventListener('DOMContentLoaded', function() {
   function showUpgradeMenu() {
     if (!gameRunning) return;
     mouseDown = false;
+    endStick(leftStick, stickBaseL, stickKnobL);
+    endStick(rightStick, stickBaseR, stickKnobR);
     paused = true;
     upgradeOverlay.classList.add('active');
     upgradeTitle.textContent = 'ВОЛНА ' + wave + ' ПРОЙДЕНА';
@@ -1063,6 +1068,7 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     ];
 
+    let picked = false;
     cards.forEach(function(c) {
       const el = document.createElement('div');
       el.className = 'upgrade-card' + (c.cls ? ' ' + c.cls : '');
@@ -1070,7 +1076,19 @@ document.addEventListener('DOMContentLoaded', function() {
         '<div class="upgrade-info"><div class="upgrade-title">' + c.title + '</div>' +
         '<div class="upgrade-desc">' + c.desc + '</div>' +
         '<div class="upgrade-lvl">' + c.lvl + '</div></div>';
-      el.addEventListener('click', c.action);
+
+      const selectCard = function(e) {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        if (picked) return;
+        picked = true;
+        c.action();
+      };
+
+      el.addEventListener('pointerup', selectCard);
+      el.addEventListener('click', selectCard);
       upgradeGrid.appendChild(el);
     });
   }
