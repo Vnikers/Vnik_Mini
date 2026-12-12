@@ -1069,6 +1069,8 @@ document.addEventListener('DOMContentLoaded', function() {
     ];
 
     let picked = false;
+    const openedAt = performance.now();
+
     cards.forEach(function(c) {
       const el = document.createElement('div');
       el.className = 'upgrade-card' + (c.cls ? ' ' + c.cls : '');
@@ -1078,6 +1080,7 @@ document.addEventListener('DOMContentLoaded', function() {
         '<div class="upgrade-lvl">' + c.lvl + '</div></div>';
 
       const selectCard = function(e) {
+        if (performance.now() - openedAt < 350) return;
         if (e) {
           e.preventDefault();
           e.stopPropagation();
@@ -1087,7 +1090,9 @@ document.addEventListener('DOMContentLoaded', function() {
         c.action();
       };
 
-      el.addEventListener('pointerup', selectCard);
+      el.addEventListener('pointerup', function(e) {
+        if (e.pointerType === 'touch') selectCard(e);
+      });
       el.addEventListener('click', selectCard);
       upgradeGrid.appendChild(el);
     });
