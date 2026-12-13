@@ -1687,8 +1687,8 @@ spawnParticle(u.x, u.y, '#b91c1c', 175, 0.42, 2.2);
 if (u.faction === 'rabbit') {
 if (fromPlayer) {
 player.rabbitsKilled++;
-addFloatingText(u.x, u.y - 16, '- дружелюбие (' + player.rabbitsKilled + '/100)', '#ef4444', 0.85, 11);
-if (player.rabbitsKilled >= 100 && !giantRabbit) {
+addFloatingText(u.x, u.y - 16, '- дружелюбие (' + player.rabbitsKilled + '/33)', '#ef4444', 0.85, 11);
+if (player.rabbitsKilled >= 33 && !giantRabbit) {
 spawnGiantRabbit();
 }
 }
