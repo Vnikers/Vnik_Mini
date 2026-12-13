@@ -76,20 +76,22 @@
 <div id="top">
   <div class="pill">
     <span id="brand">GFPB</span>
-    <span>HP: <b id="hp">150</b>/<b id="mhp">150</b></span>
+    <span>Волна: <b id="waveEl">1/50</b></span>
+    <span>HP: <b id="hp">160</b>/<b id="mhp">160</b></span>
     <span>Броня: <b id="armorEl">0</b></span>
   </div>
   <div class="pill">
     <span>Очки: <b id="score">0</b></span>
     <span>Убито: <b id="kills">0</b></span>
-    <span>Оружие: <b id="wepEl">Нож</b></span>
+    <span>Оружие: <b id="wepEl">Штык-копьё</b></span>
     <span>Базы: <b id="ally" style="color:#fed7aa">10</b>/<b id="enemy" style="color:#bbf7d0">10</b></span>
   </div>
 </div>
 <div id="bottom">
   <div class="act-btn" id="btn-med"><b>F</b> Аптечка <small id="heals">2</small><div class="cd" id="cd-med"></div></div>
-  <div class="act-btn" id="btn-upg"><b>T</b> Апдейт</div>
-  <div class="act-btn" id="btn-gren"><b>Q</b> Гранаты <small id="grens">2</small><div class="cd" id="cd-gren"></div></div>
+  <div class="act-btn" id="btn-roll"><b>SPACE</b> Перекат<div class="cd" id="cd-roll"></div></div>
+  <div class="act-btn" id="btn-upg"><b>T(Е)</b> Апдейт</div>
+  <div class="act-btn" id="btn-gren"><b>Q</b> Гранаты <small id="grens">3</small><div class="cd" id="cd-gren"></div></div>
 </div>
 <div id="upg"><div class="panel"><h2 id="upgTitle">GFPB — ПРОКАЧКА</h2><div class="pts" id="upgPts">Очки: 0</div><div id="upgList"></div><div id="close">ЗАКРЫТЬ</div></div></div>
 <div id="over"><div class="panel"><h2 id="overTitle">GFPB</h2><p id="overSub"></p><div id="restart">ЗАНОВО</div></div></div>
@@ -97,9 +99,9 @@
   <div class="panel">
     <h2>GFPB</h2>
     <p id="rules-text" style="text-align:left;line-height:1.45;color:#cbd5e1">
-      • <b>Цель:</b> уничтожить все 10 баз противника.<br>
-      • <b>Бой:</b> удар ножом снимает 50% HP. Подбирайте с врагов автоматы, бронежилеты и аптечки.<br>
-      • <b>Управление:</b> WASD / левый стик — шаг, мышь / правый стик — огонь, F — лечение, Q — граната, T — апдейт.
+      • <b>Цель:</b> выдержать 50 волн и разрушить все 10 баз противника.<br>
+      • <b>Захваты:</b> берите центральный шатёр и аванпосты (оружие, гранаты, окопы) для баффов и снаряжения армии.<br>
+      • <b>Управление:</b> WASD — шаг, Space — перекат, F — аптечка, Q — граната, T(Е) — прокачка армии и баз.
     </p>
     <div class="pick">
       <button class="brown" id="pickBrown" style="height:48px"></button>
@@ -115,12 +117,12 @@
 'use strict';
 (function(){
 const c=document.getElementById('c'),x=c.getContext('2d',{alpha:false});
-const hpEl=document.getElementById('hp'),mhpEl=document.getElementById('mhp'),armorEl=document.getElementById('armorEl');
+const hpEl=document.getElementById('hp'),mhpEl=document.getElementById('mhp'),armorEl=document.getElementById('armorEl'),waveEl=document.getElementById('waveEl');
 const scoreEl=document.getElementById('score'),killsEl=document.getElementById('kills'),wepEl=document.getElementById('wepEl');
 const allyEl=document.getElementById('ally'),enemyEl=document.getElementById('enemy');
 const healsEl=document.getElementById('heals'),grensEl=document.getElementById('grens');
-const btnMed=document.getElementById('btn-med'),btnUpg=document.getElementById('btn-upg'),btnGren=document.getElementById('btn-gren');
-const cdMed=document.getElementById('cd-med'),cdGren=document.getElementById('cd-gren');
+const btnMed=document.getElementById('btn-med'),btnRoll=document.getElementById('btn-roll'),btnUpg=document.getElementById('btn-upg'),btnGren=document.getElementById('btn-gren');
+const cdMed=document.getElementById('cd-med'),cdRoll=document.getElementById('cd-roll'),cdGren=document.getElementById('cd-gren');
 const upgEl=document.getElementById('upg'),upgTitle=document.getElementById('upgTitle'),upgList=document.getElementById('upgList'),upgPts=document.getElementById('upgPts');
 const overEl=document.getElementById('over'),overTitle=document.getElementById('overTitle'),overSub=document.getElementById('overSub'),restartBtn=document.getElementById('restart');
 const menuEl=document.getElementById('menu'),pickBrown=document.getElementById('pickBrown'),pickGreen=document.getElementById('pickGreen');
@@ -209,48 +211,68 @@ function createHouses(){
   return houses;
 }
 
-// ====== ПРОКАЧКА ======
+// ====== ПРОКАЧКА (50 УРОВНЕЙ) ======
 const factionUpgrades={
-  guard:{dmg:0,hp:0,armor:0,regen:0},
-  raider:{dmg:0,hp:0,armor:0,regen:0}
+  guard:{dmg:0,hp:0,armor:0,regen:0,spd:0},
+  raider:{dmg:0,hp:0,armor:0,regen:0,spd:0}
 };
 const FACTION_UPGRADES=[
-  {key:'dmg',   name:'+2 урон солдата',   icon:'🗡️', cost:150, max:15, desc:'Увеличивает урон всех бойцов фракции'},
-  {key:'hp',    name:'+15 общее HP',      icon:'❤️', cost:250, max:15, desc:'Увеличивает здоровье бойцов и игрока'},
-  {key:'armor', name:'+1 броня',          icon:'🛡️', cost:300, max:12, desc:'Снижает входящий урон по всей армии'},
-  {key:'regen', name:'+1 реген HP',       icon:'✨', cost:450, max:8,  desc:'Восстанавливает HP бойцам в секунду'}
+  {key:'dmg',   name:'+0.1 урон армии',     icon:'🔱', cost:60,  max:50, desc:'Тонкий прирост урона (+0.1 за ур.) всей армии'},
+  {key:'hp',    name:'+4 общее HP',        icon:'❤️', cost:75,  max:50, desc:'Увеличивает здоровье бойцов и игрока'},
+  {key:'armor', name:'+0.25 броня',        icon:'🛡️', cost:90,  max:50, desc:'Снижает входящий урон по всей армии'},
+  {key:'regen', name:'+0.2 реген HP/с',    icon:'✨', cost:110, max:50, desc:'Постоянная регенерация здоровья бойцов'},
+  {key:'spd',   name:'+2 скорость отряда', icon:'⚡', cost:80,  max:50, desc:'Ускоряет передвижение солдат'}
 ];
 
 // ====== ИГРОК ======
-const P={x:MAP*0.5,y:MAP*0.5,r:13,hp:160,mhp:160,angle:0,spd:270,inv:0,walk:0,
-  weapon:'knife', ammo:0, rockets:0, grenCd:0,medCd:0,heals:0, grenades:0,
+const P={x:MAP*0.5,y:MAP*0.5,r:13,hp:170,mhp:170,angle:0,spd:270,inv:0,walk:0,slashT:0,
+  rollT:0,rollCd:0,rollAng:0,
+  weapon:'spear', ammo:0, rockets:0, grenCd:0,medCd:0,heals:2, grenades:3,
   reload:0,faction:'guard',armor:0,regen:0};
 const cam={x:0,y:0};
-let score=0,aiScore=300,kills=0,gameOn=false,shake=0,gameTime=0,playerFaction='guard';
+let score=0,aiScore=350,kills=0,gameOn=false,shake=0,gameTime=0,playerFaction='guard';
+let currentWave=1,maxWaves=50,waveTimer=25,waveClearedBonus=false;
 let units=[],tanks=[],bullets=[],grenades=[],parts=[],texts=[],lightning=[];
-let houses=null,centerCamp=null;
+let embers=[],fogBlobs=[];
+let houses=null,centerCamp=null,outposts=[];
 
 function createCenterCamp(){
   const cx=MAP*0.5,cy=MAP*0.5;
-  const huts=[];
-  for(let i=0;i<5;i++){
-    const a=(i/5)*Math.PI*2-Math.PI/2;
-    huts.push({x:cx+Math.cos(a)*155,y:cy+Math.sin(a)*155,r:24});
+  // Кирпичные кладки по периметру шатра с широкими проходами
+  const walls=[];
+  for(let i=0;i<6;i++){
+    const a=(i/6)*Math.PI*2+0.25;
+    walls.push({x:cx+Math.cos(a)*165,y:cy+Math.sin(a)*165,ang:a+Math.PI/2});
   }
   const towerDefs=[
-    {type:'sniper',x:cx,y:cy-115,cd:2.6,range:520,dmg:140},
-    {type:'mg',x:cx+105,y:cy+70,cd:0.18,range:340,dmg:16},
-    {type:'flame',x:cx-105,y:cy+70,cd:0.08,range:175,dmg:11}
+    {type:'sniper',x:cx,y:cy-120,cd:2.8,range:620,dmg:999}, // Смертельный выстрел
+    {type:'mg',x:cx+112,y:cy+72,cd:0.16,range:360,dmg:18},
+    {type:'flame',x:cx-112,y:cy+72,cd:0.07,range:190,dmg:14}
   ];
   return {
-    x:cx,y:cy,r:220,
+    x:cx,y:cy,r:235,
     owner:null,
-    progress:0, // от -10 (raider) до +10 (guard)
+    progress:0,
     tickTimer:0,
     holdTime:0,
-    huts,
-    towers:towerDefs.map(t=>({...t,state:'none',buildTime:0,buildMax:18,fireTimer:0,angle:0}))
+    walls,
+    towers:towerDefs.map(t=>({...t,state:'none',buildTime:0,buildMax:16,fireTimer:0,angle:0}))
   };
+}
+
+function createOutposts(){
+  const defs=[
+    {type:'arms',   name:'Оружейный склад', x:MAP*0.32,y:MAP*0.24},
+    {type:'arms',   name:'Оружейный склад', x:MAP*0.68,y:MAP*0.76},
+    {type:'gren',   name:'Лагерь гранат',   x:MAP*0.68,y:MAP*0.24},
+    {type:'gren',   name:'Лагерь гранат',   x:MAP*0.32,y:MAP*0.76},
+    {type:'trench', name:'Укреп-окопы',     x:MAP*0.50,y:MAP*0.18},
+    {type:'trench', name:'Укреп-окопы',     x:MAP*0.50,y:MAP*0.82}
+  ];
+  return defs.map(d=>({
+    ...d,r:145,owner:null,progress:0,tickTimer:0,
+    turretCd:0,turretAng:0,supplyTimer:0
+  }));
 }
 const keys={},mouse={x:W/2,y:H/2,down:false};
 
@@ -262,20 +284,24 @@ const FACCOL={
 
 // ====== ЮНИТЫ ======
 let unitCounter=0;
-function spawnUnit(faction,house){
+function spawnUnit(faction,house,waveNum=1){
   unitCounter++;
   const lvl=house.level;
   const fu=factionUpgrades[faction];
-  const hp=150+lvl*25+fu.hp*5;
-  const dmg=10+lvl*3+fu.dmg;
-  const spd=125+lvl*6;
-  const range=330+lvl*15;
+  const opArmor=outposts.filter(o=>o.owner===faction&&o.type==='trench').length*1.5;
+  const opDmg=outposts.filter(o=>o.owner===faction&&o.type==='arms').length*1.5;
+  const hp=140+lvl*16+fu.hp*4+waveNum*4;
+  const dmg=12+lvl*1.5+fu.dmg*0.1+opDmg+waveNum*0.35;
+  const spd=130+lvl*4+fu.spd*2;
+  const range=330+lvl*12;
+  const roll=Math.random();
+  const startKind=roll<0.22?'pistol':(roll<0.32?'rifle':'spear');
   units.push({
-    id:unitCounter,faction,homeHouse:house,x:house.x+rnd(-25,25),y:house.y+rnd(-25,25),
-    r:12,hp,mhp:hp,spd,dmg,range,atkCd:1.1,atkTimer:rnd(0,.5),
-    angle:Math.random()*6.28,hitFlash:0,walk:Math.random()*6.28,
-    retarget:0,target:null,kind:'knife', ammo:0,
-    armor:fu.armor,regen:fu.regen,
+    id:unitCounter,faction,homeHouse:house,x:house.x+rnd(-28,28),y:house.y+rnd(-28,28),
+    r:13,hp,mhp:hp,spd,dmg,range,atkCd:1.05,atkTimer:rnd(0,.5),
+    angle:Math.random()*6.28,hitFlash:0,slashT:0,walk:Math.random()*6.28,
+    retarget:0,target:null,kind:startKind, ammo:startKind==='rifle'?25:(startKind==='pistol'?15:0),
+    armor:fu.armor*0.25+opArmor,regen:fu.regen*0.2,
     limbs:{leftArm:true,rightArm:true,leftLeg:true,rightLeg:true,head:true},
     retreat:false,retreatTimer:0,blink:Math.random()*6.28, pickupCd:0
   });
@@ -364,12 +390,28 @@ btnSfx.onclick=()=>{
 };
 
 // ====== ВВОД ======
+function doRoll(){
+  if(P.rollCd>0||P.rollT>0)return;
+  P.rollT=0.28;
+  P.rollCd=2.4;
+  P.inv=Math.max(P.inv,0.32);
+  let dx=0,dy=0;
+  if(keys['KeyW']||keys['ArrowUp'])dy-=1;
+  if(keys['KeyS']||keys['ArrowDown'])dy+=1;
+  if(keys['KeyA']||keys['ArrowLeft'])dx-=1;
+  if(keys['KeyD']||keys['ArrowRight'])dx+=1;
+  if(tMove.dx||tMove.dy){dx=tMove.dx;dy=tMove.dy;}
+  P.rollAng=(dx||dy)?Math.atan2(dy,dx):P.angle;
+  beep(240,420,.14,.05,'sine');
+  for(let i=0;i<10;i++)part(P.x,P.y,'#94a3b8',90,.3,2);
+}
 addEventListener('keydown',e=>{
   if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
   keys[e.code]=true;initAudio();
+  if(e.code==='Space'){e.preventDefault();doRoll();}
   if(e.code==='KeyQ')throwGrenade();
   if(e.code==='KeyF')useMed();
-  if(e.code==='KeyT')openUpgrade();
+  if(e.code==='KeyT'||e.code==='KeyE')openUpgrade();
   if(e.code==='KeyR')reload();
   if(e.code==='Escape')upgEl.classList.remove('active');
 });
@@ -405,6 +447,7 @@ function endTouch(e){
 }
 addEventListener('touchend',endTouch);addEventListener('touchcancel',endTouch);
 btnMed.onclick=useMed;
+btnRoll.onclick=doRoll;
 btnUpg.onclick=openUpgrade;
 btnGren.onclick=throwGrenade;
 document.getElementById('close').onclick=()=>upgEl.classList.remove('active');
@@ -429,41 +472,50 @@ function useMed(){
 }
 function shoot(){
   if(P.reload>0)return;
-  if(P.weapon==='knife'){
+  const bonusDmg=factionUpgrades[playerFaction].dmg*0.1+outposts.filter(o=>o.owner===playerFaction&&o.type==='arms').length*3;
+  if(P.weapon==='spear'){
     if(P.fireT>0)return;
-    P.fireT=.35;P.muzzle=.08;beep(300,600,.1,.06,'triangle');
+    P.fireT=.34;P.slashT=.22;P.muzzle=.08;beep(320,620,.1,.06,'triangle');
     for(const u of units.slice()){
       if(u.faction===P.faction)continue;
       const d=Math.hypot(u.x-P.x,u.y-P.y);
-      if(d<46){
+      if(d<58){
         const ang=Math.atan2(u.y-P.y,u.x-P.x);
         let diff=ang-P.angle;
         while(diff>Math.PI)diff-=Math.PI*2;
         while(diff<-Math.PI)diff+=Math.PI*2;
-        if(Math.abs(diff)<1.2){
-          const knifeDmg=Math.ceil(u.mhp*0.5)+u.armor;
-          damageUnit(u,knifeDmg,Math.cos(P.angle),Math.sin(P.angle));
+        if(Math.abs(diff)<1.35){
+          const spearDmg=Math.ceil(u.mhp*0.5)+u.armor+bonusDmg;
+          damageUnit(u,spearDmg,Math.cos(P.angle),Math.sin(P.angle));
         }
       }
     }
+  }else if(P.weapon==='pistol'){
+    if(P.fireT>0)return;
+    if(P.ammo<=0){P.weapon=P.rockets>0?'rpg':'spear';return;}
+    P.fireT=.22;P.muzzle=.05;beep(460,160,.05,.04,'triangle');
+    P.ammo--;
+    const a=P.angle+rnd(-.05,.05);
+    bullets.push({x:P.x+Math.cos(P.angle)*20,y:P.y+Math.sin(P.angle)*20,
+      vx:Math.cos(a)*1300,vy:Math.sin(a)*1300,dmg:36+bonusDmg,life:.7,from:playerFaction,color:'#fde047'});
+    if(P.ammo<=0)P.weapon=P.rockets>0?'rpg':'spear';
   }else if(P.weapon==='rifle'){
     if(P.fireT>0)return;
-    if(P.ammo<=0){P.weapon=P.rockets>0?'rpg':'knife';return;}
-    P.fireT=.085;P.muzzle=.04;beep(520,120,.04,.04,'sawtooth');
+    if(P.ammo<=0){P.weapon=P.rockets>0?'rpg':'spear';return;}
+    P.fireT=.08;P.muzzle=.04;beep(520,120,.04,.04,'sawtooth');
     P.ammo--;
-    const a=P.angle+rnd(-.06,.06);
-    const dmg=42+factionUpgrades[playerFaction].dmg*2;
+    const a=P.angle+rnd(-.05,.05);
     bullets.push({x:P.x+Math.cos(P.angle)*22,y:P.y+Math.sin(P.angle)*22,
-      vx:Math.cos(a)*1450,vy:Math.sin(a)*1450,dmg,life:.75,from:playerFaction,color:'#38bdf8'});
-    if(P.ammo<=0)P.weapon=P.rockets>0?'rpg':'knife';
+      vx:Math.cos(a)*1550,vy:Math.sin(a)*1550,dmg:54+bonusDmg,life:.8,from:playerFaction,color:'#38bdf8'});
+    if(P.ammo<=0)P.weapon=P.rockets>0?'rpg':'spear';
   }else if(P.weapon==='rpg'){
     if(P.fireT>0)return;
-    if(P.rockets<=0){P.weapon=P.ammo>0?'rifle':'knife';return;}
-    P.fireT=.75;P.muzzle=.12;beep(160,45,.28,.1,'sawtooth');
+    if(P.rockets<=0){P.weapon=P.ammo>0?'rifle':'spear';return;}
+    P.fireT=.7;P.muzzle=.12;beep(160,45,.28,.1,'sawtooth');
     P.rockets--;
     bullets.push({x:P.x+Math.cos(P.angle)*24,y:P.y+Math.sin(P.angle)*24,
-      vx:Math.cos(P.angle)*920,vy:Math.sin(P.angle)*920,dmg:450,isRocket:true,life:1.1,from:playerFaction,color:'#f97316'});
-    if(P.rockets<=0)P.weapon=P.ammo>0?'rifle':'knife';
+      vx:Math.cos(P.angle)*960,vy:Math.sin(P.angle)*960,dmg:480,isRocket:true,life:1.1,from:playerFaction,color:'#f97316'});
+    if(P.rockets<=0)P.weapon=P.ammo>0?'rifle':'spear';
   }
 }
 
@@ -489,47 +541,45 @@ function openUpgrade(){
     `;
     if(can)row.onclick=()=>{
       score-=up.cost;fu[up.key]++;
-      if(up.key==='hp'){P.mhp+=5;P.hp+=5;}
-      if(up.key==='armor')P.armor=fu.armor;
-      if(up.key==='regen')P.regen=fu.regen;
+      if(up.key==='hp'){P.mhp+=4;P.hp+=4;}
+      if(up.key==='armor')P.armor=+(fu.armor*0.25).toFixed(2);
+      if(up.key==='regen')P.regen=+(fu.regen*0.2).toFixed(2);
+      if(up.key==='spd')P.spd+=2;
       beep(500,900,.15,.07,'sine');
       openUpgrade();
       scoreEl.textContent=Math.floor(score);
     };
     upgList.appendChild(row);
   });
-  let nearest=null,bd=120;
-  for(const side in houses){
-    for(const h of houses[side]){
-      const d=Math.hypot(P.x-h.x,P.y-h.y);
-      if(d<bd){bd=d;nearest=h;}
-    }
-  }
-  if(nearest&&nearest.side===playerFaction){
-    const t=HOUSE_TRAITS[nearest.trait];
-    const cost=120;
-    const canUp=score>=cost&&nearest.level<10;
+
+  // Апгрейд всех своих баз в Штаб (10 кружочков)
+  houses[playerFaction].forEach((h,idx)=>{
+    if(h.hp<=0)return;
+    const t=HOUSE_TRAITS[h.trait];
+    const cost=110;
+    const canUp=score>=cost&&h.level<10;
     let dotsHtml='<div class="hq-dots">';
-    for(let i=0;i<10;i++)dotsHtml+=`<span class="hq-dot ${i<nearest.level?'on':''}"></span>`;
+    for(let i=0;i<10;i++)dotsHtml+=`<span class="hq-dot ${i<h.level?'on':''}"></span>`;
     dotsHtml+='</div>';
     const row=document.createElement('div');
     row.className='upg-item'+(canUp?'':' disabled');
     row.innerHTML=`
-      <div class="upg-icon">${nearest.isHQ?'🏰':'🏠'}</div>
+      <div class="upg-icon">${h.isHQ?'🏰':'🏠'}</div>
       <div class="upg-info">
-        <div class="upg-name">${nearest.isHQ?'ШТАБ (2 пулемёта)':'Улучшить в Штаб'} — ${t.name}</div>
-        <div class="upg-desc">Бонус: ${getTraitValue(nearest,t)} • HP: ${nearest.hp.toFixed(0)}/${nearest.mhp}</div>
+        <div class="upg-name">База #${idx+1}: ${h.isHQ?'ШТАБ (2 пулемёта)':t.name}</div>
+        <div class="upg-desc">Бонус: ${getTraitValue(h,t)} • HP: ${h.hp.toFixed(0)}/${h.mhp}</div>
         ${dotsHtml}
       </div>
-      <div class="upg-cost ${canUp?'affordable':'no'}">${nearest.level>=10?'ШТАБ':cost+' оч.'}</div>
+      <div class="upg-cost ${canUp?'affordable':'no'}">${h.level>=10?'ШТАБ':cost+' оч.'}</div>
     `;
     if(canUp)row.onclick=()=>{
-      score-=cost;nearest.level++;nearest.mhp+=220;nearest.hp+=220;
-      if(nearest.level>=10)nearest.isHQ=true;
+      score-=cost;h.level++;h.mhp+=240;h.hp+=240;
+      if(h.level>=10)h.isHQ=true;
       beep(500,900,.15,.07,'sine');openUpgrade();
+      scoreEl.textContent=Math.floor(score);
     };
     upgList.appendChild(row);
-  }
+  });
   upgEl.classList.add('active');
 }
 function getTraitValue(house,t){
@@ -678,28 +728,32 @@ function updateUnit(u,dt){
     if(d>28){u.walk+=dt*9;moveSmart(ang,u.spd);}
     return;
   }
-  const attackRange=u.kind==='rifle'?250:36;
+  if(u.slashT>0)u.slashT=Math.max(0,u.slashT-dt);
+  const attackRange=u.kind==='rifle'?260:(u.kind==='pistol'?205:44);
   if(d>attackRange){
     u.walk+=dt*9;
     moveSmart(ang,u.spd);
   }
   if(d<=attackRange&&u.atkTimer<=0){
-    u.atkTimer=u.atkCd;
-    if(u.kind==='rifle'&&u.ammo>0){
+    u.atkTimer=u.kind==='pistol'?0.55:u.atkCd;
+    if((u.kind==='rifle'||u.kind==='pistol')&&u.ammo>0){
       u.ammo--;
-      if(u.ammo<=0)u.kind='knife';
-      const a=ang+rnd(-.08,.08);
+      const isR=u.kind==='rifle';
+      if(u.ammo<=0)u.kind='spear';
+      const a=ang+rnd(-.07,.07);
       bullets.push({x:u.x+Math.cos(ang)*16,y:u.y+Math.sin(ang)*16,
-        vx:Math.cos(a)*1050,vy:Math.sin(a)*1050,dmg:u.dmg+18,life:1.2,from:u.faction,color:u.faction==='guard'?'#fef08a':'#bbf7d0'});
+        vx:Math.cos(a)*(isR?1150:950),vy:Math.sin(a)*(isR?1150:950),
+        dmg:u.dmg+(isR?24:12),life:1.1,from:u.faction,color:isR?'#38bdf8':'#fde047'});
     }else{
+      u.slashT=0.22;
       if(tgt===P){
-        const knifeDmg=Math.ceil(P.mhp*0.5)+P.armor;
-        damagePlayer(knifeDmg);
+        const spearDmg=Math.ceil(P.mhp*0.5)+P.armor;
+        damagePlayer(spearDmg);
       }else if(tgt.mhp&&!tgt.side){
-        const knifeDmg=Math.ceil(tgt.mhp*0.5)+tgt.armor;
-        damageUnit(tgt,knifeDmg,Math.cos(ang),Math.sin(ang));
+        const spearDmg=Math.ceil(tgt.mhp*0.5)+tgt.armor;
+        damageUnit(tgt,spearDmg,Math.cos(ang),Math.sin(ang));
       }else if(tgt.side){
-        damageHouse(tgt,u.dmg);
+        damageHouse(tgt,u.dmg*1.4);
       }
     }
     u.hitFlash=.08;
@@ -710,18 +764,20 @@ function updateUnit(u,dt){
 function damageUnit(u,amt,dirX,dirY){
   const real=Math.max(1,amt-u.armor);
   u.hp-=real;u.hitFlash=.1;
-  if(dirX!==undefined)spawnBlood(u.x,u.y,dirX,dirY,10);
-  else spawnBlood(u.x,u.y,Math.random()*6.28,Math.random()*6.28,8);
-  for(let i=0;i<3;i++)part(u.x,u.y,'#dc2626',90,.3,1.8);
+  if(dirX!==undefined)spawnBlood(u.x,u.y,dirX,dirY,22);
+  else spawnBlood(u.x,u.y,Math.random()*6.28,Math.random()*6.28,18);
+  for(let i=0;i<6;i++)part(u.x,u.y,'#b91c1c',130,.4,2.4);
   if(u.hp<=0){
-    spawnBlood(u.x,u.y,Math.random()*6.28,Math.random()*6.28,20);
+    spawnBlood(u.x,u.y,Math.random()*6.28,Math.random()*6.28,45);
     if(playerFaction!==u.faction){kills++;score+=55;ftext(u.x,u.y-20,'+55','#4ade80');}
     else{aiScore+=55;}
     const idx=units.indexOf(u);if(idx!==-1)units.splice(idx,1);
     const dropRoll=Math.random();
-    if(dropRoll<0.28)pickups.push({x:u.x,y:u.y,type:'rifle',bob:0});
-    else if(dropRoll<0.45)pickups.push({x:u.x,y:u.y,type:'armor',bob:0});
-    else if(dropRoll<0.60)pickups.push({x:u.x,y:u.y,type:'med',bob:0});
+    if(dropRoll<0.24)pickups.push({x:u.x,y:u.y,type:'rifle',bob:0});
+    else if(dropRoll<0.44)pickups.push({x:u.x,y:u.y,type:'pistol',bob:0});
+    else if(dropRoll<0.64)pickups.push({x:u.x,y:u.y,type:'grenade',bob:0});
+    else if(dropRoll<0.78)pickups.push({x:u.x,y:u.y,type:'armor',bob:0});
+    else if(dropRoll<0.90)pickups.push({x:u.x,y:u.y,type:'med',bob:0});
   }
 }
 function damagePlayer(amt){
@@ -741,12 +797,13 @@ function damagePlayer(amt){
 }
 
 // ====== ТАНКИ И УРОН ПО БАЗАМ ======
-function spawnTank(side,x,y){
+function spawnTank(side,x,y,waveNum=1){
+  const hp=880+waveNum*35;
   tanks.push({
-    faction:side,x,y,r:22,hp:850,mhp:850,spd:72,dmg:55,
+    faction:side,x,y,r:23,hp,mhp:hp,spd:78,dmg:60+waveNum*1.5,
     angle:side==='guard'?0:Math.PI,fireCd:0,walk:0
   });
-  ftext(x,y-36,'ВЫЕХАЛ ТАНК!','#f97316',14);
+  ftext(x,y-36,'ТАНК ПРОРЫВА!','#f97316',14);
   beep(110,45,.35,.1,'sawtooth');
 }
 function damageHouse(h,amt){
@@ -839,6 +896,121 @@ function updateSmartAI(dt){
   }
 }
 
+// ====== АВАНПОСТЫ И 50 ВОЛН ======
+function updateOutposts(dt){
+  for(const op of outposts){
+    let gCnt=0,rCnt=0;
+    if(Math.hypot(P.x-op.x,P.y-op.y)<=op.r){
+      if(playerFaction==='guard')gCnt++;else rCnt++;
+    }
+    for(const u of units){
+      if(u.hp<=0)continue;
+      if(Math.hypot(u.x-op.x,u.y-op.y)<=op.r){
+        if(u.faction==='guard')gCnt++;else rCnt++;
+      }
+    }
+    if(gCnt!==rCnt){
+      op.tickTimer+=dt;
+      if(op.tickTimer>=1.5){
+        op.tickTimer=0;
+        const dir=gCnt>rCnt?1:-1;
+        op.progress=clamp(op.progress+dir,-10,10);
+        if(op.progress===10&&op.owner!=='guard'){
+          op.owner='guard';ftext(op.x,op.y-35,op.name+' ЗАХВАЧЕН!','#fbbf24',14);
+        }else if(op.progress===-10&&op.owner!=='raider'){
+          op.owner='raider';ftext(op.x,op.y-35,op.name+' ЗАХВАЧЕН!','#4ade80',14);
+        }else if(op.owner&&Math.abs(op.progress)<10){
+          op.owner=null;
+        }
+      }
+    }else op.tickTimer=0;
+
+    if(!op.owner)continue;
+
+    // Стрелковая турель аванпоста
+    if(op.turretCd>0)op.turretCd-=dt;
+    if(op.turretCd<=0){
+      let best=null,bd=330;
+      for(const u of units)if(u.faction!==op.owner&&Math.hypot(u.x-op.x,u.y-op.y)<bd){bd=Math.hypot(u.x-op.x,u.y-op.y);best=u;}
+      for(const tk of tanks)if(tk.faction!==op.owner&&Math.hypot(tk.x-op.x,tk.y-op.y)<bd){bd=Math.hypot(tk.x-op.x,tk.y-op.y);best=tk;}
+      if(playerFaction!==op.owner&&Math.hypot(P.x-op.x,P.y-op.y)<bd){bd=Math.hypot(P.x-op.x,P.y-op.y);best=P;}
+      if(best){
+        op.turretCd=0.35;
+        op.turretAng=Math.atan2(best.y-op.y,best.x-op.x);
+        bullets.push({x:op.x+Math.cos(op.turretAng)*14,y:op.y+Math.sin(op.turretAng)*14,
+          vx:Math.cos(op.turretAng)*1200,vy:Math.sin(op.turretAng)*1200,dmg:22,life:.45,from:op.owner,color:'#38bdf8'});
+      }
+    }
+
+    // Круг оружия для пробегающих солдат и спавн припасов
+    for(const u of units){
+      if(u.faction===op.owner&&u.kind==='spear'&&Math.hypot(u.x-op.x,u.y-op.y)<95){
+        u.kind=op.type==='arms'?'rifle':'pistol';
+        u.ammo=u.kind==='rifle'?30:18;
+      }
+    }
+    op.supplyTimer+=dt;
+    if(op.supplyTimer>=14){
+      op.supplyTimer=0;
+      const nearby=pickups.filter(p=>Math.hypot(p.x-op.x,p.y-op.y)<120).length;
+      if(nearby<3){
+        const a=rnd(0,6.28),dist=rnd(35,75);
+        const dropType=op.type==='gren'?'grenade':(op.type==='arms'?'rifle':'pistol');
+        pickups.push({x:op.x+Math.cos(a)*dist,y:op.y+Math.sin(a)*dist,type:dropType,bob:0});
+      }
+    }
+  }
+}
+
+function spawnWave(w){
+  const enemySide=playerFaction==='guard'?'raider':'guard';
+  const allySide=playerFaction;
+  const enemyBases=houses[enemySide].filter(h=>h.hp>0);
+  const allyBases=houses[allySide].filter(h=>h.hp>0);
+  if(!enemyBases.length)return;
+
+  const count=Math.min(34,7+Math.floor(w*1.15));
+  for(let i=0;i<count;i++){
+    const base=enemyBases[i%enemyBases.length];
+    spawnUnit(enemySide,base,w);
+  }
+  // Подкрепление союзникам, чтобы держать тонкий баланс
+  const allyCount=Math.min(18,4+Math.floor(w*0.55));
+  for(let i=0;i<allyCount;i++){
+    if(!allyBases.length)break;
+    const base=allyBases[i%allyBases.length];
+    spawnUnit(allySide,base,Math.max(1,Math.floor(w*0.7)));
+  }
+  // С 3-й волны в наступление выходят танки прорыва
+  if(w>=3&&w%2===1){
+    const tankNum=Math.min(3,1+Math.floor(w/12));
+    for(let t=0;t<tankNum;t++){
+      const b=enemyBases[t%enemyBases.length];
+      const dir=enemySide==='guard'?1:-1;
+      spawnTank(enemySide,b.x+dir*60,b.y+rnd(-40,40),w);
+    }
+  }
+  ftext(P.x,P.y-60,'ВОЛНА '+w+' / '+maxWaves,'#fbbf24',18);
+  beep(280,520,.25,.07,'triangle');
+}
+
+function updateWaves(dt){
+  const enemySide=playerFaction==='guard'?'raider':'guard';
+  const enemiesAlive=units.filter(u=>u.faction===enemySide).length+tanks.filter(t=>t.faction===enemySide).length;
+  waveTimer-=dt;
+  if((enemiesAlive===0&&gameTime>4)||waveTimer<=0){
+    if(currentWave<maxWaves){
+      currentWave++;
+      waveTimer=32;
+      score+=50+currentWave*10;
+      spawnWave(currentWave);
+    }else if(enemiesAlive===0){
+      endGame('ПОБЕДА! Все 50 волн пройдены!');
+    }
+  }
+  waveEl.textContent=currentWave+'/'+maxWaves;
+}
+
 // ====== ОБНОВЛЕНИЕ ЦЕНТРАЛЬНОГО ЛАГЕРЯ ======
 function updateCenterCamp(dt){
   const cc=centerCamp;
@@ -908,7 +1080,7 @@ function updateCenterCamp(dt){
           const col=cc.owner==='guard'?'#fbbf24':'#4ade80';
           if(t.type==='sniper'){
             bullets.push({x:t.x+Math.cos(t.angle)*18,y:t.y+Math.sin(t.angle)*18,
-              vx:Math.cos(t.angle)*2200,vy:Math.sin(t.angle)*2200,dmg:t.dmg,life:.45,from:cc.owner,color:'#f43f5e'});
+              vx:Math.cos(t.angle)*2600,vy:Math.sin(t.angle)*2600,dmg:999,isSniper:true,life:.45,from:cc.owner,color:'#f43f5e'});
             beep(880,140,.18,.07,'sawtooth');
           }else if(t.type==='mg'){
             const a=t.angle+rnd(-.08,.08);
@@ -936,34 +1108,43 @@ function update(dt){
   gameTime+=dt;
   if(P.inv>0)P.inv=Math.max(0,P.inv-dt);
   if(P.fireT>0)P.fireT-=dt;
+  if(P.slashT>0)P.slashT=Math.max(0,P.slashT-dt);
   if(P.muzzle>0)P.muzzle-=dt;
   if(P.grenCd>0)P.grenCd-=dt;
   if(P.medCd>0)P.medCd-=dt;
-  if(P.reload>0){P.reload-=dt;if(P.reload<=0)P.ammo=31;}
+  if(P.rollCd>0)P.rollCd=Math.max(0,P.rollCd-dt);
+  if(P.reload>0){P.reload-=dt;if(P.reload<=0)P.ammo=30;}
   if(shake>0)shake=Math.max(0,shake-dt*2);
   if(P.regen>0&&P.hp<P.mhp)P.hp=Math.min(P.mhp,P.hp+P.regen*dt);
 
-  let dx=0,dy=0;
-  if(keys['KeyW']||keys['ArrowUp'])dy-=1;
-  if(keys['KeyS']||keys['ArrowDown'])dy+=1;
-  if(keys['KeyA']||keys['ArrowLeft'])dx-=1;
-  if(keys['KeyD']||keys['ArrowRight'])dx+=1;
-  if(tMove.dx||tMove.dy){dx=tMove.dx;dy=tMove.dy;}
-  const len=Math.hypot(dx,dy);
-  if(len>0){dx/=len;dy/=len;P.walk+=dt*10;resolve(P,P.x+dx*P.spd*dt,P.y+dy*P.spd*dt);}
+  if(P.rollT>0){
+    P.rollT=Math.max(0,P.rollT-dt);
+    const rSpd=P.spd*2.35;
+    resolve(P,P.x+Math.cos(P.rollAng)*rSpd*dt,P.y+Math.sin(P.rollAng)*rSpd*dt);
+  }else{
+    let dx=0,dy=0;
+    if(keys['KeyW']||keys['ArrowUp'])dy-=1;
+    if(keys['KeyS']||keys['ArrowDown'])dy+=1;
+    if(keys['KeyA']||keys['ArrowLeft'])dx-=1;
+    if(keys['KeyD']||keys['ArrowRight'])dx+=1;
+    if(tMove.dx||tMove.dy){dx=tMove.dx;dy=tMove.dy;}
+    const len=Math.hypot(dx,dy);
+    if(len>0){dx/=len;dy/=len;P.walk+=dt*10;resolve(P,P.x+dx*P.spd*dt,P.y+dy*P.spd*dt);}
+  }
   const wx=mouse.x+cam.x,wy=mouse.y+cam.y;
   P.angle=Math.atan2(wy-P.y,wx-P.x);
-  if(mouse.down)shoot();
+  if(mouse.down&&P.rollT<=0)shoot();
 
   // Подбор игроком
   for(let i=pickups.length-1;i>=0;i--){
     const pk=pickups[i];pk.bob+=dt*3;
     if(Math.hypot(P.x-pk.x,P.y-pk.y)<P.r+20){
       if(pk.type==='rifle'){if(P.weapon!=='rpg')P.weapon='rifle';P.ammo=Math.min(60,P.ammo+30);ftext(P.x,P.y-25,'+Автомат','#38bdf8',12);}
+      else if(pk.type==='pistol'){if(P.weapon==='spear')P.weapon='pistol';P.ammo=Math.min(60,P.ammo+18);ftext(P.x,P.y-25,'+Пистолет','#fde047',12);}
       else if(pk.type==='rpg'){P.weapon='rpg';P.rockets=Math.min(4,P.rockets+2);ftext(P.x,P.y-25,'+Ракетница (2)','#f97316',13);}
-      else if(pk.type==='med'){P.heals=Math.min(5,P.heals+1);ftext(P.x,P.y-25,'+Аптечка','#4ade80',12);}
-      else if(pk.type==='armor'){P.armor+=3;ftext(P.x,P.y-25,'+3 Броня','#fbbf24',12);}
-      else if(pk.type==='grenade'){P.grenades=Math.min(5,P.grenades+1);}
+      else if(pk.type==='med'){P.heals=Math.min(6,P.heals+1);ftext(P.x,P.y-25,'+Аптечка','#4ade80',12);}
+      else if(pk.type==='armor'){P.armor+=2.5;ftext(P.x,P.y-25,'+2.5 Броня','#fbbf24',12);}
+      else if(pk.type==='grenade'){P.grenades=Math.min(8,P.grenades+2);ftext(P.x,P.y-25,'+2 Гранаты','#22c55e',12);}
       pickups.splice(i,1);
       beep(800,1200,.1,.05,'sine');
     }
@@ -1023,9 +1204,12 @@ function update(dt){
       }
     }
   }
+  updateOutposts(dt);
+  updateWaves(dt);
   updateTanks(dt);
   for(let i=units.length-1;i>=0;i--)updateUnit(units[i],dt);
   updateBloodGibs(dt);
+  updateAtmosphere(dt);
 
   for(let i=bullets.length-1;i>=0;i--){
     const b=bullets[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
@@ -1121,10 +1305,11 @@ function update(dt){
   else if(aliveAlly===0)endGame('ПОРАЖЕНИЕ... Все ваши домики разбиты.');
 
   hpEl.textContent=Math.ceil(P.hp);mhpEl.textContent=P.mhp;armorEl.textContent=P.armor;
-  wepEl.textContent=P.weapon==='rpg'?'Ракетница ('+P.rockets+')':P.weapon==='rifle'?'Автомат ('+P.ammo+')':'Нож';
+  wepEl.textContent=P.weapon==='rpg'?'Ракетница ('+P.rockets+')':P.weapon==='rifle'?'Автомат ('+P.ammo+')':P.weapon==='pistol'?'Пистолет ('+P.ammo+')':'Штык-копьё';
   healsEl.textContent=P.heals;grensEl.textContent=P.grenades;
   if(P.grenCd>0){btnGren.classList.add('on-cd');cdGren.textContent=P.grenCd.toFixed(1)+'с';}else btnGren.classList.remove('on-cd');
   if(P.medCd>0){btnMed.classList.add('on-cd');cdMed.textContent=Math.ceil(P.medCd)+'с';}else btnMed.classList.remove('on-cd');
+  if(P.rollCd>0){btnRoll.classList.add('on-cd');cdRoll.textContent=P.rollCd.toFixed(1)+'с';}else btnRoll.classList.remove('on-cd');
   scoreEl.textContent=Math.floor(score);killsEl.textContent=kills;
 }
 
@@ -1218,43 +1403,60 @@ function drawObstacle(o){
 function drawCenterCamp(){
   const cc=centerCamp;
   const px=cc.x-cam.x,py=cc.y-cam.y;
-  if(px<-320||px>W+320||py<-320||py>H+320)return;
+  if(px<-340||px>W+340||py<-340||py>H+340)return;
 
   const ratio=Math.abs(cc.progress)/10;
   const isGuard=cc.progress>0;
   const rgb=isGuard?'217,119,6':cc.progress<0?'34,197,94':'148,163,184';
-  const alpha=cc.progress===0?0.12:(0.14+ratio*0.38);
+  const alpha=cc.progress===0?0.12:(0.15+ratio*0.36);
 
   // Сияющая зона захвата
-  const grad=x.createRadialGradient(px,py,20,px,py,cc.r);
+  const grad=x.createRadialGradient(px,py,25,px,py,cc.r);
   grad.addColorStop(0,'rgba('+rgb+','+(alpha*1.35)+')');
   grad.addColorStop(0.75,'rgba('+rgb+','+alpha+')');
   grad.addColorStop(1,'rgba('+rgb+',0)');
   x.fillStyle=grad;
   x.beginPath();x.arc(px,py,cc.r,0,6.28);x.fill();
 
-  // Внешний контур зоны
-  x.strokeStyle='rgba('+rgb+','+(0.35+ratio*0.65)+')';
+  x.strokeStyle='rgba('+rgb+','+(0.4+ratio*0.6)+')';
   x.lineWidth=3;x.setLineDash([12,8]);
   x.beginPath();x.arc(px,py,cc.r,0,6.28);x.stroke();
   x.setLineDash([]);
 
-  // Шкала тиков захвата в центре
-  if(cc.progress!==0&&ratio<1){
-    x.fillStyle='rgba(0,0,0,0.65)';x.fillRect(px-45,py-6,90,8);
-    x.fillStyle='rgb('+rgb+')';x.fillRect(px-45,py-6,90*ratio,8);
+  // Кирпичные кладки по периметру с проходами
+  for(const w of cc.walls){
+    const wx=w.x-cam.x,wy=w.y-cam.y;
+    x.save();x.translate(wx,wy);x.rotate(w.ang);
+    x.fillStyle='rgba(0,0,0,0.35)';x.fillRect(-34,-5,68,14);
+    x.fillStyle='#9a3412';x.strokeStyle='#431407';x.lineWidth=2;
+    x.fillRect(-32,-7,64,12);x.strokeRect(-32,-7,64,12);
+    // Швы кирпичей
+    x.strokeStyle='#fdba74';x.lineWidth=1;
+    x.beginPath();x.moveTo(-32,-1);x.lineTo(32,-1);
+    x.moveTo(-12,-7);x.lineTo(-12,-1);x.moveTo(12,-7);x.lineTo(12,-1);
+    x.moveTo(0,-1);x.lineTo(0,5);x.stroke();
+    x.restore();
   }
 
-  // 5 домиков лагеря с проходами между ними
-  const roofCol=ratio===1?(isGuard?'#b45309':'#16a34a'):'rgba('+rgb+','+(0.35+ratio*0.65)+')';
-  const wallCol=ratio===1?(isGuard?'#78350f':'#14532d'):'#334155';
-  for(const h of cc.huts){
-    const hx=h.x-cam.x,hy=h.y-cam.y;
-    x.fillStyle='rgba(0,0,0,0.35)';x.beginPath();x.ellipse(hx,hy+14,28,11,0,0,6.28);x.fill();
-    x.fillStyle=wallCol;x.strokeStyle='#1e293b';x.lineWidth=2;
-    x.beginPath();x.roundRect(hx-18,hy-12,36,28,4);x.fill();x.stroke();
-    x.fillStyle=roofCol;
-    x.beginPath();x.moveTo(hx-22,hy-12);x.lineTo(hx,hy-30);x.lineTo(hx+22,hy-12);x.closePath();x.fill();
+  // Единая палатка-шатёр в центре
+  const tentMain=ratio===1?(isGuard?'#b45309':'#15803d'):'rgba('+rgb+','+(0.45+ratio*0.55)+')';
+  const tentStripe=ratio===1?(isGuard?'#78350f':'#14532d'):'#334155';
+  x.fillStyle='rgba(0,0,0,0.4)';x.beginPath();x.ellipse(px,py+12,72,56,0,0,6.28);x.fill();
+  for(let s=0;s<8;s++){
+    const a1=(s/8)*Math.PI*2,a2=((s+1)/8)*Math.PI*2;
+    x.fillStyle=s%2===0?tentMain:tentStripe;
+    x.beginPath();x.moveTo(px,py-18);
+    x.lineTo(px+Math.cos(a1)*68,py+Math.sin(a1)*68);
+    x.lineTo(px+Math.cos(a2)*68,py+Math.sin(a2)*68);
+    x.closePath();x.fill();
+  }
+  x.strokeStyle='#fbbf24';x.lineWidth=2;
+  x.beginPath();x.arc(px,py,68,0,6.28);x.stroke();
+  x.fillStyle='#fbbf24';x.beginPath();x.arc(px,py-18,7,0,6.28);x.fill();
+
+  if(cc.progress!==0&&ratio<1){
+    x.fillStyle='rgba(0,0,0,0.65)';x.fillRect(px-45,py+26,90,8);
+    x.fillStyle='rgb('+rgb+')';x.fillRect(px-45,py+26,90*ratio,8);
   }
 
   // 3 вышки по контуру
@@ -1301,6 +1503,33 @@ function drawCenterCamp(){
       x.fillStyle='#cbd5e1';x.fillRect(-5,-13,10,4);
       x.restore();
     }
+  }
+}
+
+function drawOutposts(){
+  for(const op of outposts){
+    const px=op.x-cam.x,py=op.y-cam.y;
+    if(px<-200||px>W+200||py<-200||py>H+200)continue;
+    const ratio=Math.abs(op.progress)/10;
+    const isG=op.progress>0;
+    const rgb=isG?'217,119,6':op.progress<0?'34,197,94':'56,189,248';
+    x.fillStyle='rgba('+rgb+','+(0.08+ratio*0.22)+')';
+    x.beginPath();x.arc(px,py,op.r,0,6.28);x.fill();
+    x.strokeStyle='rgba('+rgb+',0.55)';x.lineWidth=2;x.setLineDash([8,6]);
+    x.beginPath();x.arc(px,py,op.r,0,6.28);x.stroke();x.setLineDash([]);
+
+    // Круг выдачи оружия для пробегающих солдат
+    x.strokeStyle='rgba(251,191,36,0.45)';x.lineWidth=1.5;
+    x.beginPath();x.arc(px,py,92,0,6.28);x.stroke();
+
+    // Центральная платформа и турель аванпоста
+    x.fillStyle='#1e293b';x.beginPath();x.arc(px,py,18,0,6.28);x.fill();
+    x.save();x.translate(px,py);x.rotate(op.turretAng);
+    x.fillStyle='#94a3b8';x.fillRect(4,-2.5,16,5);
+    x.restore();
+
+    x.fillStyle='#f8fafc';x.font='bold 10px Segoe UI';x.textAlign='center';
+    x.fillText(op.name,px,py-24);x.textAlign='left';
   }
 }
 
@@ -1396,24 +1625,42 @@ function drawSoldier(px,py,u,f,angle,walk,hp,mhp){
   x.strokeStyle=(u.armor||0)>0?'#fbbf24':'#0f172a';x.lineWidth=1.2;
   x.beginPath();x.roundRect(-R*.5,-R*.68,R*1.05,R*1.36,3);x.fill();x.stroke();
 
-  // 3. Руки с ножом или автоматом
-  const wt=u.kind||'knife';
+  // Анимация переката
+  if((u.rollT||0)>0){
+    const spin=(1-u.rollT/0.28)*Math.PI*2;
+    x.rotate(spin);
+    x.scale(0.86,0.86);
+  }
+
+  // 3. Руки со штык-копьём, пистолетом, автоматом или ракетницей
+  const wt=u.kind||'spear';
   x.fillStyle=f.jacketDark;
-  if(wt==='knife'){
-    const thrust=u.hitFlash>0?5:0;
-    x.beginPath();x.roundRect(0,-R*.95,8,4.5,2);x.fill();
-    x.beginPath();x.roundRect(1+thrust,R*.55,9,4.5,2);x.fill();
-    x.save();x.translate(10+thrust,R*.75);
-    x.fillStyle='#1e293b';x.fillRect(-3,-1.5,5,3);
+  if(wt==='spear'){
+    const slashAng=(u.slashT||0)>0?Math.sin((u.slashT/0.22)*Math.PI)*1.1:0;
+    x.save();x.rotate(-slashAng*0.5);
+    x.beginPath();x.roundRect(1,-R*.85,9,4.2,2);x.fill();
+    x.beginPath();x.roundRect(2,R*.5,10,4.2,2);x.fill();
+    // Древко и стальной штык-наконечник
+    x.translate(8,R*.65);
+    x.fillStyle='#78350f';x.fillRect(-10,-1.4,24,2.8);
     x.fillStyle='#e2e8f0';
-    x.beginPath();x.moveTo(2,-2);x.lineTo(14,0);x.lineTo(2,2);x.closePath();x.fill();
+    x.beginPath();x.moveTo(14,-2.6);x.lineTo(25,0);x.lineTo(14,2.6);x.closePath();x.fill();
+    if((u.slashT||0)>0){
+      x.strokeStyle='rgba(226,232,240,0.65)';x.lineWidth=2.5;
+      x.beginPath();x.arc(0,0,26,-0.9,0.9);x.stroke();
+    }
+    x.restore();
+  }else if(wt==='pistol'){
+    x.beginPath();x.roundRect(3,R*.35,10,4,2);x.fill();
+    x.save();x.translate(12,R*.5);
+    x.fillStyle='#1e293b';x.fillRect(-2,-2,10,4);
     x.restore();
   }else{
     x.beginPath();x.roundRect(2,-R*.75,10,4,2);x.fill();
     x.beginPath();x.roundRect(1,R*.45,9,4,2);x.fill();
     x.save();x.translate(8,R*.15);
-    x.fillStyle='#0f172a';x.fillRect(-8,-2,22,4);
-    x.fillStyle='#475569';x.fillRect(14,-1.2,7,2.4);
+    x.fillStyle=wt==='rpg'?'#14532d':'#0f172a';x.fillRect(-8,-2.5,23,5);
+    x.fillStyle=wt==='rpg'?'#f97316':'#475569';x.fillRect(15,-1.5,7,3);
     x.fillStyle='#334155';x.fillRect(2,2,4,5);
     x.restore();
   }
@@ -1457,7 +1704,7 @@ function drawUnit(u){
 }
 function drawPlayer(){
   const px=P.x-cam.x,py=P.y-cam.y;
-  const pl={hitFlash:P.muzzle>0?1:0,kind:P.weapon,blink:gameTime*2.5,armor:P.armor};
+  const pl={hitFlash:P.muzzle>0?1:0,slashT:P.slashT,rollT:P.rollT,kind:P.weapon,blink:gameTime*2.5,armor:P.armor};
   drawSoldier(px,py,pl,FACCOL[playerFaction],P.angle,P.walk,P.hp,P.mhp);
 }
 function drawBullets(){
@@ -1542,14 +1789,56 @@ function drawPickups(){
     x.restore();
   }
 }
+function initAtmosphere(){
+  embers=[];fogBlobs=[];
+  for(let i=0;i<75;i++){
+    embers.push({x:rnd(0,MAP),y:rnd(0,MAP),vx:rnd(12,34),vy:rnd(-18,-6),s:rnd(1.2,2.8),ph:rnd(0,6.28)});
+  }
+  for(let i=0;i<45;i++){
+    fogBlobs.push({x:rnd(200,MAP-200),y:rnd(200,MAP-200),r:rnd(90,190),vx:rnd(-8,8),vy:rnd(-5,5),ph:rnd(0,6.28)});
+  }
+}
+function updateAtmosphere(dt){
+  for(const e of embers){
+    e.x+=e.vx*dt;e.y+=e.vy*dt;e.ph+=dt*4;
+    if(e.x>MAP)e.x=0;if(e.y<0)e.y=MAP;
+  }
+  for(const f of fogBlobs){
+    f.x+=f.vx*dt;f.y+=f.vy*dt;f.ph+=dt*0.7;
+    if(f.x<0)f.x=MAP;if(f.x>MAP)f.x=0;
+    if(f.y<0)f.y=MAP;if(f.y>MAP)f.y=0;
+  }
+}
+function drawAtmosphere(){
+  // Динамическая низкая дымка у болот и низин
+  for(const f of fogBlobs){
+    const px=f.x-cam.x,py=f.y-cam.y;
+    if(px<-220||px>W+220||py<-220||py>H+220)continue;
+    const isSwamp=getBiome(f.x,f.y)==='swamp';
+    const al=(isSwamp?0.16:0.07)*(0.7+0.3*Math.sin(f.ph));
+    const g=x.createRadialGradient(px,py,10,px,py,f.r);
+    g.addColorStop(0,'rgba(186,230,220,'+al+')');
+    g.addColorStop(1,'rgba(186,230,220,0)');
+    x.fillStyle=g;x.beginPath();x.arc(px,py,f.r,0,6.28);x.fill();
+  }
+  // Горящие микро-осколки и искры в воздухе
+  for(const e of embers){
+    const px=e.x-cam.x,py=e.y-cam.y;
+    if(px<-20||px>W+20||py<-20||py>H+20)continue;
+    const flicker=0.45+0.55*Math.sin(e.ph);
+    x.fillStyle='rgba(251,146,60,'+flicker+')';
+    x.beginPath();x.arc(px,py,e.s,0,6.28);x.fill();
+  }
+}
+
 function drawMinimap(){
   const mw=140,mh=140,mx=W-mw-12,my=50;
   x.fillStyle='rgba(8,16,12,0.85)';x.fillRect(mx,my,mw,mh);
   x.strokeStyle='rgba(134,239,172,0.5)';x.lineWidth=1.5;x.strokeRect(mx,my,mw,mh);
   const sc=mw/MAP;
-  if(centerCamp){
-    x.fillStyle=centerCamp.owner==='guard'?'#b45309':centerCamp.owner==='raider'?'#16a34a':'rgba(255,255,255,0.25)';
-    x.beginPath();x.arc(mx+centerCamp.x*sc,my+centerCamp.y*sc,centerCamp.r*sc,0,6.28);x.fill();
+  for(const op of outposts){
+    x.fillStyle=op.owner==='guard'?'#b45309':op.owner==='raider'?'#16a34a':'#38bdf8';
+    x.beginPath();x.arc(mx+op.x*sc,my+op.y*sc,3,0,6.28);x.fill();
   }
   for(const side in houses){
     for(const h of houses[side]){
@@ -1570,6 +1859,7 @@ function render(){
   drawGround();
   drawProps();
   if(centerCamp)drawCenterCamp();
+  drawOutposts();
   for(const side in houses)for(const h of houses[side])if(h.hp>0)drawHouse(h);
   const drawList=[];
   for(const u of units)drawList.push({y:u.y,fn:()=>drawUnit(u)});
@@ -1583,7 +1873,7 @@ function render(){
   }
   drawList.sort((a,b)=>a.y-b.y);
   for(const d of drawList)d.fn();
-  drawTanks();drawBullets();drawGrenades();drawPickups();drawLightning();drawParts();drawTexts();
+  drawTanks();drawBullets();drawGrenades();drawPickups();drawLightning();drawParts();drawAtmosphere();drawTexts();
   x.strokeStyle='rgba(255,255,255,0.7)';x.lineWidth=1.5;
   x.beginPath();x.arc(mouse.x,mouse.y,10,0,6.28);x.stroke();
   x.beginPath();x.moveTo(mouse.x-14,mouse.y);x.lineTo(mouse.x-6,mouse.y);
@@ -1605,24 +1895,22 @@ function startGame(faction){
   playerFaction=faction;
   P.faction=faction;
   P.x=MAP*0.5;P.y=MAP*0.5;
-  P.hp=150;P.mhp=150;P.spd=265;P.heals=2;P.grenades=2;
-  P.inv=0;P.fireT=0;P.grenCd=0;P.medCd=0;P.weapon='knife';P.ammo=0;P.rockets=0;P.angle=0;P.walk=0;
+  P.hp=170;P.mhp=170;P.spd=270;P.heals=2;P.grenades=3;
+  P.inv=0;P.fireT=0;P.slashT=0;P.rollT=0;P.rollCd=0;P.grenCd=0;P.medCd=0;
+  P.weapon='spear';P.ammo=0;P.rockets=0;P.angle=0;P.walk=0;
   P.armor=0;P.regen=0;
-  factionUpgrades.guard={dmg:0,hp:0,armor:0,regen:0};
-  factionUpgrades.raider={dmg:0,hp:0,armor:0,regen:0};
-  score=0;aiScore=300;kills=0;gameTime=0;
+  factionUpgrades.guard={dmg:0,hp:0,armor:0,regen:0,spd:0};
+  factionUpgrades.raider={dmg:0,hp:0,armor:0,regen:0,spd:0};
+  score=0;aiScore=350;kills=0;gameTime=0;
+  currentWave=1;waveTimer=32;
   units=[];tanks=[];bullets=[];grenades=[];parts=[];texts=[];blood=[];gibs=[];pickups=[];lightning=[];
-  genMap();houses=createHouses();centerCamp=createCenterCamp();
+  genMap();houses=createHouses();centerCamp=createCenterCamp();outposts=createOutposts();initAtmosphere();
   cam.x=P.x-W/2;cam.y=P.y-H/2;
   overEl.classList.remove('active');menuEl.classList.remove('active');
   gameOn=true;
-  for(let i=0;i<10;i++){
-    spawnUnit('guard',houses.guard[i]);
-    spawnUnit('raider',houses.raider[i]);
-  }
+  spawnWave(1);
   if(musicEnabled)startMusic();
 }
-let rulesShown=false;
 restartBtn.onclick=()=>{
   if(rulesShown){const r=document.getElementById('rules-text');if(r)r.style.display='none';}
   menuEl.classList.add('active');stopMusic();
@@ -1637,7 +1925,7 @@ function loop(now){
   if(houses)render();
   requestAnimationFrame(loop);
 }
-genMap();houses=createHouses();centerCamp=createCenterCamp();
+genMap();houses=createHouses();centerCamp=createCenterCamp();outposts=createOutposts();initAtmosphere();
 menuEl.classList.add('active');
 requestAnimationFrame(loop);
 })();
