@@ -1911,6 +1911,7 @@ function startGame(faction){
   spawnWave(1);
   if(musicEnabled)startMusic();
 }
+let rulesShown=false;
 restartBtn.onclick=()=>{
   if(rulesShown){const r=document.getElementById('rules-text');if(r)r.style.display='none';}
   menuEl.classList.add('active');stopMusic();
