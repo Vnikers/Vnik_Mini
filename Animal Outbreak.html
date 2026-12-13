@@ -483,6 +483,9 @@ let zombieEventDuration = 0;
 let tombstones = new Array();
 let zombieSlimeTrails = new Array();
 let dogCompanion = null;
+let zombiesKilledInWave = 0;
+let giantRabbit = null;
+let rabbitAoe = null;
 function getHouseRegenPerSec() {
 return upgrades.houseRegen * 7;
 }
@@ -675,6 +678,10 @@ break;
 }
 if (!hit && dragonEgg && Math.hypot(fb.x - dragonEgg.x, fb.y - dragonEgg.y) < dragonEgg.r + fb.r) {
 damageDragonEgg(fb.dmg);
+hit = true;
+}
+if (!hit && giantRabbit && Math.hypot(fb.x - giantRabbit.x, fb.y - giantRabbit.y) < giantRabbit.r + fb.r) {
+damageGiantRabbit(fb.dmg);
 hit = true;
 }
 if (!hit) {
@@ -1478,10 +1485,10 @@ fontSize: fontSize || 13
 });
 }
 function getMaxPistolAmmo() {
-return Math.max(1, 12 - Math.floor(player.rabbitsKilled / 5));
+return 12;
 }
 function getMaxRifleAmmo() {
-return Math.max(1, 45 - player.rabbitsKilled);
+return 45;
 }
 function startReload(weaponId) {
 if (player.reloadTimer > 0 || warmedBuffTimer > 0) return;
@@ -1680,13 +1687,9 @@ spawnParticle(u.x, u.y, '#b91c1c', 175, 0.42, 2.2);
 if (u.faction === 'rabbit') {
 if (fromPlayer) {
 player.rabbitsKilled++;
-const hpPenalty = Math.max(1, Math.round(player.maxHp * 0.05));
-player.hp = Math.max(0, player.hp - hpPenalty);
-score = Math.max(0, score - 100);
-playHitSound();
-addFloatingText(u.x, u.y - 18, '-' + hpPenalty + ' HP  -100 очков', '#ef4444', 0.95, 12);
-if (player.hp <= 0) {
-endGame();
+addFloatingText(u.x, u.y - 16, '- дружелюбие (' + player.rabbitsKilled + '/100)', '#ef4444', 0.85, 11);
+if (player.rabbitsKilled >= 100 && !giantRabbit) {
+spawnGiantRabbit();
 }
 }
 return;
@@ -1713,6 +1716,156 @@ kills++;
 const pts = u.faction === 'zombie' ? 1500 : (u.subtype === 'bear' ? 150 : (u.faction === 'orc' ? 100 : 85));
 score += pts;
 addFloatingText(u.x, u.y - 24, '+' + pts, '#4ade80');
+}
+if (u.faction === 'zombie' && zombieEventActive) {
+zombiesKilledInWave++;
+const aliveZombies = units.filter(function(z) { return z !== u && z.faction === 'zombie' && z.hp > 0; });
+if (aliveZombies.length > 0) {
+addFloatingText(u.x, u.y - 38, 'ЗОМБИ ЯРОСТЬ: +' + (zombiesKilledInWave * 3) + '% РЕГЕН/СЕК!', '#a3e635', 0.9, 11);
+} else {
+finishZombieArmy(true);
+}
+}
+}
+}
+function spawnGiantRabbit() {
+for (let tries = 0; tries < 60; tries++) {
+const rx = BORDER_WATER + 200 + Math.random() * (MAP_SIZE - BORDER_WATER * 2 - 400);
+const ry = BORDER_WATER + 200 + Math.random() * (MAP_SIZE - BORDER_WATER * 2 - 400);
+if (Math.hypot(rx - player.x, ry - player.y) < 350) continue;
+if (!isWaterAt(rx, ry, 40) && !collidesObstacle(rx, ry, 40)) {
+giantRabbit = {
+x: rx,
+y: ry,
+r: 25,
+hp: 36000,
+maxHp: 36000,
+angle: 0,
+hitFlash: 0,
+state: 'idle',
+timer: 1.5,
+startX: rx,
+startY: ry,
+targetX: rx,
+targetY: ry,
+jumpProgress: 0
+};
+rabbitAoe = null;
+screenShake = 0.8;
+playDragonRoar();
+addFloatingText(player.x, player.y - 54, 'МЕСТЬ ЛЕСА: КОРОЛЬ ЗАЙЦЕВ ПРОБУДИЛСЯ!', '#f87171', 1.0, 14);
+return;
+}
+}
+}
+function damageGiantRabbit(amount) {
+if (!giantRabbit) return;
+if (giantRabbit.state === 'jumping') {
+amount *= 0.25;
+}
+giantRabbit.hp -= amount;
+giantRabbit.hitFlash = 0.08;
+addFloatingText(giantRabbit.x + (Math.random() - 0.5) * 35, giantRabbit.y - 45, '-' + Math.round(amount), '#fbbf24');
+for (let i = 0; i < 6; i++) {
+spawnParticle(giantRabbit.x, giantRabbit.y, '#ef4444', 160, 0.35, 3);
+}
+if (giantRabbit.hp <= 0) {
+playExplosion();
+screenShake = 0.95;
+const reward = 45000;
+score += reward;
+kills++;
+addFloatingText(giantRabbit.x, giantRabbit.y - 45, 'КОРОЛЬ ЗАЙЦЕВ ПОВЕРЖЕН! +' + reward, '#4ade80', 1.0, 15);
+for (let i = 0; i < 65; i++) {
+spawnParticle(giantRabbit.x, giantRabbit.y, i % 2 === 0 ? '#f8fafc' : '#ef4444', 300, 0.85, 5);
+}
+giantRabbit = null;
+rabbitAoe = null;
+}
+}
+function updateGiantRabbit(dt) {
+if (!giantRabbit) return;
+if (giantRabbit.hitFlash > 0) giantRabbit.hitFlash = Math.max(0, giantRabbit.hitFlash - dt);
+const dist = Math.hypot(player.x - giantRabbit.x, player.y - giantRabbit.y);
+if (dist > 1400) {
+giantRabbit.angle = Math.atan2(player.y - giantRabbit.y, player.x - giantRabbit.x);
+resolveMovement(giantRabbit, giantRabbit.x + Math.cos(giantRabbit.angle) * 260 * dt, giantRabbit.y + Math.sin(giantRabbit.angle) * 260 * dt);
+return;
+}
+if (giantRabbit.state === 'idle') {
+giantRabbit.angle = Math.atan2(player.y - giantRabbit.y, player.x - giantRabbit.x);
+giantRabbit.timer -= dt;
+if (giantRabbit.timer <= 0) {
+const tx = insideHouse && house ? house.x : player.x;
+const ty = insideHouse && house ? house.y : player.y;
+rabbitAoe = {
+x: tx,
+y: ty,
+r: 86,
+timer: 0,
+duration: 1.0
+};
+giantRabbit.targetX = tx;
+giantRabbit.targetY = ty;
+giantRabbit.state = 'telegraph1';
+giantRabbit.timer = 1.0;
+}
+} else if (giantRabbit.state === 'telegraph1') {
+giantRabbit.timer -= dt;
+if (rabbitAoe) rabbitAoe.timer += dt;
+if (giantRabbit.timer <= 0) {
+giantRabbit.state = 'jumping';
+giantRabbit.startX = giantRabbit.x;
+giantRabbit.startY = giantRabbit.y;
+giantRabbit.jumpProgress = 0;
+giantRabbit.angle = Math.atan2(giantRabbit.targetY - giantRabbit.y, giantRabbit.targetX - giantRabbit.x);
+playTone('triangle', 160, 420, 0.25, 0.12, false);
+}
+} else if (giantRabbit.state === 'jumping') {
+giantRabbit.jumpProgress += dt / 0.55;
+const t = Math.min(1, giantRabbit.jumpProgress);
+giantRabbit.x = giantRabbit.startX + (giantRabbit.targetX - giantRabbit.startX) * t;
+giantRabbit.y = giantRabbit.startY + (giantRabbit.targetY - giantRabbit.startY) * t;
+if (t >= 1) {
+playExplosion();
+screenShake = 0.45;
+for (let i = 0; i < 28; i++) {
+spawnParticle(giantRabbit.x, giantRabbit.y, i % 2 === 0 ? '#ef4444' : '#f97316', 210, 0.5, 4);
+}
+if (rabbitAoe) {
+if (house && Math.hypot(house.x - rabbitAoe.x, house.y - rabbitAoe.y) <= rabbitAoe.r + house.r) {
+damageHouse(280);
+}
+if (dragonTurret && Math.hypot(dragonTurret.x - rabbitAoe.x, dragonTurret.y - rabbitAoe.y) <= rabbitAoe.r + dragonTurret.r) {
+damageDragonTurret(280);
+}
+if (!insideHouse && Math.hypot(player.x - rabbitAoe.x, player.y - rabbitAoe.y) <= rabbitAoe.r + player.r) {
+const dmg70 = Math.round(player.maxHp * 0.7);
+player.invuln = 0;
+damagePlayer(dmg70);
+}
+}
+rabbitAoe = null;
+giantRabbit.state = 'cooldown2';
+giantRabbit.timer = 2.0;
+}
+} else if (giantRabbit.state === 'cooldown2') {
+giantRabbit.angle = Math.atan2(player.y - giantRabbit.y, player.x - giantRabbit.x);
+giantRabbit.timer -= dt;
+if (giantRabbit.timer <= 0) {
+const tx = insideHouse && house ? house.x : player.x;
+const ty = insideHouse && house ? house.y : player.y;
+rabbitAoe = {
+x: tx,
+y: ty,
+r: 86,
+timer: 0,
+duration: 1.0
+};
+giantRabbit.targetX = tx;
+giantRabbit.targetY = ty;
+giantRabbit.state = 'telegraph1';
+giantRabbit.timer = 1.0;
 }
 }
 }
@@ -1814,7 +1967,8 @@ selectSlot(player.prevWeapon || 1);
 }
 function spawnZombieArmy() {
 zombieEventActive = true;
-zombieEventDuration = 30.0;
+zombieEventDuration = 45.0;
+zombiesKilledInWave = 0;
 screenShake = 0.65;
 if (Math.hypot(player.x - BRIDGES[0].x, player.y - RIVER_Y) < 1250) {
 playDragonRoar();
@@ -1839,7 +1993,7 @@ fadeAlpha: 1
 });
 }
 }
-function finishZombieArmy() {
+function finishZombieArmy(allKilled) {
 zombieEventActive = false;
 for (let i = units.length - 1; i >= 0; i--) {
 const u = units[i];
@@ -1850,6 +2004,7 @@ spawnParticle(u.x, u.y, '#86efac', 75, 0.5, 3);
 units.splice(i, 1);
 }
 }
+if (allKilled) {
 tombstones = new Array();
 const br = BRIDGES[0];
 tombstones.push({
@@ -1860,7 +2015,13 @@ hp: 42000,
 maxHp: 42000,
 hitFlash: 0
 });
-addFloatingText(player.x, player.y - 45, 'НА ЛЕВОМ МОСТУ ОСТАЛСЯ ЯЩИК!', '#fbbf24');
+addFloatingText(player.x, player.y - 45, 'ВСЕ ЗОМБИ УБИТЫ! ЯЩИК НА ЛЕВОМ МОСТУ!', '#fbbf24');
+if (!boss && bossTimer > BOSS_WARNING_TIME) {
+questBanner.classList.remove('active');
+}
+} else {
+addFloatingText(player.x, player.y - 45, 'Армия зомби отступила без награды...', '#94a3b8');
+}
 }
 function damageTombstone(ts, amount) {
 ts.hp -= amount;
@@ -1926,7 +2087,7 @@ units[i].fadeAlpha = Math.max(0.05, zombieEventDuration / 3.0);
 }
 }
 if (zombieEventDuration <= 0) {
-finishZombieArmy();
+finishZombieArmy(false);
 if (!boss && bossTimer > BOSS_WARNING_TIME) {
 questBanner.classList.remove('active');
 }
@@ -2240,6 +2401,7 @@ updateZombieEvent(dt);
 updateBoss(dt);
 updateDog(dt);
 updateDragonTurret(dt);
+updateGiantRabbit(dt);
 if (dragonEgg) {
 if (dragonEgg.hitFlash > 0) dragonEgg.hitFlash = Math.max(0, dragonEgg.hitFlash - dt);
 dragonEgg.pulse += dt * 4;
@@ -2389,6 +2551,9 @@ damageTombstone(tombstones[t], Math.round(baseGrenadeDmg * 1.3));
 if (dragonEgg && Math.hypot(dragonEgg.x - g.x, dragonEgg.y - g.y) <= 170 + dragonEgg.r) {
 damageDragonEgg(Math.round(baseGrenadeDmg * 1.3));
 }
+if (giantRabbit && Math.hypot(giantRabbit.x - g.x, giantRabbit.y - g.y) <= 170 + giantRabbit.r) {
+damageGiantRabbit(Math.round(baseGrenadeDmg * 1.35));
+}
 if (boss && Math.hypot(boss.x - g.x, boss.y - g.y) <= 170 + boss.r) {
 damageBoss(Math.round(baseGrenadeDmg * 1.45));
 }
@@ -2429,6 +2594,11 @@ break;
 if (hit) break;
 if (dragonEgg && Math.hypot(b.x - dragonEgg.x, b.y - dragonEgg.y) < dragonEgg.r + 6) {
 damageDragonEgg(b.dmg);
+hit = true;
+break;
+}
+if (giantRabbit && Math.hypot(b.x - giantRabbit.x, b.y - giantRabbit.y) < giantRabbit.r + 6) {
+damageGiantRabbit(b.dmg);
 hit = true;
 break;
 }
@@ -2491,6 +2661,9 @@ continue;
 }
 if (u.hitFlash > 0) u.hitFlash = Math.max(0, u.hitFlash - dt);
 if (u.attackTimer > 0) u.attackTimer -= dt;
+if (u.faction === 'zombie' && zombiesKilledInWave > 0 && u.hp < u.maxHp) {
+u.hp = Math.min(u.maxHp, u.hp + u.maxHp * (0.03 * zombiesKilledInWave) * dt);
+}
 const distToPlayer = Math.hypot(player.x - u.x, player.y - u.y);
 if (u.faction === 'rabbit') {
 let threatX = null, threatY = null, minThreat = 240;
@@ -3530,29 +3703,64 @@ ctx.arc(7, -3.2, 1.8, 0, Math.PI * 2);
 ctx.arc(7, 3.2, 1.8, 0, Math.PI * 2);
 ctx.fill();
 } else if (u.faction === 'rabbit') {
-const hop = Math.abs(Math.sin(u.walkAnim)) * 2.5;
-ctx.fillStyle = u.hitFlash > 0 ? '#ffffff' : '#e2e8f0';
+const hop = Math.abs(Math.sin(u.walkAnim)) * 3.2;
+const furMain = u.hitFlash > 0 ? '#ffffff' : '#d6ccc2';
+const furShade = u.hitFlash > 0 ? '#f8fafc' : '#b0a695';
+const furBelly = u.hitFlash > 0 ? '#ffffff' : '#f5ebe0';
+// Задние и передние лапки при прыжке
+ctx.fillStyle = furShade;
 ctx.beginPath();
-ctx.ellipse(0, 0, u.r * 1.15, u.r * 0.85, 0, 0, Math.PI * 2);
+ctx.ellipse(-5 - hop * 0.8, -6.5, 4.2, 2.2, -0.25, 0, Math.PI * 2);
+ctx.ellipse(-5 - hop * 0.8, 6.5, 4.2, 2.2, 0.25, 0, Math.PI * 2);
+ctx.ellipse(6 + hop * 0.6, -5.2, 3.2, 1.7, 0.2, 0, Math.PI * 2);
+ctx.ellipse(6 + hop * 0.6, 5.2, 3.2, 1.7, -0.2, 0, Math.PI * 2);
+ctx.fill();
+// Пушистый белый хвостик
+ctx.fillStyle = '#ffffff';
+ctx.beginPath();
+ctx.arc(-u.r * 1.18, 0, 3.6, 0, Math.PI * 2);
+ctx.fill();
+// Тело зайца с оттенками шкуры
+ctx.fillStyle = furMain;
+ctx.strokeStyle = '#8a817c';
+ctx.lineWidth = 1;
+ctx.beginPath();
+ctx.ellipse(-0.5, 0, u.r * 1.15, u.r * 0.86, 0, 0, Math.PI * 2);
+ctx.fill(); ctx.stroke();
+ctx.fillStyle = furBelly;
+ctx.beginPath();
+ctx.ellipse(0.5, 0, u.r * 0.72, u.r * 0.56, 0, 0, Math.PI * 2);
+ctx.fill();
+// Голова и щёчки
+ctx.fillStyle = furMain;
+ctx.beginPath();
+ctx.ellipse(u.r * 0.68, 0, 5.6, 4.8, 0, 0, Math.PI * 2);
+ctx.fill();
+// Длинные ушки с розовой серединкой
+ctx.fillStyle = furShade;
+ctx.beginPath();
+ctx.ellipse(1.5 - hop * 0.4, -4.2, 7.2, 2.3, -0.32, 0, Math.PI * 2);
+ctx.ellipse(1.5 - hop * 0.4, 4.2, 7.2, 2.3, 0.32, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = '#f4acb7';
+ctx.beginPath();
+ctx.ellipse(1.5 - hop * 0.4, -4.2, 4.8, 1.1, -0.32, 0, Math.PI * 2);
+ctx.ellipse(1.5 - hop * 0.4, 4.2, 4.8, 1.1, 0.32, 0, Math.PI * 2);
+ctx.fill();
+// Блестящие глазки с бликами и розовый носик
+ctx.fillStyle = '#0f172a';
+ctx.beginPath();
+ctx.arc(u.r * 0.75, -2.8, 1.45, 0, Math.PI * 2);
+ctx.arc(u.r * 0.75, 2.8, 1.45, 0, Math.PI * 2);
 ctx.fill();
 ctx.fillStyle = '#ffffff';
 ctx.beginPath();
-ctx.arc(-u.r * 1.1, 0, 3.2, 0, Math.PI * 2);
+ctx.arc(u.r * 0.82, -3.1, 0.5, 0, Math.PI * 2);
+ctx.arc(u.r * 0.82, 2.5, 0.5, 0, Math.PI * 2);
 ctx.fill();
-ctx.fillStyle = u.hitFlash > 0 ? '#ffffff' : '#cbd5e1';
+ctx.fillStyle = '#fb7185';
 ctx.beginPath();
-ctx.ellipse(-2 - hop * 0.5, -4, 6.5, 2.2, -0.35, 0, Math.PI * 2);
-ctx.ellipse(-2 - hop * 0.5, 4, 6.5, 2.2, 0.35, 0, Math.PI * 2);
-ctx.fill();
-ctx.fillStyle = '#fda4af';
-ctx.beginPath();
-ctx.ellipse(-2 - hop * 0.5, -4, 4, 1, -0.35, 0, Math.PI * 2);
-ctx.ellipse(-2 - hop * 0.5, 4, 4, 1, 0.35, 0, Math.PI * 2);
-ctx.fill();
-ctx.fillStyle = '#1e293b';
-ctx.beginPath();
-ctx.arc(u.r * 0.65, -3, 1.4, 0, Math.PI * 2);
-ctx.arc(u.r * 0.65, 3, 1.4, 0, Math.PI * 2);
+ctx.arc(u.r * 1.25, 0, 1.35, 0, Math.PI * 2);
 ctx.fill();
 } else {
 const furColors = {
@@ -3772,6 +3980,85 @@ ctx.restore();
 }
 }
 }
+// 12.3. Зона прыжка и Король Зайцев
+if (rabbitAoe) {
+const isJumping = giantRabbit && giantRabbit.state === 'jumping';
+const prog = isJumping ? Math.min(1, giantRabbit.jumpProgress) : Math.min(1, rabbitAoe.timer / rabbitAoe.duration);
+const blink = 0.65 + Math.sin(performance.now() * 0.025) * 0.35;
+if (isJumping) {
+const alphaFill = 0.25 + prog * 0.42;
+ctx.fillStyle = 'rgba(239, 68, 68, ' + alphaFill.toFixed(2) + ')';
+ctx.beginPath(); ctx.arc(rabbitAoe.x, rabbitAoe.y, rabbitAoe.r, 0, Math.PI * 2); ctx.fill();
+ctx.strokeStyle = 'rgba(254, 202, 202, ' + (0.75 + prog * 0.25).toFixed(2) + ')';
+ctx.lineWidth = 3 + prog * 2.5;
+ctx.beginPath(); ctx.arc(rabbitAoe.x, rabbitAoe.y, rabbitAoe.r, 0, Math.PI * 2); ctx.stroke();
+} else {
+ctx.fillStyle = 'rgba(249, 115, 22, ' + (0.14 * blink).toFixed(2) + ')';
+ctx.beginPath(); ctx.arc(rabbitAoe.x, rabbitAoe.y, rabbitAoe.r, 0, Math.PI * 2); ctx.fill();
+ctx.strokeStyle = 'rgba(251, 146, 60, ' + (0.55 + 0.45 * blink).toFixed(2) + ')';
+ctx.lineWidth = 2.5;
+ctx.beginPath(); ctx.arc(rabbitAoe.x, rabbitAoe.y, rabbitAoe.r, 0, Math.PI * 2); ctx.stroke();
+ctx.fillStyle = 'rgba(249, 115, 22, 0.28)';
+ctx.beginPath(); ctx.arc(rabbitAoe.x, rabbitAoe.y, rabbitAoe.r * prog, 0, Math.PI * 2); ctx.fill();
+}
+}
+if (giantRabbit) {
+const jumpArc = giantRabbit.state === 'jumping' ? Math.sin(giantRabbit.jumpProgress * Math.PI) * 95 : 0;
+const scaleJump = 1 + (jumpArc / 95) * 0.38;
+ctx.save();
+ctx.translate(giantRabbit.x, giantRabbit.y);
+ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+ctx.beginPath(); ctx.ellipse(0, 18, 26 * (1 - jumpArc / 240), 12 * (1 - jumpArc / 240), 0, 0, Math.PI * 2); ctx.fill();
+ctx.translate(0, -jumpArc);
+ctx.scale(scaleJump, scaleJump);
+ctx.rotate(giantRabbit.angle);
+const furMain = giantRabbit.hitFlash > 0 ? '#ffffff' : '#e2e8f0';
+const furShade = giantRabbit.hitFlash > 0 ? '#f8fafc' : '#94a3b8';
+// Мощные лапы
+ctx.fillStyle = furShade;
+ctx.beginPath();
+ctx.ellipse(-12, -16, 11, 5.5, -0.25, 0, Math.PI * 2);
+ctx.ellipse(-12, 16, 11, 5.5, 0.25, 0, Math.PI * 2);
+ctx.ellipse(14, -13, 8, 4.2, 0.2, 0, Math.PI * 2);
+ctx.ellipse(14, 13, 8, 4.2, -0.2, 0, Math.PI * 2);
+ctx.fill();
+// Пушистый хвост
+ctx.fillStyle = '#ffffff';
+ctx.beginPath(); ctx.arc(-27, 0, 8.5, 0, Math.PI * 2); ctx.fill();
+// Крупное тело и боевые шрамы
+ctx.fillStyle = furMain;
+ctx.strokeStyle = '#475569';
+ctx.lineWidth = 2;
+ctx.beginPath(); ctx.ellipse(0, 0, 27, 21, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+ctx.strokeStyle = '#dc2626';
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(-6, -10); ctx.lineTo(4, -3);
+ctx.moveTo(-2, -12); ctx.lineTo(7, -5);
+ctx.stroke();
+// Голова, длинные уши и пылающие красные глаза мстителя
+ctx.fillStyle = furMain;
+ctx.beginPath(); ctx.ellipse(17, 0, 13, 11, 0, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = furShade;
+ctx.beginPath();
+ctx.ellipse(4, -10, 18, 5.2, -0.34, 0, Math.PI * 2);
+ctx.ellipse(4, 10, 18, 5.2, 0.34, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = '#fda4af';
+ctx.beginPath();
+ctx.ellipse(4, -10, 12, 2.5, -0.34, 0, Math.PI * 2);
+ctx.ellipse(4, 10, 12, 2.5, 0.34, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = '#ef4444';
+ctx.beginPath();
+ctx.arc(20, -6, 3.2, 0, Math.PI * 2);
+ctx.arc(20, 6, 3.2, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = '#fb7185';
+ctx.beginPath(); ctx.arc(29, 0, 3, 0, Math.PI * 2); ctx.fill();
+ctx.restore();
+drawBar(giantRabbit.x, giantRabbit.y - jumpArc - 42, 84, 6.5, giantRabbit.hp / giantRabbit.maxHp, '#ef4444');
+}
 // 12.5. Гигантский Босс-Дракон
 drawDragonBoss();
 // 13. Частицы и всплывающий урон
@@ -3888,6 +4175,9 @@ zombieEventDuration = 0;
 tombstones = new Array();
 zombieSlimeTrails = new Array();
 dogCompanion = null;
+zombiesKilledInWave = 0;
+giantRabbit = null;
+rabbitAoe = null;
 upgradeModal.classList.remove('active');
 currentRunId = Date.now() + Math.random();
 score = 0;
