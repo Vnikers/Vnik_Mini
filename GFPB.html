@@ -52,6 +52,9 @@
   .upg-cost{font-size:11px;font-weight:800;color:#fbbf24;white-space:nowrap}
   .upg-cost.affordable{color:#4ade80}
   .upg-cost.no{color:#f87171}
+  .hq-dots{display:flex;gap:4px;margin-top:5px}
+  .hq-dot{width:11px;height:11px;border-radius:50%;background:rgba(148,163,184,0.22);border:1px solid rgba(251,191,36,0.45)}
+  .hq-dot.on{background:#4ade80;border-color:#bbf7d0;box-shadow:0 0 6px #4ade80}
   /* Кнопки звука */
   #audio-ctrl{position:fixed;top:10px;right:10px;display:flex;gap:6px;z-index:20;pointer-events:auto}
   .audio-btn{width:34px;height:34px;border-radius:8px;background:rgba(10,20,14,.88);border:1px solid rgba(134,239,172,.35);color:#dcfce7;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .1s,background .2s}
@@ -148,49 +151,60 @@ function resolve(e,nx,ny){
   if(!collidesSafe(e.x,ny,e.r))e.y=ny;
 }
 
-// ====== ГЕНЕРАЦИЯ ======
+// ====== БИОМЫ И ГЕНЕРАЦИЯ ======
+function getBiome(x,y){
+  const n1=Math.sin(x*0.0011)*Math.cos(y*0.0011);
+  const n2=Math.sin((x+y)*0.00085);
+  if(n1>0.28)return 'swamp';   // Болотистая местность
+  if(n1<-0.28)return 'leafy';  // Осенняя листва
+  if(n2>0.25)return 'twigs';   // Палки и листва
+  return 'gravel';             // Трава с просыпью щебня
+}
 function genMap(){
   const total=GC*GC;grid=[];props=[];blood=[];gibs=[];pickups=[];
   for(let i=0;i<total;i++){grid.push([]);props.push([]);blood.push([]);}
-  for(let i=0;i<4200;i++){
+  for(let i=0;i<6800;i++){
     const gx=rnd(20,MAP-20),gy=rnd(20,MAP-20);
-    const r=Math.random();
-    const kind=r<.22?'pebble':r<.42?'grass':r<.55?'flower':r<.75?'stick':r<.85?'leaf':'twig';
-    props[ci(gx,gy)].push({kind,x:gx,y:gy,a:Math.random()*6.28,s:rnd(.7,1.5)});
+    const b=getBiome(gx,gy),r=Math.random();
+    let kind='pebble';
+    if(b==='swamp')kind=r<.35?'swamp_pool':r<.7?'grass':'pebble2';
+    else if(b==='leafy')kind=r<.5?'leaf_gold':r<.8?'leaf':'pebble';
+    else if(b==='twigs')kind=r<.35?'stick':r<.65?'twig':r<.85?'leaf':'pebble2';
+    else kind=r<.45?'pebble':r<.75?'pebble2':'grass';
+    props[ci(gx,gy)].push({kind,x:gx,y:gy,a:Math.random()*6.28,s:rnd(.75,1.6)});
   }
-  const types=['pine','birch','oak','rock','bush','log'];
-  for(let a=0;a<1600;a++){
+  const types=['pine','birch','oak','rock','bush'];
+  for(let a=0;a<1350;a++){
     const ox=rnd(80,MAP-80),oy=rnd(80,MAP-80);
     if(ox<420||ox>MAP-420)continue;
     if(Math.hypot(ox-MAP/2,oy-MAP/2)<310)continue;
     const t=types[(Math.random()*types.length)|0];
     let r,cr;
-    if(t==='rock'){r=rnd(18,34);cr=r;}
-    else if(t==='bush'){r=rnd(14,22);cr=r*2.4;}
-    else if(t==='log'){r=rnd(22,32);cr=r;}
-    else{r=rnd(12,18);cr=r*3+Math.random()*14;}
-    if(collidesSafe(ox,oy,r+30))continue;
+    if(t==='rock'){r=rnd(16,30);cr=r;}
+    else if(t==='bush'){r=rnd(14,21);cr=r*2.2;}
+    else{r=rnd(12,17);cr=r*2.8+Math.random()*12;}
+    if(collidesSafe(ox,oy,r+32))continue;
     grid[ci(ox,oy)].push({type:t,x:ox,y:oy,r,cr,seed:Math.random()*6.28});
   }
 }
 
-// ====== ДОМИКИ ======
+// ====== ДОМИКИ И ШТАБЫ ======
 const HOUSES_PER_SIDE=10;
 const HOUSE_Y_START=MAP*0.12;
 const HOUSE_Y_STEP=(MAP*0.76)/HOUSES_PER_SIDE;
 const HOUSE_TRAITS=[
-  {name:'Скорость спавна',key:'spawn',base:3.0,step:-0.10,max:20},
-  {name:'Урон турели',key:'dmg',base:15,step:5,max:20},
-  {name:'Скорость юнитов',key:'spd',base:125,step:6,max:20},
-  {name:'HP юнитов',key:'hp',base:150,step:25,max:20},
-  {name:'Дальность',key:'range',base:330,step:15,max:20}
+  {name:'Темп спавна',key:'spawn',base:5.2,step:-0.18,max:10},
+  {name:'Калибр турелей',key:'dmg',base:14,step:3,max:10},
+  {name:'Скорость отряда',key:'spd',base:130,step:5,max:10},
+  {name:'Броня отряда',key:'hp',base:140,step:15,max:10},
+  {name:'Дальность огня',key:'range',base:340,step:14,max:10}
 ];
 function createHouses(){
   const houses={guard:[],raider:[]};
   for(let i=0;i<HOUSES_PER_SIDE;i++){
     const y=HOUSE_Y_START+i*HOUSE_Y_STEP;
-    houses.guard.push({x:MAP*0.08,y,hp:12000,mhp:12000,r:40,side:'guard',trait:i%HOUSE_TRAITS.length,level:0,spawnTimer:rnd(0,2),turretCd:0});
-    houses.raider.push({x:MAP*0.92,y,hp:12000,mhp:12000,r:40,side:'raider',trait:i%HOUSE_TRAITS.length,level:0,spawnTimer:rnd(0,2),turretCd:0});
+    houses.guard.push({x:MAP*0.08,y,hp:2600,mhp:2600,r:40,side:'guard',trait:i%HOUSE_TRAITS.length,level:0,isHQ:false,tankSpawned:false,underAttack:0,spawnTimer:rnd(1,4),turretCd:0});
+    houses.raider.push({x:MAP*0.92,y,hp:2600,mhp:2600,r:40,side:'raider',trait:i%HOUSE_TRAITS.length,level:0,isHQ:false,tankSpawned:false,underAttack:0,spawnTimer:rnd(1,4),turretCd:0});
   }
   return houses;
 }
@@ -201,19 +215,19 @@ const factionUpgrades={
   raider:{dmg:0,hp:0,armor:0,regen:0}
 };
 const FACTION_UPGRADES=[
-  {key:'dmg',   name:'+1 урон солдата',   icon:'🗡️', cost:200,  max:20, desc:'Каждый уровень +1 к урону всех юнитов'},
-  {key:'hp',    name:'+5 общее HP',       icon:'❤️', cost:1000, max:20, desc:'Каждый уровень +5 HP всем юнитам и игроку'},
-  {key:'armor', name:'+1 броня',          icon:'🛡️', cost:1000, max:20, desc:'Каждый уровень -1 получаемый урон'},
-  {key:'regen', name:'+1 реген HP',       icon:'✨', cost:5000, max:10, desc:'Восстановление 1 HP/сек всем юнитам'}
+  {key:'dmg',   name:'+2 урон солдата',   icon:'🗡️', cost:150, max:15, desc:'Увеличивает урон всех бойцов фракции'},
+  {key:'hp',    name:'+15 общее HP',      icon:'❤️', cost:250, max:15, desc:'Увеличивает здоровье бойцов и игрока'},
+  {key:'armor', name:'+1 броня',          icon:'🛡️', cost:300, max:12, desc:'Снижает входящий урон по всей армии'},
+  {key:'regen', name:'+1 реген HP',       icon:'✨', cost:450, max:8,  desc:'Восстанавливает HP бойцам в секунду'}
 ];
 
 // ====== ИГРОК ======
-const P={x:MAP*0.5,y:MAP*0.5,r:15,hp:150,mhp:150,angle:0,spd:265,inv:0,walk:0,
-  weapon:'knife', ammo:0, grenCd:0,medCd:0,heals:0, grenades:0,
+const P={x:MAP*0.5,y:MAP*0.5,r:13,hp:160,mhp:160,angle:0,spd:270,inv:0,walk:0,
+  weapon:'knife', ammo:0, rockets:0, grenCd:0,medCd:0,heals:0, grenades:0,
   reload:0,faction:'guard',armor:0,regen:0};
 const cam={x:0,y:0};
-let score=0,kills=0,gameOn=false,shake=0,gameTime=0,playerFaction='guard';
-let units=[],bullets=[],grenades=[],parts=[],texts=[],lightning=[];
+let score=0,aiScore=300,kills=0,gameOn=false,shake=0,gameTime=0,playerFaction='guard';
+let units=[],tanks=[],bullets=[],grenades=[],parts=[],texts=[],lightning=[];
 let houses=null,centerCamp=null;
 
 function createCenterCamp(){
@@ -421,14 +435,22 @@ function shoot(){
     }
   }else if(P.weapon==='rifle'){
     if(P.fireT>0)return;
-    if(P.ammo<=0){P.weapon='knife';return;}
+    if(P.ammo<=0){P.weapon=P.rockets>0?'rpg':'knife';return;}
     P.fireT=.085;P.muzzle=.04;beep(520,120,.04,.04,'sawtooth');
     P.ammo--;
     const a=P.angle+rnd(-.06,.06);
     const dmg=42+factionUpgrades[playerFaction].dmg*2;
     bullets.push({x:P.x+Math.cos(P.angle)*22,y:P.y+Math.sin(P.angle)*22,
       vx:Math.cos(a)*1450,vy:Math.sin(a)*1450,dmg,life:.75,from:playerFaction,color:'#38bdf8'});
-    if(P.ammo<=0)P.weapon='knife';
+    if(P.ammo<=0)P.weapon=P.rockets>0?'rpg':'knife';
+  }else if(P.weapon==='rpg'){
+    if(P.fireT>0)return;
+    if(P.rockets<=0){P.weapon=P.ammo>0?'rifle':'knife';return;}
+    P.fireT=.75;P.muzzle=.12;beep(160,45,.28,.1,'sawtooth');
+    P.rockets--;
+    bullets.push({x:P.x+Math.cos(P.angle)*24,y:P.y+Math.sin(P.angle)*24,
+      vx:Math.cos(P.angle)*920,vy:Math.sin(P.angle)*920,dmg:450,isRocket:true,life:1.1,from:playerFaction,color:'#f97316'});
+    if(P.rockets<=0)P.weapon=P.ammo>0?'rifle':'knife';
   }
 }
 
@@ -472,18 +494,25 @@ function openUpgrade(){
   }
   if(nearest&&nearest.side===playerFaction){
     const t=HOUSE_TRAITS[nearest.trait];
+    const cost=120;
+    const canUp=score>=cost&&nearest.level<10;
+    let dotsHtml='<div class="hq-dots">';
+    for(let i=0;i<10;i++)dotsHtml+=`<span class="hq-dot ${i<nearest.level?'on':''}"></span>`;
+    dotsHtml+='</div>';
     const row=document.createElement('div');
-    row.className='upg-item'+(score>=200&&nearest.level<20?'':' disabled');
+    row.className='upg-item'+(canUp?'':' disabled');
     row.innerHTML=`
-      <div class="upg-icon">🏠</div>
+      <div class="upg-icon">${nearest.isHQ?'🏰':'🏠'}</div>
       <div class="upg-info">
-        <div class="upg-name">${t.name} (Ур. ${nearest.level}/20)</div>
-        <div class="upg-desc">Сейчас: ${getTraitValue(nearest,t)} • HP: ${nearest.hp.toFixed(0)}/${nearest.mhp}</div>
+        <div class="upg-name">${nearest.isHQ?'ШТАБ (2 пулемёта)':'Улучшить в Штаб'} — ${t.name}</div>
+        <div class="upg-desc">Бонус: ${getTraitValue(nearest,t)} • HP: ${nearest.hp.toFixed(0)}/${nearest.mhp}</div>
+        ${dotsHtml}
       </div>
-      <div class="upg-cost ${score>=200&&nearest.level<20?'affordable':'no'}">${nearest.level>=20?'МАКС':'200 оч.'}</div>
+      <div class="upg-cost ${canUp?'affordable':'no'}">${nearest.level>=10?'ШТАБ':cost+' оч.'}</div>
     `;
-    if(score>=200&&nearest.level<20)row.onclick=()=>{
-      score-=200;nearest.level++;nearest.mhp+=500;nearest.hp+=500;
+    if(canUp)row.onclick=()=>{
+      score-=cost;nearest.level++;nearest.mhp+=220;nearest.hp+=220;
+      if(nearest.level>=10)nearest.isHQ=true;
       beep(500,900,.15,.07,'sine');openUpgrade();
     };
     upgList.appendChild(row);
@@ -492,10 +521,10 @@ function openUpgrade(){
 }
 function getTraitValue(house,t){
   const lvl=house.level;
-  if(t.key==='spawn')return Math.max(0.5,(t.base+lvl*t.step)).toFixed(1)+'с';
+  if(t.key==='spawn')return Math.max(2.2,(t.base+lvl*t.step)).toFixed(1)+'с';
   return t.base+lvl*t.step;
 }
-function getSpawnInterval(house){return Math.max(0.5,3.0-house.level*0.10);}
+function getSpawnInterval(house){return Math.max(2.4,5.2-house.level*0.24);}
 
 // ====== ИИ ======
 function findNearestEnemyHouse(u){
@@ -626,7 +655,7 @@ function updateUnit(u,dt){
         const knifeDmg=Math.ceil(tgt.mhp*0.5)+tgt.armor;
         damageUnit(tgt,knifeDmg,Math.cos(ang),Math.sin(ang));
       }else if(tgt.side){
-        tgt.hp-=u.dmg;
+        damageHouse(tgt,u.dmg);
       }
     }
     u.hitFlash=.08;
@@ -642,7 +671,8 @@ function damageUnit(u,amt,dirX,dirY){
   for(let i=0;i<3;i++)part(u.x,u.y,'#dc2626',90,.3,1.8);
   if(u.hp<=0){
     spawnBlood(u.x,u.y,Math.random()*6.28,Math.random()*6.28,20);
-    if(playerFaction!==u.faction){kills++;score+=50;ftext(u.x,u.y-20,'+50','#4ade80');}
+    if(playerFaction!==u.faction){kills++;score+=55;ftext(u.x,u.y-20,'+55','#4ade80');}
+    else{aiScore+=55;}
     const idx=units.indexOf(u);if(idx!==-1)units.splice(idx,1);
     const dropRoll=Math.random();
     if(dropRoll<0.28)pickups.push({x:u.x,y:u.y,type:'rifle',bob:0});
@@ -663,6 +693,97 @@ function damagePlayer(amt){
     beep(220,440,.25,.08,'triangle');
     ftext(P.x,P.y-32,'ВОЗРОЖДЕНИЕ','#38bdf8',15);
     for(let i=0;i<24;i++)part(P.x,P.y,'#38bdf8',140,.6,3);
+  }
+}
+
+// ====== ТАНКИ И УРОН ПО БАЗАМ ======
+function spawnTank(side,x,y){
+  tanks.push({
+    faction:side,x,y,r:22,hp:850,mhp:850,spd:72,dmg:55,
+    angle:side==='guard'?0:Math.PI,fireCd:0,walk:0
+  });
+  ftext(x,y-36,'ВЫЕХАЛ ТАНК!','#f97316',14);
+  beep(110,45,.35,.1,'sawtooth');
+}
+function damageHouse(h,amt){
+  if(h.hp<=0)return;
+  h.hp-=amt;
+  h.underAttack=6;
+  if(!h.tankSpawned&&h.hp<=h.mhp*0.5&&h.hp>0){
+    h.tankSpawned=true;
+    const dir=h.side==='guard'?1:-1;
+    spawnTank(h.side,h.x+dir*52,h.y);
+    // Спавним ракетницы в центральном лагере в ответ на появление танка
+    if(centerCamp){
+      for(let k=0;k<2;k++){
+        const a=rnd(0,6.28),dist=rnd(30,110);
+        pickups.push({x:centerCamp.x+Math.cos(a)*dist,y:centerCamp.y+Math.sin(a)*dist,type:'rpg',bob:0});
+      }
+      ftext(centerCamp.x,centerCamp.y-55,'В ЛАГЕРЕ ПОЯВИЛИСЬ РАКЕТНИЦЫ!','#fbbf24',14);
+    }
+  }
+}
+function updateTanks(dt){
+  for(let i=tanks.length-1;i>=0;i--){
+    const tk=tanks[i];
+    if(tk.fireCd>0)tk.fireCd-=dt;
+    let best=null,bd=460;
+    for(const o of units){
+      if(o.faction===tk.faction||o.hp<=0)continue;
+      const d=Math.hypot(o.x-tk.x,o.y-tk.y);
+      if(d<bd){bd=d;best=o;}
+    }
+    if(playerFaction!==tk.faction){
+      const d=Math.hypot(P.x-tk.x,P.y-tk.y);
+      if(d<bd){bd=d;best=P;}
+    }
+    if(!best){
+      const eh=findNearestEnemyHouse(tk);
+      if(eh)best=eh;
+    }
+    if(best){
+      const ang=Math.atan2(best.y-tk.y,best.x-tk.x);
+      tk.angle=ang;
+      const d=Math.hypot(best.x-tk.x,best.y-tk.y);
+      if(d>240){
+        tk.walk+=dt*5;
+        resolve(tk,tk.x+Math.cos(ang)*tk.spd*dt,tk.y+Math.sin(ang)*tk.spd*dt);
+      }
+      if(d<=380&&tk.fireCd<=0){
+        tk.fireCd=1.35;
+        bullets.push({x:tk.x+Math.cos(ang)*26,y:tk.y+Math.sin(ang)*26,
+          vx:Math.cos(ang)*950,vy:Math.sin(ang)*950,dmg:tk.dmg,life:.9,from:tk.faction,color:'#f97316'});
+        beep(180,60,.15,.06,'sawtooth');
+      }
+    }
+  }
+}
+function updateSmartAI(dt){
+  const aiSide=playerFaction==='guard'?'raider':'guard';
+  aiScore+=dt*28; // Пассивный приток очков ИИ
+  // Если мы атакуем домики врага — враг активно тратит очки на их апгрейд в Штаб
+  for(const h of houses[aiSide]){
+    if(h.hp<=0)continue;
+    if(h.underAttack>0&&h.level<10&&aiScore>=120){
+      aiScore-=120;
+      h.level++;h.mhp+=220;h.hp+=220;
+      if(h.level>=10)h.isHQ=true;
+      ftext(h.x,h.y-42,h.isHQ?'ВРАГ ПОСТРОИЛ ШТАБ!':'ВРАГ УСИЛИЛ БАЗУ','#f87171',12);
+    }
+  }
+  // В спокойное время ИИ качает армию и случайные базы
+  if(aiScore>=260){
+    const fu=factionUpgrades[aiSide];
+    if(fu.dmg<10){aiScore-=150;fu.dmg++;}
+    else if(fu.armor<8){aiScore-=250;fu.armor++;}
+    else{
+      const alive=houses[aiSide].filter(h=>h.hp>0&&h.level<10);
+      if(alive.length){
+        const rh=alive[(Math.random()*alive.length)|0];
+        aiScore-=120;rh.level++;rh.mhp+=220;rh.hp+=220;
+        if(rh.level>=10)rh.isHQ=true;
+      }
+    }
   }
 }
 
@@ -786,7 +907,8 @@ function update(dt){
   for(let i=pickups.length-1;i>=0;i--){
     const pk=pickups[i];pk.bob+=dt*3;
     if(Math.hypot(P.x-pk.x,P.y-pk.y)<P.r+20){
-      if(pk.type==='rifle'){P.weapon='rifle';P.ammo=Math.min(60,P.ammo+30);ftext(P.x,P.y-25,'+Автомат','#38bdf8',12);}
+      if(pk.type==='rifle'){if(P.weapon!=='rpg')P.weapon='rifle';P.ammo=Math.min(60,P.ammo+30);ftext(P.x,P.y-25,'+Автомат','#38bdf8',12);}
+      else if(pk.type==='rpg'){P.weapon='rpg';P.rockets=Math.min(4,P.rockets+2);ftext(P.x,P.y-25,'+Ракетница (2)','#f97316',13);}
       else if(pk.type==='med'){P.heals=Math.min(5,P.heals+1);ftext(P.x,P.y-25,'+Аптечка','#4ade80',12);}
       else if(pk.type==='armor'){P.armor+=3;ftext(P.x,P.y-25,'+3 Броня','#fbbf24',12);}
       else if(pk.type==='grenade'){P.grenades=Math.min(5,P.grenades+1);}
@@ -799,33 +921,57 @@ function update(dt){
   cam.y+=((P.y-H/2)-cam.y)*Math.min(1,dt*8);
   cam.x=clamp(cam.x,0,MAP-W);cam.y=clamp(cam.y,0,MAP-H);
 
+  updateSmartAI(dt);
   for(const side in houses){
+    const sideCount=units.filter(u=>u.faction===side).length;
     for(const h of houses[side]){
       if(h.hp<=0)continue;
+      if(h.underAttack>0)h.underAttack-=dt;
       h.spawnTimer-=dt;
       if(h.spawnTimer<=0){
         h.spawnTimer=getSpawnInterval(h);
-        if(units.length<200)spawnUnit(side,h);
+        if(sideCount<26)spawnUnit(side,h);
       }
-      // Турель
+      // Турели домика / 2 пулемёта Штаба
       if(h.turretCd>0)h.turretCd-=dt;
       if(h.turretCd<=0){
-        let best=null,bd=300;
+        let best=null,bd=h.isHQ?380:300;
         for(const u of units)if(u.faction!==side&&Math.hypot(u.x-h.x,u.y-h.y)<bd){bd=Math.hypot(u.x-h.x,u.y-h.y);best=u;}
+        for(const tk of tanks)if(tk.faction!==side&&Math.hypot(tk.x-h.x,tk.y-h.y)<bd){bd=Math.hypot(tk.x-h.x,tk.y-h.y);best=tk;}
         if(playerFaction!==side&&Math.hypot(P.x-h.x,P.y-h.y)<bd){bd=Math.hypot(P.x-h.x,P.y-h.y);best=P;}
         if(best){
-          h.turretCd=0.5;
-          // молния
-          lightning.push({x1:h.x,y1:h.y,x2:best.x,y2:best.y,life:0.2});
-          const dmg=HOUSE_TRAITS[h.trait].key==='dmg'?15+h.level*5:15;
-          if(best===P)damagePlayer(dmg*3);else damageUnit(best,dmg);
-          beep(400,100,.1,.03,'sawtooth');
+          h.turretCd=h.isHQ?0.22:0.55;
+          const ang=Math.atan2(best.y-h.y,best.x-h.x);
+          const dmg=14+h.level*2;
+          const col=side==='guard'?'#fbbf24':'#4ade80';
+          if(h.isHQ){
+            // 2 спаренных пулемёта на крыше штаба
+            const px1=h.x-Math.sin(ang)*12,py1=h.y+Math.cos(ang)*12;
+            const px2=h.x+Math.sin(ang)*12,py2=h.y-Math.cos(ang)*12;
+            bullets.push({x:px1,y:py1,vx:Math.cos(ang)*1250,vy:Math.sin(ang)*1250,dmg,life:.42,from:side,color:col});
+            bullets.push({x:px2,y:py2,vx:Math.cos(ang)*1250,vy:Math.sin(ang)*1250,dmg,life:.42,from:side,color:col});
+          }else{
+            bullets.push({x:h.x,y:h.y,vx:Math.cos(ang)*1100,vy:Math.sin(ang)*1100,dmg,life:.38,from:side,color:col});
+          }
+          beep(420,140,.05,.02,'square');
         }
       }
     }
   }
 
-  if(centerCamp)updateCenterCamp(dt);
+  if(centerCamp){
+    updateCenterCamp(dt);
+    centerCamp.rpgTimer=(centerCamp.rpgTimer||0)+dt;
+    if(centerCamp.rpgTimer>=18){
+      centerCamp.rpgTimer=0;
+      const rpgInCamp=pickups.filter(p=>p.type==='rpg'&&Math.hypot(p.x-centerCamp.x,p.y-centerCamp.y)<220).length;
+      if(rpgInCamp<2){
+        const a=rnd(0,6.28),dist=rnd(20,95);
+        pickups.push({x:centerCamp.x+Math.cos(a)*dist,y:centerCamp.y+Math.sin(a)*dist,type:'rpg',bob:0});
+      }
+    }
+  }
+  updateTanks(dt);
   for(let i=units.length-1;i>=0;i--)updateUnit(units[i],dt);
   updateBloodGibs(dt);
 
@@ -833,6 +979,22 @@ function update(dt){
     const b=bullets[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
     let hit=false;
     if(collidesSafe(b.x,b.y,3))hit=true;
+    if(!hit){
+      // Проверка попадания по танкам
+      for(let ti=tanks.length-1;ti>=0;ti--){
+        const tk=tanks[ti];
+        if(tk.faction===b.from)continue;
+        if(Math.hypot(b.x-tk.x,b.y-tk.y)<tk.r+4){
+          tk.hp-=b.dmg;hit=true;
+          if(tk.hp<=0){
+            for(let j=0;j<35;j++)part(tk.x,tk.y,'#f97316',220,.6,5);
+            if(b.from===playerFaction){score+=200;ftext(tk.x,tk.y-20,'ТАНК УНИЧТОЖЕН +200','#fbbf24',14);}
+            tanks.splice(ti,1);
+          }
+          break;
+        }
+      }
+    }
     if(!hit&&b.from===playerFaction){
       for(const u of units)if(u.faction!==playerFaction&&Math.hypot(b.x-u.x,b.y-u.y)<u.r+3){
         const ang=Math.atan2(b.vy,b.vx);damageUnit(u,b.dmg,Math.cos(ang),Math.sin(ang));hit=true;break;}
@@ -841,7 +1003,7 @@ function update(dt){
           if(side===playerFaction)continue;
           for(const h of houses[side]){
             if(h.hp<=0)continue;
-            if(Math.hypot(b.x-h.x,b.y-h.y)<h.r){h.hp-=b.dmg;hit=true;break;}
+            if(Math.hypot(b.x-h.x,b.y-h.y)<h.r){damageHouse(h,b.dmg);hit=true;break;}
           }
           if(hit)break;
         }
@@ -850,8 +1012,24 @@ function update(dt){
       if(playerFaction!==b.from&&Math.hypot(b.x-P.x,b.y-P.y)<P.r+3){damagePlayer(b.dmg);hit=true;}
       if(!hit)for(const u of units)if(u.faction!==b.from&&Math.hypot(b.x-u.x,b.y-u.y)<u.r+3){
         const ang=Math.atan2(b.vy,b.vx);damageUnit(u,b.dmg,Math.cos(ang),Math.sin(ang));hit=true;break;}
+      if(!hit){
+        for(const side in houses){
+          if(side===b.from)continue;
+          for(const h of houses[side]){
+            if(h.hp<=0)continue;
+            if(Math.hypot(b.x-h.x,b.y-h.y)<h.r){damageHouse(h,b.dmg);hit=true;break;}
+          }
+          if(hit)break;
+        }
+      }
     }
-    if(hit||b.life<=0)bullets.splice(i,1);
+    if(hit){
+      if(b.isRocket){
+        beep(120,35,.35,.1,'sawtooth');shake=.35;
+        for(let j=0;j<25;j++)part(b.x,b.y,'#f97316',180,.45,4);
+      }
+      bullets.splice(i,1);
+    }else if(b.life<=0)bullets.splice(i,1);
   }
 
   for(let i=grenades.length-1;i>=0;i--){
@@ -861,12 +1039,19 @@ function update(dt){
     if(t>=1){
       beep(130,30,.4,.12,'sawtooth');shake=.5;
       for(let j=0;j<40;j++)part(g.x,g.y,j%2?'#f97316':'#facc15',230,.55,4.5);
-      for(const u of units.slice())if(u.faction!==playerFaction&&Math.hypot(u.x-g.x,u.y-g.y)<130)damageUnit(u,120);
+      for(const u of units.slice())if(u.faction!==playerFaction&&Math.hypot(u.x-g.x,u.y-g.y)<135)damageUnit(u,160);
+      for(let ti=tanks.length-1;ti>=0;ti--){
+        const tk=tanks[ti];
+        if(tk.faction!==playerFaction&&Math.hypot(tk.x-g.x,tk.y-g.y)<140){
+          tk.hp-=420;
+          if(tk.hp<=0){tanks.splice(ti,1);score+=200;}
+        }
+      }
       for(const side in houses){
         if(side===playerFaction)continue;
         for(const h of houses[side]){
           if(h.hp<=0)continue;
-          if(Math.hypot(h.x-g.x,h.y-g.y)<130)h.hp-=120;
+          if(Math.hypot(h.x-g.x,h.y-g.y)<140)damageHouse(h,420);
         }
       }
       grenades.splice(i,1);
@@ -884,7 +1069,7 @@ function update(dt){
   else if(aliveAlly===0)endGame('ПОРАЖЕНИЕ... Все ваши домики разбиты.');
 
   hpEl.textContent=Math.ceil(P.hp);mhpEl.textContent=P.mhp;armorEl.textContent=P.armor;
-  wepEl.textContent=P.weapon==='knife'?'Нож':'Автомат ('+P.ammo+')';
+  wepEl.textContent=P.weapon==='rpg'?'Ракетница ('+P.rockets+')':P.weapon==='rifle'?'Автомат ('+P.ammo+')':'Нож';
   healsEl.textContent=P.heals;grensEl.textContent=P.grenades;
   if(P.grenCd>0){btnGren.classList.add('on-cd');cdGren.textContent=P.grenCd.toFixed(1)+'с';}else btnGren.classList.remove('on-cd');
   if(P.medCd>0){btnMed.classList.add('on-cd');cdMed.textContent=Math.ceil(P.medCd)+'с';}else btnMed.classList.remove('on-cd');
@@ -893,18 +1078,22 @@ function update(dt){
 
 // ====== ОТРИСОВКА ======
 function drawGround(){
-  // Разный фон слева и справа с плавным переходом
   const g=x.createLinearGradient(0,0,W,0);
-  g.addColorStop(0,'#1e3a24'); // левая часть (Протофеи)
-  g.addColorStop(0.5,'#1a3020');
-  g.addColorStop(1,'#162b1c'); // правая часть (Гопноблюды)
+  g.addColorStop(0,'#1e3a24');
+  g.addColorStop(0.5,'#192f1f');
+  g.addColorStop(1,'#162b1c');
   x.fillStyle=g;x.fillRect(0,0,W,H);
-  const sx=Math.floor(cam.x/160)*160,sy=Math.floor(cam.y/160)*160;
-  for(let gy=sy;gy<cam.y+H+160;gy+=160){
-    for(let gx=sx;gx<cam.x+W+160;gx+=160){
-      const h=((gx*13+gy*7)|0)%100;
-      if(h<18){x.fillStyle='rgba(52,120,74,0.06)';x.beginPath();x.arc(gx-cam.x,gy-cam.y,50,0,6.28);x.fill();}
-      else if(h<30){x.fillStyle='rgba(120,110,80,0.04)';x.beginPath();x.arc(gx-cam.x+70,gy-cam.y+70,40,0,6.28);x.fill();}
+  const sx=Math.floor(cam.x/180)*180,sy=Math.floor(cam.y/180)*180;
+  for(let gy=sy;gy<cam.y+H+180;gy+=180){
+    for(let gx=sx;gx<cam.x+W+180;gx+=180){
+      const b=getBiome(gx,gy);
+      const px=gx-cam.x,py=gy-cam.y;
+      const rad=x.createRadialGradient(px,py,15,px,py,145);
+      if(b==='swamp'){rad.addColorStop(0,'rgba(20,83,75,0.28)');rad.addColorStop(1,'rgba(20,83,75,0)');}
+      else if(b==='leafy'){rad.addColorStop(0,'rgba(146,64,14,0.22)');rad.addColorStop(1,'rgba(146,64,14,0)');}
+      else if(b==='twigs'){rad.addColorStop(0,'rgba(87,83,78,0.20)');rad.addColorStop(1,'rgba(87,83,78,0)');}
+      else{rad.addColorStop(0,'rgba(100,116,139,0.14)');rad.addColorStop(1,'rgba(100,116,139,0)');}
+      x.fillStyle=rad;x.beginPath();x.arc(px,py,145,0,6.28);x.fill();
     }
   }
   x.fillStyle='#0c4a6e';
@@ -925,19 +1114,21 @@ function drawProps(){
       x.save();x.translate(px,py);x.rotate(p.a);x.scale(p.s,p.s);
       if(p.kind==='pebble'||p.kind==='pebble2'){
         x.fillStyle=p.kind==='pebble'?'#94a3b8':'#64748b';
-        x.beginPath();x.ellipse(0,0,3.2,2.2,0,0,6.28);x.fill();
+        x.beginPath();x.ellipse(0,0,3,2,0,0,6.28);x.fill();
+        x.fillStyle='#475569';x.beginPath();x.arc(4,2,1.4,0,6.28);x.fill();
+      }else if(p.kind==='swamp_pool'){
+        x.fillStyle='rgba(15,118,110,0.32)';
+        x.beginPath();x.ellipse(0,0,16,10,0,0,6.28);x.fill();
       }else if(p.kind==='grass'){
         x.strokeStyle='#22543d';x.lineWidth=2;
         x.beginPath();x.moveTo(-4,4);x.lineTo(-6,-5);x.moveTo(0,4);x.lineTo(0,-6);x.moveTo(4,4);x.lineTo(6,-5);x.stroke();
-      }else if(p.kind==='flower'){
-        x.fillStyle='#facc15';x.beginPath();x.arc(0,0,2,0,6.28);x.fill();
-        x.fillStyle='#f472b6';x.beginPath();x.arc(0,0,1.2,0,6.28);x.fill();
       }else if(p.kind==='stick'||p.kind==='twig'){
-        x.strokeStyle='#5c4033';x.lineWidth=2.5;
-        x.beginPath();x.moveTo(-11,0);x.lineTo(11,0);x.stroke();
-        if(p.kind==='twig'){x.beginPath();x.moveTo(0,0);x.lineTo(6,6);x.moveTo(0,0);x.lineTo(-5,-4);x.stroke();}
-      }else if(p.kind==='leaf'){
-        x.fillStyle='#166534';x.beginPath();x.ellipse(0,0,5,2.5,p.a,0,6.28);x.fill();
+        x.strokeStyle='#5c4033';x.lineWidth=2.2;
+        x.beginPath();x.moveTo(-10,0);x.lineTo(10,0);x.stroke();
+        if(p.kind==='twig'){x.beginPath();x.moveTo(0,0);x.lineTo(5,5);x.moveTo(0,0);x.lineTo(-5,-4);x.stroke();}
+      }else if(p.kind==='leaf'||p.kind==='leaf_gold'){
+        x.fillStyle=p.kind==='leaf_gold'?'#d97706':'#166534';
+        x.beginPath();x.ellipse(0,0,5,2.5,p.a,0,6.28);x.fill();
       }
       x.restore();
     }
@@ -961,13 +1152,6 @@ function drawObstacle(o){
   }else if(o.type==='bush'){
     x.fillStyle='#166534';x.beginPath();x.arc(px,py,o.r,0,6.28);x.fill();
     x.fillStyle='#22c55e';x.beginPath();x.arc(px-4,py-4,o.r*.6,0,6.28);x.fill();
-  }else if(o.type==='log'){
-    x.save();x.translate(px,py);x.rotate(o.seed||0);
-    x.fillStyle='rgba(0,0,0,0.3)';x.beginPath();x.ellipse(4,6,o.r*1.3,o.r*.4,0,0,6.28);x.fill();
-    x.fillStyle='#5b3a1e';x.fillRect(-o.r*1.3,-o.r*.3,o.r*2.6,o.r*.6);
-    x.fillStyle='#78350f';x.beginPath();x.ellipse(-o.r*1.3,0,o.r*.3,o.r*.3,0,0,6.28);x.fill();
-    x.strokeStyle='#92400e';x.lineWidth=1.5;x.beginPath();x.ellipse(-o.r*1.3,0,o.r*.15,o.r*.15,0,0,6.28);x.stroke();
-    x.restore();
   }else{
     x.fillStyle='rgba(0,0,0,0.3)';x.beginPath();x.ellipse(px,py+o.r*.8,o.r*1.4,o.r*.5,0,0,6.28);x.fill();
     x.fillStyle=o.type==='birch'?'#e5e7eb':'#5b3a1e';x.fillRect(px-3,py-o.r*.2,6,o.r*.9);
@@ -1072,25 +1256,64 @@ function drawHouse(h){
   const px=h.x-cam.x,py=h.y-cam.y;
   if(px<-80||px>W+80||py<-80||py>H+80)return;
   const f=FACCOL[h.side];
-  x.fillStyle='rgba(0,0,0,0.35)';x.beginPath();x.ellipse(px,py+20,50,18,0,0,6.28);x.fill();
-  x.fillStyle='#78350f';x.strokeStyle='#451a03';x.lineWidth=3;
-  x.beginPath();x.roundRect(px-30,py-20,60,50,5);x.fill();x.stroke();
-  x.fillStyle=f.jacket;x.beginPath();
-  x.moveTo(px-38,py-20);x.lineTo(px,py-50);x.lineTo(px+38,py-20);x.closePath();x.fill();
-  x.fillStyle='#fef08a';x.fillRect(px-8,py-5,16,18);
-  // Турель
-  x.fillStyle='#111827';x.beginPath();x.arc(px,py-30,8,0,6.28);x.fill();
-  x.fillStyle='#475569';x.fillRect(px-2,py-35,4,10);
-  const stars=Math.min(5,Math.ceil(h.level/4));
-  x.fillStyle='#fbbf24';x.font='bold 10px Segoe UI';x.textAlign='center';
-  x.fillText('★'.repeat(stars),px,py-56);x.textAlign='left';
-  const hpR=h.hp/h.mhp;
-  x.fillStyle='rgba(0,0,0,0.6)';x.fillRect(px-30,py-70,60,5);
+  x.fillStyle='rgba(0,0,0,0.35)';x.beginPath();x.ellipse(px,py+22,52,18,0,0,6.28);x.fill();
+
+  if(h.isHQ){
+    // Квадратный укреплённый Штаб с 2 пулемётами наверху
+    x.fillStyle='#1e293b';x.strokeStyle=f.jacket;x.lineWidth=3.5;
+    x.beginPath();x.roundRect(px-34,py-34,68,68,6);x.fill();x.stroke();
+    x.fillStyle=f.jacketDark;
+    x.fillRect(px-24,py-24,48,48);
+    // 2 пулемётные турели наверху
+    [-14,14].forEach(ox=>{
+      x.fillStyle='#0f172a';x.beginPath();x.arc(px+ox,py-16,7,0,6.28);x.fill();
+      x.fillStyle='#cbd5e1';x.fillRect(px+ox-2,py-26,4,10);
+    });
+    x.fillStyle='#fbbf24';x.font='bold 10px Segoe UI';x.textAlign='center';
+    x.fillText('ШТАБ',px,py-42);x.textAlign='left';
+  }else{
+    x.fillStyle='#78350f';x.strokeStyle='#451a03';x.lineWidth=3;
+    x.beginPath();x.roundRect(px-30,py-20,60,50,5);x.fill();x.stroke();
+    x.fillStyle=f.jacket;x.beginPath();
+    x.moveTo(px-38,py-20);x.lineTo(px,py-50);x.lineTo(px+38,py-20);x.closePath();x.fill();
+    x.fillStyle='#fef08a';x.fillRect(px-8,py-5,16,18);
+    x.fillStyle='#111827';x.beginPath();x.arc(px,py-30,7,0,6.28);x.fill();
+    x.fillStyle='#475569';x.fillRect(px-2,py-35,4,9);
+    if(h.level>0){
+      x.fillStyle='#fbbf24';x.font='bold 10px Segoe UI';x.textAlign='center';
+      x.fillText(h.level+'/10',px,py-56);x.textAlign='left';
+    }
+  }
+
+  const hpR=Math.max(0,h.hp/h.mhp);
+  x.fillStyle='rgba(0,0,0,0.6)';x.fillRect(px-32,py-68,64,5);
   x.fillStyle=hpR>.5?'#4ade80':hpR>.25?'#fbbf24':'#ef4444';
-  x.fillRect(px-30,py-70,60*hpR,5);
+  x.fillRect(px-32,py-68,64*hpR,5);
   if(h.side===playerFaction){
     x.strokeStyle='rgba(74,222,128,0.4)';x.lineWidth=2;x.setLineDash([4,4]);
-    x.beginPath();x.arc(px,py,52,0,6.28);x.stroke();x.setLineDash([]);
+    x.beginPath();x.arc(px,py,56,0,6.28);x.stroke();x.setLineDash([]);
+  }
+}
+function drawTanks(){
+  for(const tk of tanks){
+    const px=tk.x-cam.x,py=tk.y-cam.y;
+    if(px<-60||px>W+60||py<-60||py>H+60)continue;
+    const f=FACCOL[tk.faction];
+    x.save();x.translate(px,py);x.rotate(tk.angle);
+    // Гусеницы
+    x.fillStyle='#0f172a';
+    x.fillRect(-20,-18,40,7);x.fillRect(-20,11,40,7);
+    // Бронекорпус
+    x.fillStyle=f.jacket;x.strokeStyle='#1e293b';x.lineWidth=2;
+    x.beginPath();x.roundRect(-18,-13,36,26,4);x.fill();x.stroke();
+    // Башня и ствол
+    x.fillStyle=f.jacketDark;x.beginPath();x.arc(0,0,10,0,6.28);x.fill();
+    x.fillStyle='#334155';x.fillRect(8,-3,20,6);
+    x.restore();
+    // HP танка
+    const hpR=Math.max(0,tk.hp/tk.mhp);
+    x.fillStyle='rgba(0,0,0,0.65)';x.fillRect(px-20,py-26,40,4);
+    x.fillStyle='#f97316';x.fillRect(px-20,py-26,40*hpR,4);
   }
 }
 function drawSoldier(px,py,u,f,angle,walk,hp,mhp){
@@ -1252,6 +1475,9 @@ function drawPickups(){
     if(pk.type==='rifle'){
       x.fillStyle='#1e293b';x.fillRect(-10,-2,20,4);
       x.fillStyle='#475569';x.fillRect(-6,2,4,6);
+    }else if(pk.type==='rpg'){
+      x.fillStyle='#14532d';x.fillRect(-12,-3,24,6);
+      x.fillStyle='#f97316';x.beginPath();x.arc(13,0,3.5,0,6.28);x.fill();
     }else if(pk.type==='med'){
       x.fillStyle='#fff';x.fillRect(-8,-6,16,12);
       x.fillStyle='#ef4444';x.fillRect(-2,-4,4,8);x.fillRect(-6,-1.5,12,3);
@@ -1305,7 +1531,7 @@ function render(){
   }
   drawList.sort((a,b)=>a.y-b.y);
   for(const d of drawList)d.fn();
-  drawBullets();drawGrenades();drawPickups();drawLightning();drawParts();drawTexts();
+  drawTanks();drawBullets();drawGrenades();drawPickups();drawLightning();drawParts();drawTexts();
   x.strokeStyle='rgba(255,255,255,0.7)';x.lineWidth=1.5;
   x.beginPath();x.arc(mouse.x,mouse.y,10,0,6.28);x.stroke();
   x.beginPath();x.moveTo(mouse.x-14,mouse.y);x.lineTo(mouse.x-6,mouse.y);
@@ -1328,12 +1554,12 @@ function startGame(faction){
   P.faction=faction;
   P.x=MAP*0.5;P.y=MAP*0.5;
   P.hp=150;P.mhp=150;P.spd=265;P.heals=2;P.grenades=2;
-  P.inv=0;P.fireT=0;P.grenCd=0;P.medCd=0;P.weapon='knife';P.ammo=0;P.angle=0;P.walk=0;
+  P.inv=0;P.fireT=0;P.grenCd=0;P.medCd=0;P.weapon='knife';P.ammo=0;P.rockets=0;P.angle=0;P.walk=0;
   P.armor=0;P.regen=0;
   factionUpgrades.guard={dmg:0,hp:0,armor:0,regen:0};
   factionUpgrades.raider={dmg:0,hp:0,armor:0,regen:0};
-  score=0;kills=0;gameTime=0;
-  units=[];bullets=[];grenades=[];parts=[];texts=[];blood=[];gibs=[];pickups=[];lightning=[];
+  score=0;aiScore=300;kills=0;gameTime=0;
+  units=[];tanks=[];bullets=[];grenades=[];parts=[];texts=[];blood=[];gibs=[];pickups=[];lightning=[];
   genMap();houses=createHouses();centerCamp=createCenterCamp();
   cam.x=P.x-W/2;cam.y=P.y-H/2;
   overEl.classList.remove('active');menuEl.classList.remove('active');
