@@ -454,6 +454,7 @@ let gameTime = 0;
 let insideHouse = false;
 let doorCooldown = 0;
 let house = null;
+let houseRuins = new Array();
 const indoorPlayer = { x: 0, y: 110, r: 16, angle: -Math.PI / 2, walkAnim: 0 };
 let upgrades = {
 houseHp: 0,
@@ -874,7 +875,8 @@ function updateMusic(dt) {
 if (!musicEnabled || !audioCtx || audioCtx.state !== 'running') return;
 bgmTimer -= dt;
 if (bgmTimer > 0) return;
-if (boss) {
+const nearBoss = boss && Math.hypot(player.x - boss.x, player.y - boss.y) < 1150;
+if (nearBoss) {
 bgmTimer = 0.22;
 const battleBass = new Array(73.42, 73.42, 87.31, 73.42, 98.00, 87.31, 65.41, 73.42);
 const battleLead = new Array(293.66, 349.23, 329.63, 293.66, 440.00, 392.00, 349.23, 329.63);
@@ -1117,10 +1119,18 @@ screenShake = 0.55;
 for (let i = 0; i < 40; i++) {
 spawnParticle(house.x, house.y, i % 2 === 0 ? '#92400e' : '#f97316', 220, 0.7, 4.5);
 }
+houseRuins.push({
+x: house.x,
+y: house.y,
+r: house.r,
+life: 25.0,
+maxLife: 25.0
+});
 if (insideHouse) {
 insideHouse = false;
 player.x = house.x;
 player.y = house.y;
+player.invuln = 1.3;
 upgradeModal.classList.remove('active');
 addFloatingText(player.x, player.y - 40, 'ВАШ ДОМ РАЗРУШЕН!', '#ef4444');
 } else {
@@ -1500,9 +1510,10 @@ shade: Math.random() > 0.4 ? 'rgba(153, 27, 27, 0.72)' : 'rgba(127, 29, 29, 0.82
 }
 function spawnBoss() {
 const palette = DRAGON_PALETTES[Math.floor(Math.random() * DRAGON_PALETTES.length)];
+const rightBridge = BRIDGES[2];
 boss = {
-x: 3200,
-y: 3200,
+x: rightBridge.x,
+y: RIVER_Y,
 r: 72,
 hp: 2600,
 maxHp: 2600,
@@ -1552,7 +1563,7 @@ pulse: 0
 boss = null;
 bossAoes = new Array();
 bossFireballs = new Array();
-bossTimer = 60;
+bossTimer = BOSS_INTERVAL;
 questBanner.classList.remove('active');
 }
 }
@@ -1805,15 +1816,16 @@ function spawnZombieArmy() {
 zombieEventActive = true;
 zombieEventDuration = 30.0;
 screenShake = 0.65;
+if (Math.hypot(player.x - BRIDGES[0].x, player.y - RIVER_Y) < 1250) {
 playDragonRoar();
-addFloatingText(player.x, player.y - 48, 'СОЛДАТЫ-ЗОМБИ НА МОСТАХ!', '#86efac');
-for (let bIdx = 0; bIdx < BRIDGES.length; bIdx++) {
-const br = BRIDGES[bIdx];
-for (let z = 0; z < 16; z++) {
+}
+addFloatingText(player.x, player.y - 48, 'СОЛДАТЫ-ЗОМБИ НА ЛЕВОМ МОСТУ!', '#86efac');
+const br = BRIDGES[0];
+for (let z = 0; z < 24; z++) {
 const col = z % 4;
 const row = Math.floor(z / 4);
 const zx = br.x - 54 + col * 36 + (Math.random() - 0.5) * 10;
-const zy = RIVER_Y - 54 + row * 36 + (Math.random() - 0.5) * 10;
+const zy = RIVER_Y - 75 + row * 30 + (Math.random() - 0.5) * 10;
 units.push({
 faction: 'zombie', subtype: 'zombie',
 x: zx, y: zy, r: 13, hp: 1450, maxHp: 1450,
@@ -1825,7 +1837,6 @@ slimeTimer: Math.random() * 0.25,
 flankSide: z % 2 === 0 ? 1 : -1,
 fadeAlpha: 1
 });
-}
 }
 }
 function finishZombieArmy() {
@@ -1840,18 +1851,16 @@ units.splice(i, 1);
 }
 }
 tombstones = new Array();
-for (let bIdx = 0; bIdx < BRIDGES.length; bIdx++) {
-const br = BRIDGES[bIdx];
+const br = BRIDGES[0];
 tombstones.push({
 x: br.x,
 y: RIVER_Y,
 r: 26,
-hp: 22000,
-maxHp: 22000,
+hp: 42000,
+maxHp: 42000,
 hitFlash: 0
 });
-}
-addFloatingText(player.x, player.y - 45, 'НА МОСТАХ ОСТАЛИСЬ ЯЩИКИ!', '#fbbf24');
+addFloatingText(player.x, player.y - 45, 'НА ЛЕВОМ МОСТУ ОСТАЛСЯ ЯЩИК!', '#fbbf24');
 }
 function damageTombstone(ts, amount) {
 ts.hp -= amount;
@@ -1859,6 +1868,17 @@ ts.hitFlash = 0.08;
 addFloatingText(ts.x + (Math.random() - 0.5) * 30, ts.y - 45, '-' + Math.round(amount), '#e2e8f0');
 for (let i = 0; i < 5; i++) {
 spawnParticle(ts.x, ts.y, '#94a3b8', 130, 0.35, 3);
+}
+const thornsDmg = amount * 0.01;
+if (thornsDmg > 0 && gameRunning) {
+player.hp = Math.max(0, player.hp - thornsDmg);
+if (Math.random() < 0.35) {
+addFloatingText(player.x, player.y - 32, '-' + thornsDmg.toFixed(1) + ' отражение', '#f87171', 0.85, 11);
+}
+if (player.hp <= 0) {
+endGame();
+return;
+}
 }
 if (ts.hp <= 0) {
 playExplosion();
@@ -1892,16 +1912,14 @@ addFloatingText(ts.x, ts.y - 30, '+2500 ОЧКОВ!', '#fbbf24');
 }
 }
 function updateZombieEvent(dt) {
-if (tombstones.length > 0 && !boss && bossTimer <= 5.0) {
-tombstones = new Array();
-addFloatingText(player.x, player.y - 42, 'Ящики раздавлены прилётом Дракона...', '#94a3b8');
-}
 if (zombieEventActive) {
 zombieEventDuration -= dt;
+if (!boss) {
 questBanner.classList.add('active', 'warning');
-questTitle.textContent = 'Армия Зомби на мостах!';
+questTitle.textContent = 'Армия Зомби на левом мосту!';
 questSub.textContent = 'Исчезнут через ' + Math.max(0, zombieEventDuration).toFixed(1) + 'с';
 bossHpWrap.style.display = 'none';
+}
 for (let i = 0; i < units.length; i++) {
 if (units[i].faction === 'zombie' && zombieEventDuration < 3.0) {
 units[i].fadeAlpha = Math.max(0.05, zombieEventDuration / 3.0);
@@ -1915,17 +1933,16 @@ questBanner.classList.remove('active');
 }
 return;
 }
-if (!boss && bossTimer > BOSS_WARNING_TIME + 5) {
 zombieEventTimer -= dt;
-if (zombieEventTimer <= 15 && zombieEventTimer > 0) {
+if (!boss && bossTimer > BOSS_WARNING_TIME && zombieEventTimer <= 15 && zombieEventTimer > 0) {
 questBanner.classList.add('active', 'warning');
 questTitle.textContent = 'Скоро наступит Армия Зомби!';
-questSub.textContent = 'На мостах через ' + Math.ceil(zombieEventTimer) + 'с';
+questSub.textContent = 'Левый мост через ' + Math.ceil(zombieEventTimer) + 'с';
 bossHpWrap.style.display = 'none';
-} else if (zombieEventTimer <= 0) {
+}
+if (zombieEventTimer <= 0) {
 spawnZombieArmy();
 zombieEventTimer = BOSS_INTERVAL;
-}
 }
 }
 function smoothAngle(cur, target, maxStep) {
@@ -2046,10 +2063,10 @@ dogCompanion.walkAnim += dt * 2.5;
 function updateBoss(dt) {
 if (!boss) {
 bossTimer -= dt;
-if (bossTimer <= BOSS_WARNING_TIME && bossTimer > 0) {
+if (bossTimer <= BOSS_WARNING_TIME && bossTimer > 0 && !zombieEventActive) {
 questBanner.classList.add('active', 'warning');
 questTitle.textContent = 'Скоро появится Босс!';
-questSub.textContent = 'Центр карты через ' + Math.ceil(bossTimer) + 'с';
+questSub.textContent = 'Правый мост через ' + Math.ceil(bossTimer) + 'с';
 bossHpWrap.style.display = 'none';
 } else if (bossTimer <= 0) {
 spawnBoss();
@@ -2115,7 +2132,13 @@ screenShake = Math.max(screenShake, 0.28);
 for (let k = 0; k < 24; k++) {
 spawnParticle(aoe.x, aoe.y, boss.palette.glow, 190, 0.45, 3.8);
 }
-if (Math.hypot(player.x - aoe.x, player.y - aoe.y) <= aoe.r + player.r) {
+if (house && Math.hypot(house.x - aoe.x, house.y - aoe.y) <= aoe.r + house.r) {
+damageHouse(65);
+}
+if (dragonTurret && Math.hypot(dragonTurret.x - aoe.x, dragonTurret.y - aoe.y) <= aoe.r + dragonTurret.r) {
+damageDragonTurret(65);
+}
+if (!insideHouse && Math.hypot(player.x - aoe.x, player.y - aoe.y) <= aoe.r + player.r) {
 damagePlayer(42);
 }
 bossAoes.splice(i, 1);
@@ -2129,11 +2152,24 @@ fb.life -= dt;
 if (Math.random() < 0.6) {
 spawnParticle(fb.x, fb.y, fb.color, 45, 0.25, 3);
 }
-if (Math.hypot(fb.x - player.x, fb.y - player.y) < fb.r + player.r) {
+if (house && Math.hypot(fb.x - house.x, fb.y - house.y) < fb.r + house.r) {
+playExplosion();
+damageHouse(fb.dmg * 1.4);
+bossFireballs.splice(i, 1);
+continue;
+}
+if (dragonTurret && Math.hypot(fb.x - dragonTurret.x, fb.y - dragonTurret.y) < fb.r + dragonTurret.r) {
+playExplosion();
+damageDragonTurret(fb.dmg);
+bossFireballs.splice(i, 1);
+continue;
+}
+if (!insideHouse && Math.hypot(fb.x - player.x, fb.y - player.y) < fb.r + player.r) {
 playExplosion();
 damagePlayer(fb.dmg);
 bossFireballs.splice(i, 1);
 continue;
+}
 }
 if (fb.life <= 0) {
 bossFireballs.splice(i, 1);
@@ -2159,6 +2195,10 @@ gameTime += dt;
 updateMusic(dt);
 if (doorCooldown > 0) doorCooldown = Math.max(0, doorCooldown - dt);
 if (house && house.hitFlash > 0) house.hitFlash = Math.max(0, house.hitFlash - dt);
+for (let i = houseRuins.length - 1; i >= 0; i--) {
+houseRuins[i].life -= dt;
+if (houseRuins[i].life <= 0) houseRuins.splice(i, 1);
+}
 if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
 if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
 if (player.fireTimer > 0) player.fireTimer = Math.max(0, player.fireTimer - dt);
@@ -3100,6 +3140,38 @@ ctx.fillStyle = '#facc15';
 ctx.beginPath(); ctx.arc(0, 0, 6.5 * fl, 0, Math.PI * 2); ctx.fill();
 ctx.restore();
 });
+// 5.4. Груда обломков разрушенного дома
+houseRuins.forEach(function(hr) {
+if (hr.x < cam.x - 100 || hr.x > cam.x + W + 100 || hr.y < cam.y - 100 || hr.y > cam.y + H + 100) return;
+ctx.save();
+ctx.globalAlpha = Math.min(1, hr.life / 3.0);
+ctx.translate(hr.x, hr.y);
+ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+ctx.beginPath(); ctx.ellipse(0, 4, hr.r + 6, hr.r * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+const planks = [
+{ x: -18, y: -12, w: 38, h: 8, a: 0.35, c: '#451a03' },
+{ x: 10, y: -16, w: 34, h: 7, a: -0.5, c: '#78350f' },
+{ x: -22, y: 12, w: 42, h: 8, a: -0.2, c: '#290f02' },
+{ x: 14, y: 10, w: 32, h: 7, a: 0.65, c: '#7f1d1d' },
+{ x: 0, y: -2, w: 44, h: 9, a: 0.12, c: '#991b1b' }
+];
+for (let p = 0; p < planks.length; p++) {
+const pl = planks[p];
+ctx.save();
+ctx.translate(pl.x, pl.y);
+ctx.rotate(pl.a);
+ctx.fillStyle = pl.c;
+ctx.fillRect(-pl.w / 2, -pl.h / 2, pl.w, pl.h);
+ctx.restore();
+}
+ctx.fillStyle = '#334155';
+ctx.beginPath();
+ctx.arc(-14, 16, 7, 0, Math.PI * 2);
+ctx.arc(19, -8, 6, 0, Math.PI * 2);
+ctx.arc(4, 18, 8, 0, Math.PI * 2);
+ctx.fill();
+ctx.restore();
+});
 // 5.5. Построенный дом и забор
 if (house) {
 if (upgrades.fence) {
@@ -3722,20 +3794,20 @@ ctx.restore();
 drawTouchSticks();
 }
 function getSavedNick() {
-try { return localStorage.getItem('vnik_forest_nick') || 'Охотник'; } catch (e) { return 'Охотник'; }
+try { return localStorage.getItem('animal_outbreak_nick') || 'Охотник'; } catch (e) { return 'Охотник'; }
 }
 function loadLeaderboard() {
 try {
-const raw = localStorage.getItem('vnik_forest_lb_v2');
+const raw = localStorage.getItem('animal_outbreak_lb');
 return raw ? JSON.parse(raw) : new Array();
 } catch (e) { return new Array(); }
 }
 function saveLeaderboard(records) {
-try { localStorage.setItem('vnik_forest_lb_v2', JSON.stringify(records)); } catch (e) {}
+try { localStorage.setItem('animal_outbreak_lb', JSON.stringify(records)); } catch (e) {}
 }
 function renderLeaderboard(customName) {
 const cleanName = (customName || getSavedNick()).trim() || 'Охотник';
-try { localStorage.setItem('vnik_forest_nick', cleanName); } catch (e) {}
+try { localStorage.setItem('animal_outbreak_nick', cleanName); } catch (e) {}
 let records = loadLeaderboard();
 const idx = records.findIndex(function(r) { return r.id === currentRunId; });
 if (idx !== -1) {
@@ -3769,6 +3841,9 @@ setTimeout(function() { saveNickBtn.textContent = 'Сохранить'; }, 1200)
 });
 function endGame() {
 gameRunning = false;
+mouse.down = false;
+touchMove.id = null;
+touchAim.id = null;
 finalScoreEl.textContent = Math.floor(score);
 finalKillsEl.textContent = kills;
 const saved = getSavedNick();
@@ -3778,10 +3853,14 @@ gameoverEl.classList.add('active');
 }
 function resetGame() {
 gameRunning = true;
+mouse.down = false;
+touchMove.id = null;
+touchAim.id = null;
 gameTime = 0;
 insideHouse = false;
 doorCooldown = 0;
 house = null;
+houseRuins = new Array();
 upgrades = {
 houseHp: 0,
 fence: 0,
@@ -3804,7 +3883,7 @@ restedTimer = 0;
 warmedBuffTimer = 0;
 infectedDebuff = false;
 infectTickTimer = 0;
-zombieEventTimer = 75;
+zombieEventTimer = 110;
 zombieEventActive = false;
 zombieEventDuration = 0;
 tombstones = new Array();
