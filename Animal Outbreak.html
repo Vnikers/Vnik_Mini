@@ -3354,19 +3354,6 @@ rifleAmmoLbl.textContent = player.reloadingWeapon === 2 ? ('⟳ ' + player.reloa
 }
 function updateDungeon(dt) {
 if (!dungeonData) return;
-if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
-if (player.fireTimer > 0) player.fireTimer = Math.max(0, player.fireTimer - dt);
-if (player.muzzleFlash > 0) player.muzzleFlash = Math.max(0, player.muzzleFlash - dt);
-if (player.grenadeCd > 0) player.grenadeCd = Math.max(0, player.grenadeCd - dt);
-if (player.medkitCd > 0) player.medkitCd = Math.max(0, player.medkitCd - dt);
-if (player.reloadTimer > 0) {
-player.reloadTimer = Math.max(0, player.reloadTimer - dt);
-if (player.reloadTimer === 0) {
-if (player.reloadingWeapon === 1) player.pistolAmmo = getMaxPistolAmmo();
-if (player.reloadingWeapon === 2) player.rifleAmmo = getMaxRifleAmmo();
-player.reloadingWeapon = 0;
-}
-}
 for (let i = 0; i < dungeonData.torches.length; i++) {
 dungeonData.torches[i].phase += dt * 11;
 }
