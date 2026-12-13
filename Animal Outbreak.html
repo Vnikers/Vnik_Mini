@@ -466,7 +466,9 @@ grenadeDmg: 0,
 medkitCd: 0,
 fireCost: 0,
 turretDmg: 0,
-turretHp: 0
+turretHp: 0,
+playerHp: 0,
+dogPower: 0
 };
 let dragonEgg = null;
 let eggRespawnTimer = 600;
@@ -486,6 +488,17 @@ let dogCompanion = null;
 let zombiesKilledInWave = 0;
 let giantRabbit = null;
 let rabbitAoe = null;
+let dungeonPortal = null;
+let inDungeon = false;
+let dungeonData = null;
+let dungeonUnits = new Array();
+let dungeonProjectiles = new Array();
+let dungeonBoss = null;
+let dungeonBossAoes = new Array();
+let dungeonCampfires = new Array();
+let dungeonRewardChest = null;
+let dungeonBossExit = null;
+let playerFreezeTimer = 0;
 function getHouseRegenPerSec() {
 return upgrades.houseRegen * 7;
 }
@@ -514,6 +527,15 @@ function getTurretDamage() {
 const playerBaseDmg = player.weapon === 2 ? getRifleDamage() : getPistolDamage();
 return Math.round(playerBaseDmg * 0.5) + upgrades.turretDmg * 8;
 }
+function getPlayerMaxHp() {
+return 150 + upgrades.playerHp * 35;
+}
+function getDogDamage() {
+return 42 + upgrades.dogPower * 18;
+}
+function getDogAttackCd() {
+return Math.max(0.18, 0.45 - upgrades.dogPower * 0.03);
+}
 function spawnDragonEgg() {
 for (let tries = 0; tries < 60; tries++) {
 const ex = BORDER_WATER + 180 + Math.random() * (MAP_SIZE - BORDER_WATER * 2 - 360);
@@ -530,8 +552,321 @@ hitFlash: 0,
 pulse: 0
 };
 addFloatingText(player.x, player.y - 45, 'В ЛЕСУ ПОЯВИЛОСЬ ЯЙЦО ДРАКОНА!', '#fb923c');
+break;
+}
+}
+spawnDungeonPortal();
+}
+function spawnDungeonPortal() {
+for (let tries = 0; tries < 70; tries++) {
+const dx = BORDER_WATER + 200 + Math.random() * (MAP_SIZE - BORDER_WATER * 2 - 400);
+const dy = BORDER_WATER + 200 + Math.random() * (MAP_SIZE - BORDER_WATER * 2 - 400);
+if (Math.hypot(dx - player.x, dy - player.y) < 320) continue;
+if (dragonEgg && Math.hypot(dx - dragonEgg.x, dy - dragonEgg.y) < 250) continue;
+if (!isWaterAt(dx, dy, 45) && !collidesObstacle(dx, dy, 45)) {
+dungeonPortal = { x: dx, y: dy, r: 34, pulse: 0 };
 return;
 }
+}
+}
+function generateDungeon() {
+const CELL = 220;
+const COLS = 11;
+const ROWS = 58;
+const grid = new Array(ROWS);
+for (let r = 0; r < ROWS; r++) {
+grid[r] = new Array(COLS).fill(1);
+}
+const torches = new Array();
+const slimes = new Array();
+dungeonUnits = new Array();
+dungeonProjectiles = new Array();
+dungeonBossAoes = new Array();
+dungeonCampfires = new Array();
+let curC = 5;
+for (let r = ROWS - 2; r >= 6; r--) {
+grid[r][curC] = 0;
+if (r % 2 === 1 && r > 8) {
+const dir = Math.random() > 0.5 ? 1 : -1;
+const shift = 1 + Math.floor(Math.random() * 2);
+for (let s = 1; s <= shift; s++) {
+const nc = curC + dir * s;
+if (nc >= 2 && nc <= COLS - 3) {
+grid[r][nc] = 0;
+curC = nc;
+}
+}
+}
+if (r % 3 === 0) {
+const bDir = Math.random() > 0.5 ? 1 : -1;
+const bLen = 2 + Math.floor(Math.random() * 2);
+let bc = curC;
+let br = r;
+for (let b = 0; b < bLen; b++) {
+if (b % 2 === 0 && bc + bDir >= 1 && bc + bDir <= COLS - 2) bc += bDir;
+else if (br - 1 >= 7) br -= 1;
+grid[br][bc] = 0;
+}
+const wx = bc * CELL + CELL * 0.5;
+const wy = br * CELL + CELL * 0.5;
+if (Math.random() < 0.65) {
+torches.push({ x: wx, y: wy, phase: Math.random() * 6.28 });
+}
+const groupCount = 4 + Math.floor(Math.random() * 4);
+for (let g = 0; g < groupCount; g++) {
+spawnDungeonMob('gnome', wx + (Math.random() - 0.5) * 90, wy + (Math.random() - 0.5) * 90);
+}
+}
+const mainX = curC * CELL + CELL * 0.5;
+const mainY = r * CELL + CELL * 0.5;
+if (r % 4 === 0) {
+torches.push({ x: mainX - 75, y: mainY, phase: Math.random() * 6.28 });
+}
+for (let s = 0; s < 3; s++) {
+slimes.push({
+x: mainX + (Math.random() - 0.5) * 140,
+y: mainY + (Math.random() - 0.5) * 140,
+r: 14 + Math.random() * 22
+});
+}
+if (r < ROWS - 4 && r > 7) {
+const packRoll = Math.random();
+if (packRoll < 0.30) {
+for (let k = 0; k < 5; k++) {
+spawnDungeonMob('gnome', mainX + (Math.random() - 0.5) * 110, mainY + (Math.random() - 0.5) * 110);
+}
+} else if (packRoll < 0.58) {
+for (let k = 0; k < 3; k++) {
+spawnDungeonMob('jelly', mainX + (Math.random() - 0.5) * 100, mainY + (Math.random() - 0.5) * 100);
+}
+} else if (packRoll < 0.80) {
+spawnDungeonMob('golem', mainX + (Math.random() - 0.5) * 70, mainY + (Math.random() - 0.5) * 70);
+spawnDungeonMob('gnome', mainX + 35, mainY + 25);
+spawnDungeonMob('gnome', mainX - 35, mainY - 25);
+} else {
+spawnDungeonMob('ogre', mainX, mainY);
+spawnDungeonMob('jelly', mainX + 45, mainY);
+}
+}
+}
+const bossRoom = {
+x: 2 * CELL,
+y: 1 * CELL,
+w: 7 * CELL,
+h: 5 * CELL
+};
+for (let r = 1; r <= 5; r++) {
+for (let c = 2; c <= 8; c++) {
+grid[r][c] = 0;
+}
+}
+grid[6][5] = 0;
+grid[6][curC] = 0;
+for (let c = Math.min(5, curC); c <= Math.max(5, curC); c++) {
+grid[6][c] = 0;
+}
+const exitX = 5 * CELL + CELL * 0.5;
+const exitY = (ROWS - 2) * CELL + CELL * 0.65;
+torches.push({ x: exitX - 65, y: exitY - 20, phase: 0 });
+torches.push({ x: exitX + 65, y: exitY - 20, phase: 1.5 });
+dungeonData = {
+cell: CELL,
+cols: COLS,
+rows: ROWS,
+grid: grid,
+torches: torches,
+slimes: slimes,
+bossRoom: bossRoom,
+exitX: exitX,
+exitY: exitY
+};
+const bx = bossRoom.x + bossRoom.w * 0.5;
+const by = bossRoom.y + bossRoom.h * 0.34;
+dungeonBoss = {
+x: bx,
+y: by,
+r: 68,
+hp: 36000,
+maxHp: 36000,
+angle: Math.PI / 2,
+hitFlash: 0,
+anim: 0,
+minionTimer: 4.5,
+rockTimer: 2.2,
+aoeTimer: 3.6,
+moveDir: 1
+};
+player.x = exitX;
+player.y = exitY - 65;
+cam.x = player.x - W / 2;
+cam.y = player.y - H / 2;
+}
+function spawnDungeonMob(type, x, y) {
+if (type === 'jelly') {
+dungeonUnits.push({
+type: 'jelly', x: x, y: y, r: 15, hp: 240, maxHp: 240,
+speed: 115, dmg: 18, range: 28, attackCd: 1.1, attackTimer: 0,
+vx: 0, vy: 0, hitFlash: 0, anim: Math.random() * 6.28
+});
+} else if (type === 'ogre') {
+dungeonUnits.push({
+type: 'ogre', x: x, y: y, r: 26, hp: 1500, maxHp: 1500,
+speed: 112, dmg: 48, range: 44, attackCd: 1.25, attackTimer: 0,
+vx: 0, vy: 0, hitFlash: 0, anim: Math.random() * 6.28
+});
+} else if (type === 'golem') {
+dungeonUnits.push({
+type: 'golem', x: x, y: y, r: 21, hp: 460, maxHp: 460,
+speed: 135, dmg: 0, range: 46, attackCd: 1, attackTimer: 0,
+vx: 0, vy: 0, hitFlash: 0, anim: Math.random() * 6.28, fuse: -1
+});
+} else if (type === 'minion') {
+dungeonUnits.push({
+type: 'minion', x: x, y: y, r: 11, hp: 130, maxHp: 130,
+speed: 205, dmg: 18, range: 24, attackCd: 0.65, attackTimer: 0,
+vx: 0, vy: 0, hitFlash: 0, anim: Math.random() * 6.28
+});
+} else {
+dungeonUnits.push({
+type: 'gnome', x: x, y: y, r: 11, hp: 180, maxHp: 180,
+speed: 175, dmg: 16, range: 25, attackCd: 0.75, attackTimer: 0,
+vx: 0, vy: 0, hitFlash: 0, anim: Math.random() * 6.28
+});
+}
+}
+function enterDungeon() {
+if (inDungeon || doorCooldown > 0) return;
+inDungeon = true;
+doorCooldown = 0.8;
+mouse.down = false;
+generateDungeon();
+playDragonRoar();
+addFloatingText(player.x, player.y - 45, 'ВЫ ВОШЛИ В МРАЧНЫЙ ЛАБИРИНТ!', '#a855f7', 1.0, 14);
+}
+function exitDungeon() {
+if (!inDungeon || doorCooldown > 0) return;
+inDungeon = false;
+doorCooldown = 0.8;
+mouse.down = false;
+dungeonData = null;
+dungeonUnits = new Array();
+dungeonProjectiles = new Array();
+dungeonBoss = null;
+dungeonBossAoes = new Array();
+dungeonCampfires = new Array();
+dungeonRewardChest = null;
+dungeonBossExit = null;
+playerFreezeTimer = 0;
+if (dungeonPortal) {
+player.x = dungeonPortal.x;
+player.y = dungeonPortal.y + dungeonPortal.r + player.r + 16;
+} else {
+player.x = 3200;
+player.y = 2600;
+}
+cam.x = Math.max(0, Math.min(MAP_SIZE - W, player.x - W / 2));
+cam.y = Math.max(0, Math.min(MAP_SIZE - H, player.y - H / 2));
+playTone('sine', 420, 620, 0.25, 0.08, false);
+}
+function isDungeonWall(x, y, r) {
+if (!dungeonData) return true;
+const pad = r || 0;
+const cMin = Math.floor((x - pad) / dungeonData.cell);
+const cMax = Math.floor((x + pad) / dungeonData.cell);
+const rMin = Math.floor((y - pad) / dungeonData.cell);
+const rMax = Math.floor((y + pad) / dungeonData.cell);
+for (let row = rMin; row <= rMax; row++) {
+for (let col = cMin; col <= cMax; col++) {
+if (row < 0 || row >= dungeonData.rows || col < 0 || col >= dungeonData.cols) return true;
+if (dungeonData.grid[row][col] === 1) return true;
+}
+}
+return false;
+}
+function moveInDungeon(ent, nx, ny) {
+if (!isDungeonWall(nx, ent.y, ent.r)) ent.x = nx;
+if (!isDungeonWall(ent.x, ny, ent.r)) ent.y = ny;
+}
+function explodeGolem(g) {
+playExplosion();
+screenShake = Math.max(screenShake, 0.42);
+for (let i = 0; i < 26; i++) {
+spawnParticle(g.x, g.y, i % 2 === 0 ? '#64748b' : '#f97316', 230, 0.55, 4);
+}
+for (let k = 0; k < 8; k++) {
+const a = (Math.PI * 2 / 8) * k + Math.random() * 0.25;
+dungeonProjectiles.push({
+kind: 'shard',
+x: g.x + Math.cos(a) * 14,
+y: g.y + Math.sin(a) * 14,
+vx: Math.cos(a) * 300,
+vy: Math.sin(a) * 300,
+r: 7,
+dmg: 22,
+life: 0.75
+});
+}
+if (Math.hypot(player.x - g.x, player.y - g.y) <= 125 + player.r) {
+damagePlayer(45);
+}
+}
+function damageDungeonMob(m, amount, srcX, srcY) {
+m.hp -= amount;
+m.hitFlash = 0.08;
+addFloatingText(m.x, m.y - m.r - 10, '-' + Math.round(amount), '#fbbf24');
+const ang = Math.atan2(m.y - srcY, m.x - srcX);
+const kb = m.type === 'ogre' ? 140 : (m.type === 'golem' ? 180 : 280);
+m.vx += Math.cos(ang) * kb;
+m.vy += Math.sin(ang) * kb;
+for (let i = 0; i < 6; i++) {
+spawnParticle(m.x, m.y, m.type === 'jelly' ? '#38bdf8' : '#a855f7', 130, 0.3, 2.5);
+}
+if (m.hp <= 0) {
+kills++;
+const pts = m.type === 'ogre' ? 350 : (m.type === 'golem' ? 250 : 120);
+score += pts;
+addFloatingText(m.x, m.y - 22, '+' + pts, '#4ade80');
+if (m.type === 'golem') {
+explodeGolem(m);
+}
+}
+}
+function damageDungeonBoss(amount) {
+if (!dungeonBoss) return;
+dungeonBoss.hp -= amount;
+dungeonBoss.hitFlash = 0.08;
+addFloatingText(dungeonBoss.x + (Math.random() - 0.5) * 50, dungeonBoss.y - 60, '-' + Math.round(amount), '#fbbf24');
+for (let i = 0; i < 7; i++) {
+spawnParticle(dungeonBoss.x, dungeonBoss.y, '#c084fc', 180, 0.35, 3.5);
+}
+if (dungeonBoss.hp <= 0) {
+playExplosion();
+playDragonRoar();
+screenShake = 1.0;
+const reward = 50000;
+score += reward;
+kills++;
+addFloatingText(dungeonBoss.x, dungeonBoss.y - 40, 'УРОДЕЦ ПОВЕРЖЕН! +' + reward, '#4ade80', 1.0, 16);
+for (let i = 0; i < 75; i++) {
+spawnParticle(dungeonBoss.x, dungeonBoss.y, i % 2 === 0 ? '#a855f7' : '#facc15', 340, 0.9, 5.5);
+}
+dungeonRewardChest = {
+x: dungeonBoss.x,
+y: dungeonBoss.y + 35,
+r: 26,
+opened: false,
+pulse: 0
+};
+const br = dungeonData.bossRoom;
+dungeonBossExit = {
+x: br.x + br.w * 0.5,
+y: br.y + 115,
+r: 36,
+pulse: 0
+};
+dungeonBoss = null;
+dungeonBossAoes = new Array();
+dungeonUnits = new Array();
 }
 }
 function damageDragonEgg(amount) {
@@ -1046,7 +1381,7 @@ addFloatingText(player.x, player.y - 32, 'Полное здоровье!', '#86e
 return;
 }
 player.medkitCd = getMedkitMaxCd();
-const heal = 65;
+const heal = 65 + upgrades.playerHp * 15;
 player.hp = Math.min(player.maxHp, player.hp + heal);
 playHeal();
 addFloatingText(player.x, player.y - 32, '+' + heal + ' HP', '#4ade80');
@@ -1066,6 +1401,17 @@ return;
 }
 const fx = player.x + Math.cos(player.angle) * 34;
 const fy = player.y + Math.sin(player.angle) * 34;
+if (inDungeon) {
+if (isDungeonWall(fx, fy, 15)) {
+addFloatingText(player.x, player.y - 32, 'Слишком близко к стене!', '#f87171');
+return;
+}
+player.wood -= cost;
+playFireStart();
+dungeonCampfires.push({ x: fx, y: fy, radius: 175, life: 28, maxLife: 28, flicker: 0 });
+addFloatingText(fx, fy - 24, 'КОСТЁР В ДАНЖЕ!', '#fb923c');
+return;
+}
 if (isWaterAt(fx, fy, 15) || collidesObstacle(fx, fy, 15)) {
 addFloatingText(player.x, player.y - 32, 'Здесь нельзя развести!', '#f87171');
 return;
@@ -1252,6 +1598,20 @@ name: 'Броня турели (Ур. ' + upgrades.turretHp + ')',
 desc: 'Прочность турели: ' + getTurretMaxHp() + ' → ' + (getTurretMaxHp() + 650) + ' HP',
 cost: 240 + upgrades.turretHp * 190,
 maxed: false
+},
+{
+key: 'playerHp',
+name: 'Броня охотника (Ур. ' + upgrades.playerHp + ')',
+desc: 'Макс. HP: ' + getPlayerMaxHp() + ' → ' + (getPlayerMaxHp() + 35) + ' (+лечение аптечки)',
+cost: 230 + upgrades.playerHp * 190,
+maxed: false
+},
+{
+key: 'dogPower',
+name: 'Дрессировка пса (Ур. ' + upgrades.dogPower + '/8)',
+desc: 'Урон пса: ' + getDogDamage() + ' → ' + (getDogDamage() + 18) + ' (быстрее атаки)',
+cost: 280 + upgrades.dogPower * 220,
+maxed: upgrades.dogPower >= 8
 }
 ];
 function buildList(container, list) {
@@ -1287,6 +1647,15 @@ house.hp = Math.min(house.maxHp, house.hp + bonus);
 if (dragonTurret && item.key === 'turretHp') {
 dragonTurret.maxHp = getTurretMaxHp();
 dragonTurret.hp = Math.min(dragonTurret.maxHp, dragonTurret.hp + 650);
+}
+if (item.key === 'playerHp') {
+player.maxHp = getPlayerMaxHp();
+player.hp = Math.min(player.maxHp, player.hp + 35);
+}
+if (dogCompanion && item.key === 'dogPower') {
+dogCompanion.dmg = getDogDamage();
+dogCompanion.attackCd = getDogAttackCd();
+dogCompanion.speed = 255 + Math.min(90, upgrades.dogPower * 12);
 }
 renderUpgradeUI();
 });
@@ -2054,10 +2423,10 @@ dogCompanion = {
 x: player.x + 32,
 y: player.y + 32,
 r: 12,
-speed: 255,
-dmg: 42,
+speed: 255 + Math.min(90, upgrades.dogPower * 12),
+dmg: getDogDamage(),
 range: 34,
-attackCd: 0.45,
+attackCd: getDogAttackCd(),
 attackTimer: 0,
 angle: 0,
 walkAnim: 0,
@@ -2360,6 +2729,8 @@ houseRuins[i].life -= dt;
 if (houseRuins[i].life <= 0) houseRuins.splice(i, 1);
 }
 if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
+if (dungeonPortal) dungeonPortal.pulse += dt * 4;
+if (playerFreezeTimer > 0) playerFreezeTimer = Math.max(0, playerFreezeTimer - dt);
 if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
 if (player.fireTimer > 0) player.fireTimer = Math.max(0, player.fireTimer - dt);
 if (player.muzzleFlash > 0) player.muzzleFlash = Math.max(0, player.muzzleFlash - dt);
@@ -2396,6 +2767,14 @@ endGame();
 return;
 }
 }
+}
+if (inDungeon) {
+updateDungeon(dt);
+return;
+}
+if (dungeonPortal && !insideHouse && Math.hypot(player.x - dungeonPortal.x, player.y - dungeonPortal.y) < dungeonPortal.r + player.r) {
+enterDungeon();
+return;
 }
 updateZombieEvent(dt);
 updateBoss(dt);
@@ -2875,6 +3254,281 @@ pistolAmmoLbl.textContent = player.reloadingWeapon === 1 ? ('⟳ ' + player.relo
 rifleAmmoLbl.textContent = player.reloadingWeapon === 2 ? ('⟳ ' + player.reloadTimer.toFixed(1) + 'с') : (player.rifleAmmo + '/' + getMaxRifleAmmo());
 }
 }
+function updateDungeon(dt) {
+if (!dungeonData) return;
+if (player.fireTimer > 0) player.fireTimer = Math.max(0, player.fireTimer - dt);
+if (player.muzzleFlash > 0) player.muzzleFlash = Math.max(0, player.muzzleFlash - dt);
+if (player.grenadeCd > 0) player.grenadeCd = Math.max(0, player.grenadeCd - dt);
+if (player.medkitCd > 0) player.medkitCd = Math.max(0, player.medkitCd - dt);
+if (player.reloadTimer > 0) {
+player.reloadTimer = Math.max(0, player.reloadTimer - dt);
+if (player.reloadTimer === 0) {
+if (player.reloadingWeapon === 1) player.pistolAmmo = getMaxPistolAmmo();
+if (player.reloadingWeapon === 2) player.rifleAmmo = getMaxRifleAmmo();
+player.reloadingWeapon = 0;
+}
+}
+for (let i = 0; i < dungeonData.torches.length; i++) {
+dungeonData.torches[i].phase += dt * 11;
+}
+let nearFire = false;
+for (let i = dungeonCampfires.length - 1; i >= 0; i--) {
+const cf = dungeonCampfires[i];
+cf.life -= dt;
+cf.flicker += dt * 14;
+if (Math.hypot(player.x - cf.x, player.y - cf.y) <= cf.radius) {
+nearFire = true;
+playerFreezeTimer = 0;
+}
+if (cf.life <= 0) dungeonCampfires.splice(i, 1);
+}
+if (nearFire) {
+player.warmth = Math.min(player.maxWarmth, player.warmth + 26 * dt);
+} else {
+player.warmth = Math.max(0, player.warmth - 2.1 * dt);
+}
+let speedMult = player.warmth >= 40 ? 1.05 : 0.65;
+if (playerFreezeTimer > 0) speedMult *= 0.65;
+let mx = 0, my = 0;
+if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+if (touchMove.id !== null) { mx = touchMove.dx; my = touchMove.dy; }
+const len = Math.hypot(mx, my);
+if (len > 0) {
+mx /= Math.max(1, len);
+my /= Math.max(1, len);
+player.walkAnim += dt * 11 * speedMult;
+const spd = player.baseSpeed * speedMult;
+moveInDungeon(player, player.x + mx * spd * dt, player.y + my * spd * dt);
+}
+if (Math.hypot(player.x - dungeonData.exitX, player.y - dungeonData.exitY) < 38) {
+exitDungeon();
+return;
+}
+if (dungeonBossExit) {
+dungeonBossExit.pulse += dt * 4.5;
+if (Math.hypot(player.x - dungeonBossExit.x, player.y - dungeonBossExit.y) < dungeonBossExit.r + player.r * 0.5) {
+exitDungeon();
+return;
+}
+}
+if (dungeonRewardChest && !dungeonRewardChest.opened) {
+dungeonRewardChest.pulse += dt * 4;
+if (Math.hypot(player.x - dungeonRewardChest.x, player.y - dungeonRewardChest.y) < dungeonRewardChest.r + player.r + 12) {
+dungeonRewardChest.opened = true;
+playPickup();
+playHeal();
+player.wood += 50;
+player.hp = player.maxHp;
+player.warmth = player.maxWarmth;
+score += 20000;
+for (let i = 0; i < 36; i++) {
+spawnParticle(dungeonRewardChest.x, dungeonRewardChest.y, i % 2 === 0 ? '#fbbf24' : '#4ade80', 180, 0.65, 3.8);
+}
+addFloatingText(dungeonRewardChest.x, dungeonRewardChest.y - 34, '+50 🪵  +20000 ОЧКОВ  ПОЛНОЕ HP!', '#fbbf24', 1.0, 14);
+if (!hasTurretItem && !dragonTurret) {
+hasTurretItem = true;
+slot7Btn.classList.add('unlocked');
+addFloatingText(player.x, player.y - 54, 'БОНУС: ДРАКОНЬЯ ТУРЕЛЬ [7]!', '#fb923c', 1.0, 13);
+}
+}
+}
+cam.x += (player.x - W / 2 - cam.x) * (1 - Math.exp(-10 * dt));
+cam.y += (player.y - H / 2 - cam.y) * (1 - Math.exp(-10 * dt));
+const worldMouseX = mouse.x + cam.x;
+const worldMouseY = mouse.y + cam.y;
+player.angle = Math.atan2(worldMouseY - player.y, worldMouseX - player.x);
+if (mouse.down) {
+handlePlayerAttack(worldMouseX, worldMouseY);
+}
+for (let i = grenades.length - 1; i >= 0; i--) {
+const g = grenades[i];
+g.timer += dt;
+const t = Math.min(1, g.timer / g.duration);
+g.x = g.sx + (g.tx - g.sx) * t;
+g.y = g.sy + (g.ty - g.sy) * t;
+if (t >= 1) {
+playExplosion();
+screenShake = 0.38;
+for (let k = 0; k < 34; k++) spawnParticle(g.x, g.y, k % 2 === 0 ? '#f97316' : '#facc15', 240, 0.55, 4.2);
+const baseDmg = getGrenadeDamage();
+for (let j = dungeonUnits.length - 1; j >= 0; j--) {
+const m = dungeonUnits[j];
+const d = Math.hypot(m.x - g.x, m.y - g.y);
+if (d <= 165 + m.r) {
+damageDungeonMob(m, baseDmg * (1 - (d / 195) * 0.4), g.x, g.y);
+}
+}
+if (dungeonBoss && Math.hypot(dungeonBoss.x - g.x, dungeonBoss.y - g.y) <= 175 + dungeonBoss.r) {
+damageDungeonBoss(Math.round(baseDmg * 1.4));
+}
+grenades.splice(i, 1);
+}
+}
+for (let i = bullets.length - 1; i >= 0; i--) {
+const b = bullets[i];
+b.life -= dt;
+if (b.life <= 0) { bullets.splice(i, 1); continue; }
+b.x += b.vx * dt;
+b.y += b.vy * dt;
+if (isDungeonWall(b.x, b.y, 3)) { bullets.splice(i, 1); continue; }
+let hit = false;
+if (dungeonBoss && Math.hypot(b.x - dungeonBoss.x, b.y - dungeonBoss.y) < dungeonBoss.r + 6) {
+damageDungeonBoss(b.dmg);
+hit = true;
+}
+if (!hit) {
+for (let j = 0; j < dungeonUnits.length; j++) {
+const m = dungeonUnits[j];
+if (m.hp > 0 && Math.hypot(b.x - m.x, b.y - m.y) < m.r + 5) {
+damageDungeonMob(m, b.dmg, b.x - b.vx * 0.02, b.y - b.vy * 0.02);
+hit = true;
+break;
+}
+}
+}
+if (hit) bullets.splice(i, 1);
+}
+for (let i = dungeonUnits.length - 1; i >= 0; i--) {
+const m = dungeonUnits[i];
+if (m.hp <= 0) { dungeonUnits.splice(i, 1); continue; }
+if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt);
+if (m.attackTimer > 0) m.attackTimer -= dt;
+m.anim += dt * 10;
+if (Math.hypot(m.vx, m.vy) > 2) {
+moveInDungeon(m, m.x + m.vx * dt, m.y + m.vy * dt);
+m.vx *= Math.exp(-10 * dt);
+m.vy *= Math.exp(-10 * dt);
+}
+const dist = Math.hypot(player.x - m.x, player.y - m.y);
+if (dist < 460) {
+const ang = Math.atan2(player.y - m.y, player.x - m.x);
+if (m.type === 'golem' && m.fuse >= 0) {
+m.fuse -= dt;
+if (m.fuse <= 0) {
+explodeGolem(m);
+dungeonUnits.splice(i, 1);
+continue;
+}
+} else if (dist > m.range) {
+moveInDungeon(m, m.x + Math.cos(ang) * m.speed * dt, m.y + Math.sin(ang) * m.speed * dt);
+} else {
+if (m.type === 'golem') {
+m.fuse = 0.85;
+} else if (m.attackTimer <= 0) {
+m.attackTimer = m.attackCd;
+damagePlayer(m.dmg);
+if (m.type === 'jelly') {
+playerFreezeTimer = 1.3;
+addFloatingText(player.x, player.y - 44, 'ЗАМОРОЗКА!', '#38bdf8', 0.95, 12);
+}
+}
+}
+}
+}
+if (dungeonBoss) {
+dungeonBoss.anim += dt * 5;
+if (dungeonBoss.hitFlash > 0) dungeonBoss.hitFlash = Math.max(0, dungeonBoss.hitFlash - dt);
+const br = dungeonData.bossRoom;
+const distB = Math.hypot(player.x - dungeonBoss.x, player.y - dungeonBoss.y);
+if (distB < 850) {
+dungeonBoss.angle = Math.atan2(player.y - dungeonBoss.y, player.x - dungeonBoss.x);
+const minX = br.x + 120;
+const maxX = br.x + br.w - 120;
+dungeonBoss.x += dungeonBoss.moveDir * 135 * dt;
+if (dungeonBoss.x > maxX) { dungeonBoss.x = maxX; dungeonBoss.moveDir = -1; }
+if (dungeonBoss.x < minX) { dungeonBoss.x = minX; dungeonBoss.moveDir = 1; }
+dungeonBoss.minionTimer -= dt;
+if (dungeonBoss.minionTimer <= 0) {
+dungeonBoss.minionTimer = 6.5;
+for (let k = 0; k < 4; k++) {
+spawnDungeonMob('minion', dungeonBoss.x + (Math.random() - 0.5) * 110, dungeonBoss.y + 60);
+}
+addFloatingText(dungeonBoss.x, dungeonBoss.y - 65, 'КУСАЧКИ!', '#f43f5e', 0.9, 12);
+}
+dungeonBoss.rockTimer -= dt;
+if (dungeonBoss.rockTimer <= 0) {
+dungeonBoss.rockTimer = 1.65;
+const ang = Math.atan2(player.y - dungeonBoss.y, player.x - dungeonBoss.x);
+dungeonProjectiles.push({
+kind: 'rock',
+x: dungeonBoss.x + Math.cos(ang) * 55,
+y: dungeonBoss.y + Math.sin(ang) * 55,
+vx: Math.cos(ang) * 350,
+vy: Math.sin(ang) * 350,
+r: 18,
+dmg: 48,
+life: 3.5
+});
+}
+dungeonBoss.aoeTimer -= dt;
+if (dungeonBoss.aoeTimer <= 0) {
+dungeonBoss.aoeTimer = 3.4;
+const ang = Math.atan2(player.y - dungeonBoss.y, player.x - dungeonBoss.x);
+dungeonBossAoes.push({
+x: dungeonBoss.x + Math.cos(ang) * 70,
+y: dungeonBoss.y + Math.sin(ang) * 70,
+vx: Math.cos(ang) * 185,
+vy: Math.sin(ang) * 185,
+r: 68,
+life: 4.0,
+hitCd: 0
+});
+}
+}
+}
+for (let i = dungeonBossAoes.length - 1; i >= 0; i--) {
+const aoe = dungeonBossAoes[i];
+aoe.x += aoe.vx * dt;
+aoe.y += aoe.vy * dt;
+aoe.life -= dt;
+if (aoe.hitCd > 0) aoe.hitCd -= dt;
+if (Math.hypot(player.x - aoe.x, player.y - aoe.y) < aoe.r + player.r && aoe.hitCd <= 0) {
+aoe.hitCd = 0.85;
+damagePlayer(38);
+}
+if (aoe.life <= 0) dungeonBossAoes.splice(i, 1);
+}
+for (let i = dungeonProjectiles.length - 1; i >= 0; i--) {
+const p = dungeonProjectiles[i];
+p.x += p.vx * dt;
+p.y += p.vy * dt;
+p.life -= dt;
+if (isDungeonWall(p.x, p.y, 4)) { dungeonProjectiles.splice(i, 1); continue; }
+if (Math.hypot(player.x - p.x, player.y - p.y) < p.r + player.r) {
+playExplosion();
+damagePlayer(p.dmg);
+dungeonProjectiles.splice(i, 1);
+continue;
+}
+if (p.life <= 0) dungeonProjectiles.splice(i, 1);
+}
+for (let i = particles.length - 1; i >= 0; i--) {
+const p = particles[i];
+p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+if (p.life <= 0) particles.splice(i, 1);
+}
+for (let i = floatingTexts.length - 1; i >= 0; i--) {
+const ft = floatingTexts[i];
+ft.y -= 30 * dt; ft.life -= dt;
+if (ft.life <= 0) floatingTexts.splice(i, 1);
+}
+scoreEl.textContent = Math.floor(score);
+killsEl.textContent = kills;
+woodEl.textContent = player.wood;
+warmthEl.textContent = Math.round(player.warmth) + '%';
+if (player.grenadeCd > 0) { slot3Btn.classList.add('on-cd'); cdGrenadeEl.textContent = player.grenadeCd.toFixed(1) + 'с'; }
+else slot3Btn.classList.remove('on-cd');
+if (player.medkitCd > 0) { slot4Btn.classList.add('on-cd'); cdMedkitEl.textContent = Math.ceil(player.medkitCd) + 'с'; }
+else slot4Btn.classList.remove('on-cd');
+if (warmedBuffTimer > 0) { pistolAmmoLbl.textContent = '∞'; rifleAmmoLbl.textContent = '∞'; }
+else {
+pistolAmmoLbl.textContent = player.reloadingWeapon === 1 ? ('⟳ ' + player.reloadTimer.toFixed(1) + 'с') : (player.pistolAmmo + '/' + getMaxPistolAmmo());
+rifleAmmoLbl.textContent = player.reloadingWeapon === 2 ? ('⟳ ' + player.reloadTimer.toFixed(1) + 'с') : (player.rifleAmmo + '/' + getMaxRifleAmmo());
+}
+}
 function drawBar(x, y, width, height, ratio, fillColor) {
 ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
 ctx.fillRect(x - width / 2 - 1, y - 1, width + 2, height + 2);
@@ -3140,9 +3794,285 @@ ctx.beginPath(); ctx.arc(touchAim.cx, touchAim.cy, 19, 0, Math.PI * 2); ctx.fill
 ctx.restore();
 }
 }
+function renderDungeon() {
+if (!dungeonData) return;
+ctx.save();
+if (screenShake > 0) {
+const s = screenShake * 16;
+ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
+}
+ctx.translate(-cam.x, -cam.y);
+ctx.fillStyle = '#05070a';
+ctx.fillRect(cam.x, cam.y, W, H);
+const C = dungeonData.cell;
+const cMin = Math.max(0, Math.floor(cam.x / C) - 1);
+const cMax = Math.min(dungeonData.cols - 1, Math.floor((cam.x + W) / C) + 1);
+const rMin = Math.max(0, Math.floor(cam.y / C) - 1);
+const rMax = Math.min(dungeonData.rows - 1, Math.floor((cam.y + H) / C) + 1);
+for (let r = rMin; r <= rMax; r++) {
+for (let c = cMin; c <= cMax; c++) {
+const wx = c * C;
+const wy = r * C;
+if (dungeonData.grid[r][c] === 0) {
+ctx.fillStyle = '#12181d';
+ctx.fillRect(wx, wy, C, C);
+ctx.strokeStyle = '#1e293b';
+ctx.lineWidth = 1.5;
+ctx.strokeRect(wx + 2, wy + 2, C - 4, C - 4);
+} else {
+ctx.fillStyle = '#090c10';
+ctx.fillRect(wx, wy, C, C);
+ctx.strokeStyle = '#1e293b';
+ctx.lineWidth = 2;
+ctx.strokeRect(wx + 4, wy + 4, C - 8, C - 8);
+}
+}
+}
+for (let i = 0; i < dungeonData.slimes.length; i++) {
+const sl = dungeonData.slimes[i];
+if (sl.x < cam.x - 50 || sl.x > cam.x + W + 50 || sl.y < cam.y - 50 || sl.y > cam.y + H + 50) continue;
+ctx.fillStyle = 'rgba(20, 83, 45, 0.42)';
+ctx.beginPath(); ctx.ellipse(sl.x, sl.y, sl.r * 1.2, sl.r * 0.85, 0.3, 0, Math.PI * 2); ctx.fill();
+}
+// Выход из данжа в самом низу
+const ex = dungeonData.exitX;
+const ey = dungeonData.exitY;
+const exG = ctx.createRadialGradient(ex, ey, 6, ex, ey, 68);
+exG.addColorStop(0, 'rgba(74, 222, 128, 0.75)');
+exG.addColorStop(1, 'rgba(74, 222, 128, 0)');
+ctx.fillStyle = exG;
+ctx.beginPath(); ctx.arc(ex, ey, 68, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#dcfce7';
+ctx.font = 'bold 12px Segoe UI, sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText('▲ ВЫХОД В ЛЕС', ex, ey + 5);
+// Костры в данже
+// Верхний портал выхода в зале босса
+if (dungeonBossExit) {
+const bx = dungeonBossExit.x;
+const by = dungeonBossExit.y;
+const bR = 54 + Math.sin(dungeonBossExit.pulse) * 6;
+const bg = ctx.createRadialGradient(bx, by, 8, bx, by, bR);
+bg.addColorStop(0, 'rgba(74, 222, 128, 0.85)');
+bg.addColorStop(1, 'rgba(74, 222, 128, 0)');
+ctx.fillStyle = bg;
+ctx.beginPath(); ctx.arc(bx, by, bR, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#052e16';
+ctx.strokeStyle = '#4ade80';
+ctx.lineWidth = 4;
+ctx.beginPath(); ctx.arc(bx, by, dungeonBossExit.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+ctx.fillStyle = '#dcfce7';
+ctx.font = 'bold 12px Segoe UI, sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText('🌀 ПОРТАЛ В ЛЕС', bx, by - dungeonBossExit.r - 10);
+}
+// Сундук с наградой в зале босса
+if (dungeonRewardChest) {
+const cx = dungeonRewardChest.x;
+const cy = dungeonRewardChest.y;
+ctx.save();
+ctx.translate(cx, cy);
+if (!dungeonRewardChest.opened) {
+const cg = ctx.createRadialGradient(0, 0, 6, 0, 0, 44 + Math.sin(dungeonRewardChest.pulse) * 5);
+cg.addColorStop(0, 'rgba(251, 191, 36, 0.65)');
+cg.addColorStop(1, 'rgba(251, 191, 36, 0)');
+ctx.fillStyle = cg;
+ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.fill();
+}
+ctx.fillStyle = 'rgba(0,0,0,0.5)';
+ctx.beginPath(); ctx.ellipse(0, 16, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = dungeonRewardChest.opened ? '#451a03' : '#92400e';
+ctx.strokeStyle = '#fbbf24';
+ctx.lineWidth = 2.5;
+ctx.beginPath(); ctx.roundRect(-20, -14, 40, 28, 5); ctx.fill(); ctx.stroke();
+ctx.fillStyle = dungeonRewardChest.opened ? '#1e293b' : '#fbbf24';
+ctx.fillRect(-20, -2, 40, 4);
+ctx.fillRect(-4, -5, 8, 10);
+ctx.fillStyle = '#fde047';
+ctx.font = 'bold 11px Segoe UI, sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText(dungeonRewardChest.opened ? 'ОТКРЫТ' : '💎 НАГРАДА', 0, -22);
+ctx.restore();
+}
+// Костры в данже
+dungeonCampfires.forEach(function(cf) {
+const fl = 1 + Math.sin(cf.flicker) * 0.2;
+ctx.fillStyle = '#f97316';
+ctx.beginPath(); ctx.arc(cf.x, cf.y, 11 * fl, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#facc15';
+ctx.beginPath(); ctx.arc(cf.x, cf.y, 6 * fl, 0, Math.PI * 2); ctx.fill();
+});
+// Обитатели данжа
+dungeonUnits.forEach(function(m) {
+if (m.x < cam.x - 60 || m.x > cam.x + W + 60 || m.y < cam.y - 60 || m.y > cam.y + H + 60) return;
+ctx.save();
+ctx.translate(m.x, m.y);
+ctx.fillStyle = 'rgba(0,0,0,0.5)';
+ctx.beginPath(); ctx.ellipse(0, m.r * 0.75, m.r * 0.9, m.r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+if (m.type === 'jelly') {
+ctx.strokeStyle = '#38bdf8';
+ctx.lineWidth = 2;
+for (let t = -2; t <= 2; t++) {
+const sway = Math.sin(m.anim + t) * 4;
+ctx.beginPath(); ctx.moveTo(t * 4, 4); ctx.quadraticCurveTo(t * 5 + sway, 13, t * 4 - sway, 20); ctx.stroke();
+}
+ctx.fillStyle = m.hitFlash > 0 ? '#ffffff' : 'rgba(56, 189, 248, 0.82)';
+ctx.beginPath(); ctx.arc(0, 0, m.r, Math.PI, 0); ctx.quadraticCurveTo(m.r, 7, 0, 5); ctx.quadraticCurveTo(-m.r, 7, -m.r, 0); ctx.fill();
+ctx.fillStyle = '#fef08a';
+ctx.beginPath(); ctx.arc(-4, -3, 2, 0, Math.PI * 2); ctx.arc(4, -3, 2, 0, Math.PI * 2); ctx.fill();
+} else if (m.type === 'ogre') {
+ctx.fillStyle = m.hitFlash > 0 ? '#ffffff' : '#57534e';
+ctx.strokeStyle = '#1c1917';
+ctx.lineWidth = 2.5;
+ctx.beginPath(); ctx.ellipse(0, 0, m.r * 0.95, m.r * 1.1, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+ctx.fillStyle = '#fef08a';
+ctx.beginPath(); ctx.moveTo(-10, -14); ctx.lineTo(-16, -24); ctx.lineTo(-4, -16); ctx.moveTo(10, -14); ctx.lineTo(16, -24); ctx.lineTo(4, -16); ctx.fill();
+ctx.fillStyle = '#ef4444';
+ctx.beginPath(); ctx.arc(-6, -4, 2.5, 0, Math.PI * 2); ctx.arc(6, -4, 2.5, 0, Math.PI * 2); ctx.fill();
+} else if (m.type === 'golem') {
+const pulse = m.fuse >= 0 ? (Math.sin(performance.now() * 0.04) > 0 ? '#ef4444' : '#facc15') : '#f97316';
+ctx.fillStyle = m.hitFlash > 0 ? '#ffffff' : '#334155';
+ctx.strokeStyle = pulse;
+ctx.lineWidth = 2.5;
+ctx.beginPath(); ctx.arc(0, 0, m.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+ctx.fillStyle = pulse;
+ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+} else {
+ctx.fillStyle = m.hitFlash > 0 ? '#ffffff' : (m.type === 'minion' ? '#be123c' : '#6b21a8');
+ctx.beginPath(); ctx.arc(0, 0, m.r, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#fef08a';
+ctx.beginPath(); ctx.arc(-3.5, -2, 1.6, 0, Math.PI * 2); ctx.arc(3.5, -2, 1.6, 0, Math.PI * 2); ctx.fill();
+}
+drawBar(0, -m.r - 11, Math.max(24, m.r * 1.7), 4, m.hp / m.maxHp, '#ef4444');
+ctx.restore();
+});
+// Движущаяся AoE-волна Босса-Уродца
+dungeonBossAoes.forEach(function(aoe) {
+ctx.fillStyle = 'rgba(168, 85, 247, 0.28)';
+ctx.beginPath(); ctx.arc(aoe.x, aoe.y, aoe.r, 0, Math.PI * 2); ctx.fill();
+ctx.strokeStyle = '#e879f9';
+ctx.lineWidth = 3;
+ctx.beginPath(); ctx.arc(aoe.x, aoe.y, aoe.r, 0, Math.PI * 2); ctx.stroke();
+});
+// Босс-Уродец (много щупалец, рук и ног из одного большого тела)
+if (dungeonBoss) {
+ctx.save();
+ctx.translate(dungeonBoss.x, dungeonBoss.y);
+for (let limb = 0; limb < 14; limb++) {
+const baseA = (Math.PI * 2 / 14) * limb + Math.sin(dungeonBoss.anim * 0.4) * 0.12;
+const wave = Math.sin(dungeonBoss.anim + limb * 1.3) * 18;
+const len = limb % 2 === 0 ? 115 : 95;
+const ex = Math.cos(baseA) * len - Math.sin(baseA) * wave;
+const ey = Math.sin(baseA) * len + Math.cos(baseA) * wave;
+ctx.strokeStyle = limb % 3 === 0 ? '#7e22ce' : (limb % 3 === 1 ? '#991b1b' : '#4c1d95');
+ctx.lineWidth = limb % 2 === 0 ? 9 : 7;
+ctx.lineCap = 'round';
+ctx.beginPath();
+ctx.moveTo(Math.cos(baseA) * 38, Math.sin(baseA) * 38);
+ctx.quadraticCurveTo(Math.cos(baseA) * 75 + wave, Math.sin(baseA) * 75 - wave, ex, ey);
+ctx.stroke();
+if (limb % 3 === 1) {
+ctx.fillStyle = '#fca5a5';
+ctx.beginPath(); ctx.arc(ex, ey, 6, 0, Math.PI * 2); ctx.fill();
+}
+}
+ctx.fillStyle = dungeonBoss.hitFlash > 0 ? '#ffffff' : '#3b0764';
+ctx.strokeStyle = '#c084fc';
+ctx.lineWidth = 3.5;
+ctx.beginPath(); ctx.ellipse(0, 0, 68, 56, Math.sin(dungeonBoss.anim * 0.5) * 0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+const eyes = [
+{ x: -24, y: -14, r: 8 }, { x: 22, y: -16, r: 9 },
+{ x: 0, y: -24, r: 6 }, { x: -14, y: 8, r: 7 }, { x: 16, y: 10, r: 7 }
+];
+for (let e = 0; e < eyes.length; e++) {
+ctx.fillStyle = '#fef08a';
+ctx.beginPath(); ctx.arc(eyes[e].x, eyes[e].y, eyes[e].r, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#dc2626';
+ctx.beginPath(); ctx.arc(eyes[e].x + Math.cos(dungeonBoss.angle) * 2.5, eyes[e].y + Math.sin(dungeonBoss.angle) * 2.5, eyes[e].r * 0.48, 0, Math.PI * 2); ctx.fill();
+}
+drawBar(0, -82, 130, 8, dungeonBoss.hp / dungeonBoss.maxHp, '#c084fc');
+ctx.restore();
+}
+// Камни и осколки в данже
+dungeonProjectiles.forEach(function(p) {
+ctx.fillStyle = p.kind === 'rock' ? '#78716c' : '#94a3b8';
+ctx.strokeStyle = '#1c1917';
+ctx.lineWidth = 2;
+ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+});
+// Игрок в данже
+ctx.save();
+ctx.translate(player.x, player.y);
+ctx.rotate(player.angle);
+ctx.fillStyle = playerFreezeTimer > 0 ? '#38bdf8' : '#1d4ed8';
+ctx.strokeStyle = '#93c5fd';
+ctx.lineWidth = 1.6;
+ctx.beginPath(); ctx.ellipse(0, 0, 9.5, 13.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+ctx.fillStyle = '#fde68a';
+ctx.beginPath(); ctx.arc(1, 0, 7.5, 0, Math.PI * 2); ctx.fill();
+ctx.restore();
+drawBar(player.x, player.y - player.r - 18, 44, 5, player.hp / player.maxHp, '#4ade80');
+// Настенные факелы
+for (let i = 0; i < dungeonData.torches.length; i++) {
+const t = dungeonData.torches[i];
+if (t.x < cam.x - 180 || t.x > cam.x + W + 180 || t.y < cam.y - 180 || t.y > cam.y + H + 180) continue;
+const fl = 1 + Math.sin(t.phase) * 0.16;
+const tg = ctx.createRadialGradient(t.x, t.y, 4, t.x, t.y, 135 * fl);
+tg.addColorStop(0, 'rgba(251, 146, 60, 0.36)');
+tg.addColorStop(1, 'rgba(251, 146, 60, 0)');
+ctx.fillStyle = tg;
+ctx.beginPath(); ctx.arc(t.x, t.y, 135 * fl, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#f97316';
+ctx.beginPath(); ctx.arc(t.x, t.y, 6 * fl, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#fef08a';
+ctx.beginPath(); ctx.arc(t.x, t.y, 3 * fl, 0, Math.PI * 2); ctx.fill();
+}
+// Пули, гранаты, частицы и текст
+grenades.forEach(function(g) {
+const arcH = Math.sin((g.timer / g.duration) * Math.PI) * 35;
+ctx.fillStyle = '#22c55e';
+ctx.beginPath(); ctx.arc(g.x, g.y - arcH, 6, 0, Math.PI * 2); ctx.fill();
+});
+bullets.forEach(function(b) {
+ctx.fillStyle = b.color;
+ctx.beginPath(); ctx.arc(b.x, b.y, 3.2, 0, Math.PI * 2); ctx.fill();
+});
+particles.forEach(function(p) {
+ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+ctx.fillStyle = p.color;
+ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+});
+ctx.globalAlpha = 1;
+floatingTexts.forEach(function(ft) {
+ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife) * (ft.alphaMult || 1);
+ctx.fillStyle = ft.color;
+ctx.font = 'bold ' + (ft.fontSize || 13) + 'px Segoe UI, sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText(ft.text, ft.x, ft.y);
+});
+ctx.globalAlpha = 1;
+ctx.restore();
+// Тьма и радиус обзора (~60% экрана), в комнате босса темноты нет
+const br = dungeonData.bossRoom;
+const inBossArena = player.x >= br.x && player.x <= br.x + br.w && player.y >= br.y && player.y <= br.y + br.h + 80;
+if (!inBossArena) {
+const visionR = Math.max(W, H) * 0.34;
+const darkGrad = ctx.createRadialGradient(W / 2, H / 2, visionR * 0.45, W / 2, H / 2, visionR);
+darkGrad.addColorStop(0, 'rgba(2, 4, 8, 0)');
+darkGrad.addColorStop(0.75, 'rgba(2, 4, 8, 0.58)');
+darkGrad.addColorStop(1, 'rgba(2, 4, 8, 0.86)');
+ctx.fillStyle = darkGrad;
+ctx.fillRect(0, 0, W, H);
+}
+}
 function render() {
 if (insideHouse) {
 renderHouseInterior();
+drawTouchSticks();
+return;
+}
+if (inDungeon) {
+renderDungeon();
 drawTouchSticks();
 return;
 }
@@ -3451,6 +4381,26 @@ ctx.fillRect(obs.x - obs.r * 0.6, obs.y - 2, obs.r * 0.8, 3);
 }
 }
 }
+}
+// 7.3. Портал входа в Мрачный Данж
+if (dungeonPortal && dungeonPortal.x > cam.x - 90 && dungeonPortal.x < cam.x + W + 90 && dungeonPortal.y > cam.y - 90 && dungeonPortal.y < cam.y + H + 90) {
+ctx.save();
+ctx.translate(dungeonPortal.x, dungeonPortal.y);
+const pR = 48 + Math.sin(dungeonPortal.pulse) * 6;
+const pg = ctx.createRadialGradient(0, 0, 8, 0, 0, pR);
+pg.addColorStop(0, 'rgba(168, 85, 247, 0.75)');
+pg.addColorStop(1, 'rgba(168, 85, 247, 0)');
+ctx.fillStyle = pg;
+ctx.beginPath(); ctx.arc(0, 0, pR, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#090d16';
+ctx.strokeStyle = '#9333ea';
+ctx.lineWidth = 4;
+ctx.beginPath(); ctx.arc(0, 0, dungeonPortal.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+ctx.fillStyle = '#e9d5ff';
+ctx.font = 'bold 11px Segoe UI, sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText('🕳️ ДАНЖ', 0, -dungeonPortal.r - 10);
+ctx.restore();
 }
 // 7.5. Небольшие прочные военные ящики на мостах
 tombstones.forEach(function(ts) {
@@ -4157,8 +5107,11 @@ grenadeDmg: 0,
 medkitCd: 0,
 fireCost: 0,
 turretDmg: 0,
-turretHp: 0
+turretHp: 0,
+playerHp: 0,
+dogPower: 0
 };
+
 dragonEgg = null;
 eggRespawnTimer = 600;
 hasTurretItem = false;
@@ -4171,19 +5124,30 @@ infectedDebuff = false;
 infectTickTimer = 0;
 zombieEventTimer = 110;
 zombieEventActive = false;
-zombieEventDuration = 0;
 tombstones = new Array();
 zombieSlimeTrails = new Array();
 dogCompanion = null;
 zombiesKilledInWave = 0;
 giantRabbit = null;
 rabbitAoe = null;
+dungeonPortal = null;
+inDungeon = false;
+dungeonData = null;
+dungeonUnits = new Array();
+dungeonProjectiles = new Array();
+dungeonBoss = null;
+dungeonBossAoes = new Array();
+dungeonCampfires = new Array();
+dungeonRewardChest = null;
+dungeonBossExit = null;
+playerFreezeTimer = 0;
 upgradeModal.classList.remove('active');
 currentRunId = Date.now() + Math.random();
 score = 0;
 kills = 0;
 player.x = 3200;
 player.y = 2600;
+player.maxHp = 150;
 player.hp = player.maxHp;
 player.warmth = 65;
 player.wood = 0;
