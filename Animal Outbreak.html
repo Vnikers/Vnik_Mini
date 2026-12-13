@@ -2043,34 +2043,6 @@ dogCompanion.walkAnim += dt * 2.5;
 }
 }
 }
-if (bestTarget) {
-const tx = bestTarget.x;
-const ty = bestTarget.y;
-const d = Math.hypot(tx - dogCompanion.x, ty - dogCompanion.y);
-const ang = Math.atan2(ty - dogCompanion.y, tx - dogCompanion.x);
-dogCompanion.angle = ang;
-const reach = dogCompanion.range + (bestTarget.r || 15);
-if (d > reach) {
-dogCompanion.walkAnim += dt * 18;
-resolveMovement(dogCompanion, dogCompanion.x + Math.cos(ang) * dogCompanion.speed * dt, dogCompanion.y + Math.sin(ang) * dogCompanion.speed * dt);
-} else if (dogCompanion.attackTimer <= 0) {
-dogCompanion.attackTimer = dogCompanion.attackCd;
-if (bestType === 'unit') damageUnit(bestTarget, dogCompanion.dmg, true);
-else if (bestType === 'boss') damageBoss(dogCompanion.dmg);
-else if (bestType === 'tomb') damageTombstone(bestTarget, dogCompanion.dmg);
-}
-} else {
-const followX = player.x - Math.cos(player.angle) * 34;
-const followY = player.y - Math.sin(player.angle) * 34;
-const d = Math.hypot(followX - dogCompanion.x, followY - dogCompanion.y);
-if (d > 24) {
-const ang = Math.atan2(followY - dogCompanion.y, followX - dogCompanion.x);
-dogCompanion.angle = ang;
-dogCompanion.walkAnim += dt * 14;
-resolveMovement(dogCompanion, dogCompanion.x + Math.cos(ang) * dogCompanion.speed * dt, dogCompanion.y + Math.sin(ang) * dogCompanion.speed * dt);
-}
-}
-}
 function updateBoss(dt) {
 if (!boss) {
 bossTimer -= dt;
@@ -2178,7 +2150,7 @@ addFloatingText(boss.x, boss.y - 40, 'Дракон улетел...', '#94a3b8');
 boss = null;
 bossAoes = new Array();
 bossFireballs = new Array();
-bossTimer = BOSS_INTERVAL;
+bossTimer = 60;
 questBanner.classList.remove('active');
 }
 }
