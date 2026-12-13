@@ -162,7 +162,7 @@ function genMap(){
   for(let a=0;a<1600;a++){
     const ox=rnd(80,MAP-80),oy=rnd(80,MAP-80);
     if(ox<420||ox>MAP-420)continue;
-    if(Math.hypot(ox-MAP/2,oy-MAP/2)<200)continue;
+    if(Math.hypot(ox-MAP/2,oy-MAP/2)<310)continue;
     const t=types[(Math.random()*types.length)|0];
     let r,cr;
     if(t==='rock'){r=rnd(18,34);cr=r;}
@@ -214,7 +214,30 @@ const P={x:MAP*0.5,y:MAP*0.5,r:15,hp:150,mhp:150,angle:0,spd:265,inv:0,walk:0,
 const cam={x:0,y:0};
 let score=0,kills=0,gameOn=false,shake=0,gameTime=0,playerFaction='guard';
 let units=[],bullets=[],grenades=[],parts=[],texts=[],lightning=[];
-let houses=null;
+let houses=null,centerCamp=null;
+
+function createCenterCamp(){
+  const cx=MAP*0.5,cy=MAP*0.5;
+  const huts=[];
+  for(let i=0;i<5;i++){
+    const a=(i/5)*Math.PI*2-Math.PI/2;
+    huts.push({x:cx+Math.cos(a)*155,y:cy+Math.sin(a)*155,r:24});
+  }
+  const towerDefs=[
+    {type:'sniper',x:cx,y:cy-115,cd:2.6,range:520,dmg:140},
+    {type:'mg',x:cx+105,y:cy+70,cd:0.18,range:340,dmg:16},
+    {type:'flame',x:cx-105,y:cy+70,cd:0.08,range:175,dmg:11}
+  ];
+  return {
+    x:cx,y:cy,r:220,
+    owner:null,
+    progress:0, // от -10 (raider) до +10 (guard)
+    tickTimer:0,
+    holdTime:0,
+    huts,
+    towers:towerDefs.map(t=>({...t,state:'none',buildTime:0,buildMax:18,fireTimer:0,angle:0}))
+  };
+}
 const keys={},mouse={x:W/2,y:H/2,down:false};
 
 // ====== ФРАКЦИИ ======
@@ -524,22 +547,30 @@ function updateUnit(u,dt){
     }
   }
 
-  if(u.retarget<=0||!u.target||u.target.hp<=0){
+  if(u.retarget<=0||!u.target||(u.target.hp!==undefined&&u.target.hp<=0)){
     u.retarget=.4+Math.random()*.4;
     let best=null,bd=800;
     for(const o of units){
       if(o.faction===u.faction||o.hp<=0)continue;
       const d=Math.hypot(o.x-u.x,o.y-u.y);
-      if(d<bd){bd=d;best=o;best.isUnit=true;}
+      if(d<bd){bd=d;best=o;}
     }
     if(playerFaction!==u.faction){
       const d=Math.hypot(P.x-u.x,P.y-u.y);
-      if(d<bd){bd=d;best=P;best.isPlayer=true;}
+      if(d<bd){bd=d;best=P;}
     }
-    const eh=findNearestEnemyHouse(u);
-    if(eh){
-      const d=Math.hypot(eh.x-u.x,eh.y-u.y);
-      if(!best||d<bd*1.5){best=eh;best.isHouse=true;bd=d;}
+    if(!best&&centerCamp){
+      const distC=Math.hypot(centerCamp.x-u.x,centerCamp.y-u.y);
+      const needCapture=centerCamp.owner!==u.faction;
+      const wantDefend=(u.id%3===0)&&distC<320;
+      if(needCapture||wantDefend){
+        const a=(u.id*1.7)%6.28;
+        best={x:centerCamp.x+Math.cos(a)*85,y:centerCamp.y+Math.sin(a)*85,isPoint:true};
+      }
+    }
+    if(!best){
+      const eh=findNearestEnemyHouse(u);
+      if(eh)best=eh;
     }
     u.target=best||null;
   }
@@ -563,6 +594,13 @@ function updateUnit(u,dt){
   const d=Math.hypot(tgt.x-u.x,tgt.y-u.y);
   const ang=Math.atan2(tgt.y-u.y,tgt.x-u.x);
   u.angle=ang;
+  if(tgt.isPoint){
+    if(d>28){
+      u.walk+=dt*9;
+      resolve(u,u.x+Math.cos(ang)*u.spd*dt,u.y+Math.sin(ang)*u.spd*dt);
+    }
+    return;
+  }
   const attackRange=u.kind==='rifle'?250:34;
   if(d>attackRange){
     u.walk+=dt*9;
@@ -617,7 +655,106 @@ function damagePlayer(amt){
   const real=Math.max(1,amt-P.armor);
   P.hp=Math.max(0,P.hp-real);P.inv=.4;shake=.14;
   for(let i=0;i<5;i++)part(P.x,P.y,'#ef4444',100,.3,2);
-  if(P.hp<=0)endGame('Вы пали в бою');
+  if(P.hp<=0){
+    P.x=MAP*0.5;P.y=MAP*0.5;
+    P.hp=P.mhp;P.inv=2.5;
+    P.weapon='knife';P.ammo=0;
+    shake=.35;
+    beep(220,440,.25,.08,'triangle');
+    ftext(P.x,P.y-32,'ВОЗРОЖДЕНИЕ','#38bdf8',15);
+    for(let i=0;i<24;i++)part(P.x,P.y,'#38bdf8',140,.6,3);
+  }
+}
+
+// ====== ОБНОВЛЕНИЕ ЦЕНТРАЛЬНОГО ЛАГЕРЯ ======
+function updateCenterCamp(dt){
+  const cc=centerCamp;
+  let guardCnt=0,raiderCnt=0;
+  if(Math.hypot(P.x-cc.x,P.y-cc.y)<=cc.r){
+    if(playerFaction==='guard')guardCnt++;else raiderCnt++;
+  }
+  for(const u of units){
+    if(u.hp<=0)continue;
+    if(Math.hypot(u.x-cc.x,u.y-cc.y)<=cc.r){
+      if(u.faction==='guard')guardCnt++;else raiderCnt++;
+    }
+  }
+  if(guardCnt!==raiderCnt){
+    cc.tickTimer+=dt;
+    if(cc.tickTimer>=2.0){
+      cc.tickTimer=0;
+      const dir=guardCnt>raiderCnt?1:-1;
+      const prevOwner=cc.owner;
+      cc.progress=clamp(cc.progress+dir,-10,10);
+      if(cc.progress===10&&cc.owner!=='guard'){
+        cc.owner='guard';cc.holdTime=0;
+        ftext(cc.x,cc.y-40,'ЛАГЕРЬ ЗАХВАЧЕН!','#fbbf24',16);
+      }else if(cc.progress===-10&&cc.owner!=='raider'){
+        cc.owner='raider';cc.holdTime=0;
+        ftext(cc.x,cc.y-40,'ЛАГЕРЬ ЗАХВАЧЕН!','#4ade80',16);
+      }else if(prevOwner&&Math.abs(cc.progress)<10){
+        cc.owner=null;cc.holdTime=0;
+        cc.towers.forEach(t=>{t.state='none';t.buildTime=0;});
+      }
+    }
+  }else{
+    cc.tickTimer=0;
+  }
+
+  if(!cc.owner)return;
+  cc.holdTime+=dt;
+
+  cc.towers.forEach((t,idx)=>{
+    const unlockTime=idx===0?0:(idx*60); // 1-я сразу, 2-я со 2-й минуты, 3-я с 3-й минуты
+    if(t.state==='none'&&cc.holdTime>=unlockTime){
+      t.state='building';t.buildTime=0;
+    }
+    if(t.state==='building'){
+      t.buildTime+=dt;
+      if(Math.random()<0.25)part(t.x+rnd(-10,10),t.y+rnd(-10,10),'#fbbf24',45,.35,2);
+      if(t.buildTime>=t.buildMax){
+        t.state='ready';
+        ftext(t.x,t.y-25,t.type==='sniper'?'СНАЙПЕР-ВЫШКА':t.type==='mg'?'ПУЛЕМЁТ-ВЫШКА':'ОГНЕМЁТ-ВЫШКА','#fbbf24',12);
+      }
+    }else if(t.state==='ready'){
+      if(t.fireTimer>0)t.fireTimer-=dt;
+      let target=null,bd=t.range;
+      for(const u of units){
+        if(u.faction===cc.owner||u.hp<=0)continue;
+        const d=Math.hypot(u.x-t.x,u.y-t.y);
+        if(d<bd){bd=d;target=u;}
+      }
+      if(playerFaction!==cc.owner){
+        const d=Math.hypot(P.x-t.x,P.y-t.y);
+        if(d<bd){bd=d;target=P;}
+      }
+      if(target){
+        t.angle=Math.atan2(target.y-t.y,target.x-t.x);
+        if(t.fireTimer<=0){
+          t.fireTimer=t.cd;
+          const col=cc.owner==='guard'?'#fbbf24':'#4ade80';
+          if(t.type==='sniper'){
+            bullets.push({x:t.x+Math.cos(t.angle)*18,y:t.y+Math.sin(t.angle)*18,
+              vx:Math.cos(t.angle)*2200,vy:Math.sin(t.angle)*2200,dmg:t.dmg,life:.45,from:cc.owner,color:'#f43f5e'});
+            beep(880,140,.18,.07,'sawtooth');
+          }else if(t.type==='mg'){
+            const a=t.angle+rnd(-.08,.08);
+            bullets.push({x:t.x+Math.cos(t.angle)*16,y:t.y+Math.sin(t.angle)*16,
+              vx:Math.cos(a)*1300,vy:Math.sin(a)*1300,dmg:t.dmg,life:.45,from:cc.owner,color:col});
+            beep(520,180,.04,.03,'square');
+          }else if(t.type==='flame'){
+            for(let k=0;k<3;k++){
+              const a=t.angle+rnd(-.32,.32);
+              const spd=rnd(260,380);
+              part(t.x+Math.cos(t.angle)*14,t.y+Math.sin(t.angle)*14,k%2?'#f97316':'#facc15',120,.42,5.5);
+              bullets.push({x:t.x+Math.cos(t.angle)*14,y:t.y+Math.sin(t.angle)*14,
+                vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,dmg:t.dmg,life:.48,from:cc.owner,color:'#f97316'});
+            }
+          }
+        }
+      }
+    }
+  });
 }
 
 // ====== ОБНОВЛЕНИЕ ======
@@ -688,6 +825,7 @@ function update(dt){
     }
   }
 
+  if(centerCamp)updateCenterCamp(dt);
   for(let i=units.length-1;i>=0;i--)updateUnit(units[i],dt);
   updateBloodGibs(dt);
 
@@ -841,6 +979,95 @@ function drawObstacle(o){
     x.globalAlpha=1;
   }
 }
+function drawCenterCamp(){
+  const cc=centerCamp;
+  const px=cc.x-cam.x,py=cc.y-cam.y;
+  if(px<-320||px>W+320||py<-320||py>H+320)return;
+
+  const ratio=Math.abs(cc.progress)/10;
+  const isGuard=cc.progress>0;
+  const rgb=isGuard?'217,119,6':cc.progress<0?'34,197,94':'148,163,184';
+  const alpha=cc.progress===0?0.12:(0.14+ratio*0.38);
+
+  // Сияющая зона захвата
+  const grad=x.createRadialGradient(px,py,20,px,py,cc.r);
+  grad.addColorStop(0,'rgba('+rgb+','+(alpha*1.35)+')');
+  grad.addColorStop(0.75,'rgba('+rgb+','+alpha+')');
+  grad.addColorStop(1,'rgba('+rgb+',0)');
+  x.fillStyle=grad;
+  x.beginPath();x.arc(px,py,cc.r,0,6.28);x.fill();
+
+  // Внешний контур зоны
+  x.strokeStyle='rgba('+rgb+','+(0.35+ratio*0.65)+')';
+  x.lineWidth=3;x.setLineDash([12,8]);
+  x.beginPath();x.arc(px,py,cc.r,0,6.28);x.stroke();
+  x.setLineDash([]);
+
+  // Шкала тиков захвата в центре
+  if(cc.progress!==0&&ratio<1){
+    x.fillStyle='rgba(0,0,0,0.65)';x.fillRect(px-45,py-6,90,8);
+    x.fillStyle='rgb('+rgb+')';x.fillRect(px-45,py-6,90*ratio,8);
+  }
+
+  // 5 домиков лагеря с проходами между ними
+  const roofCol=ratio===1?(isGuard?'#b45309':'#16a34a'):'rgba('+rgb+','+(0.35+ratio*0.65)+')';
+  const wallCol=ratio===1?(isGuard?'#78350f':'#14532d'):'#334155';
+  for(const h of cc.huts){
+    const hx=h.x-cam.x,hy=h.y-cam.y;
+    x.fillStyle='rgba(0,0,0,0.35)';x.beginPath();x.ellipse(hx,hy+14,28,11,0,0,6.28);x.fill();
+    x.fillStyle=wallCol;x.strokeStyle='#1e293b';x.lineWidth=2;
+    x.beginPath();x.roundRect(hx-18,hy-12,36,28,4);x.fill();x.stroke();
+    x.fillStyle=roofCol;
+    x.beginPath();x.moveTo(hx-22,hy-12);x.lineTo(hx,hy-30);x.lineTo(hx+22,hy-12);x.closePath();x.fill();
+  }
+
+  // 3 вышки по контуру
+  for(const t of cc.towers){
+    if(t.state==='none')continue;
+    const tx=t.x-cam.x,ty=t.y-cam.y;
+    const p=t.state==='ready'?1:Math.min(1,t.buildTime/t.buildMax);
+
+    // Этап 1: фундамент (0..33%)
+    x.fillStyle='rgba(0,0,0,0.4)';x.beginPath();x.arc(tx,ty+4,16,0,6.28);x.fill();
+    x.fillStyle='#475569';x.strokeStyle='#1e293b';x.lineWidth=2;
+    x.beginPath();x.arc(tx,ty,14,0,6.28);x.fill();x.stroke();
+
+    // Этап 2: корпус вышки (33..66%)
+    if(p>0.33){
+      const sc=Math.min(1,(p-0.33)/0.33);
+      x.fillStyle=isGuard?'#92400e':'#166534';
+      x.beginPath();x.arc(tx,ty,10*sc,0,6.28);x.fill();
+    }
+
+    // Этап 3: турель/ствол (66..100%)
+    if(p>0.66){
+      x.save();x.translate(tx,ty);x.rotate(t.angle);
+      if(t.type==='sniper'){
+        x.fillStyle='#0f172a';x.fillRect(-4,-3,8,6);
+        x.fillStyle='#e2e8f0';x.fillRect(4,-1.5,18,3);
+        x.fillStyle='#f43f5e';x.fillRect(10,-2.5,4,1.5);
+      }else if(t.type==='mg'){
+        x.fillStyle='#1e293b';x.fillRect(-5,-4,10,8);
+        x.fillStyle='#94a3b8';x.fillRect(5,-3,11,2);x.fillRect(5,1,11,2);
+      }else{
+        x.fillStyle='#7c2d12';x.fillRect(-5,-4,10,8);
+        x.fillStyle='#ea580c';x.fillRect(5,-3,10,6);
+        x.fillStyle='#facc15';x.fillRect(15,-2,3,4);
+      }
+      x.restore();
+    }
+
+    // Анимация колотящего молоточка при постройке
+    if(t.state==='building'){
+      const swing=Math.sin(gameTime*14)*0.65;
+      x.save();x.translate(tx+12,ty-12);x.rotate(swing);
+      x.fillStyle='#92400e';x.fillRect(-1.5,-10,3,12);
+      x.fillStyle='#cbd5e1';x.fillRect(-5,-13,10,4);
+      x.restore();
+    }
+  }
+}
+
 function drawHouse(h){
   const px=h.x-cam.x,py=h.y-cam.y;
   if(px<-80||px>W+80||py<-80||py>H+80)return;
@@ -1042,6 +1269,10 @@ function drawMinimap(){
   x.fillStyle='rgba(8,16,12,0.85)';x.fillRect(mx,my,mw,mh);
   x.strokeStyle='rgba(134,239,172,0.5)';x.lineWidth=1.5;x.strokeRect(mx,my,mw,mh);
   const sc=mw/MAP;
+  if(centerCamp){
+    x.fillStyle=centerCamp.owner==='guard'?'#b45309':centerCamp.owner==='raider'?'#16a34a':'rgba(255,255,255,0.25)';
+    x.beginPath();x.arc(mx+centerCamp.x*sc,my+centerCamp.y*sc,centerCamp.r*sc,0,6.28);x.fill();
+  }
   for(const side in houses){
     for(const h of houses[side]){
       if(h.hp<=0)continue;
@@ -1060,6 +1291,7 @@ function render(){
   if(shake>0){const s=shake*8;x.translate(rnd(-s,s),rnd(-s,s));}
   drawGround();
   drawProps();
+  if(centerCamp)drawCenterCamp();
   for(const side in houses)for(const h of houses[side])if(h.hp>0)drawHouse(h);
   const drawList=[];
   for(const u of units)drawList.push({y:u.y,fn:()=>drawUnit(u)});
@@ -1102,7 +1334,7 @@ function startGame(faction){
   factionUpgrades.raider={dmg:0,hp:0,armor:0,regen:0};
   score=0;kills=0;gameTime=0;
   units=[];bullets=[];grenades=[];parts=[];texts=[];blood=[];gibs=[];pickups=[];lightning=[];
-  genMap();houses=createHouses();
+  genMap();houses=createHouses();centerCamp=createCenterCamp();
   cam.x=P.x-W/2;cam.y=P.y-H/2;
   overEl.classList.remove('active');menuEl.classList.remove('active');
   gameOn=true;
@@ -1127,7 +1359,7 @@ function loop(now){
   if(houses)render();
   requestAnimationFrame(loop);
 }
-genMap();houses=createHouses();
+genMap();houses=createHouses();centerCamp=createCenterCamp();
 menuEl.classList.add('active');
 requestAnimationFrame(loop);
 })();
