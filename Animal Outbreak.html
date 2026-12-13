@@ -1161,7 +1161,9 @@ rabbitsKilled: 0,
 pistolAmmo: 12,
 rifleAmmo: 45,
 reloadTimer: 0,
-reloadingWeapon: 0
+reloadingWeapon: 0,
+pistolSpread: 0,
+isMoving: false
 };
 let units = new Array();
 let bullets = new Array();
@@ -2374,8 +2376,10 @@ player.pistolAmmo--;
 player.fireTimer = 0.22;
 player.muzzleFlash = 0.06;
 playPistol();
-const spreadFactor = Math.min(0.08, Math.max(0, (distToAim - 120) / 5500));
+const moveSpread = player.isMoving ? 0.065 : 0;
+const spreadFactor = Math.min(0.08, Math.max(0, (distToAim - 120) / 5500)) + player.pistolSpread + moveSpread;
 const finalAngle = player.angle + (Math.random() - 0.5) * spreadFactor;
+player.pistolSpread = Math.min(0.18, player.pistolSpread + 0.045);
 const spd = 1150;
 bullets.push({
 x: player.x + Math.cos(player.angle) * 22,
@@ -2838,6 +2842,7 @@ if (dungeonPortal) dungeonPortal.pulse += dt * 4;
 if (playerFreezeTimer > 0) playerFreezeTimer = Math.max(0, playerFreezeTimer - dt);
 if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
 if (player.fireTimer > 0) player.fireTimer = Math.max(0, player.fireTimer - dt);
+if (player.pistolSpread > 0) player.pistolSpread = Math.max(0, player.pistolSpread - dt * 0.35);
 if (player.muzzleFlash > 0) player.muzzleFlash = Math.max(0, player.muzzleFlash - dt);
 if (player.grenadeCd > 0) player.grenadeCd = Math.max(0, player.grenadeCd - dt);
 if (player.medkitCd > 0) player.medkitCd = Math.max(0, player.medkitCd - dt);
@@ -2929,6 +2934,7 @@ if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
 if (touchMove.id !== null) { mx = touchMove.dx; my = touchMove.dy; }
 }
 const len = Math.hypot(mx, my);
+player.isMoving = len > 0;
 if (insideHouse) {
 if (len > 0) {
 mx /= Math.max(1, len);
@@ -3392,6 +3398,7 @@ if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
 if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
 if (touchMove.id !== null) { mx = touchMove.dx; my = touchMove.dy; }
 const len = Math.hypot(mx, my);
+player.isMoving = len > 0;
 if (len > 0) {
 mx /= Math.max(1, len);
 my /= Math.max(1, len);
