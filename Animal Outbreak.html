@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Vnik Mini Games — Лесная Сеча: Выживание</title>
+<title>Vnik Mini Games</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -544,10 +544,11 @@ function initAudio() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) audioCtx = new AC();
   }
-  if (audioCtx && audioCtx.state === 'suspended') {
+  if (!audioCtx) return;
+  if (audioCtx.state === 'suspended') {
     audioCtx.resume().catch(function() {});
   }
-  if (audioCtx && !audioCtx._unlocked) {
+  if (!audioCtx._unlocked && audioCtx.state === 'running') {
     try {
       const buf = audioCtx.createBuffer(1, 1, 22050);
       const src = audioCtx.createBufferSource();
@@ -558,6 +559,9 @@ function initAudio() {
     } catch (e) {}
   }
 }
+['touchstart', 'touchend', 'pointerdown', 'mousedown', 'keydown'].forEach(function(evt) {
+  window.addEventListener(evt, initAudio, { capture: true, passive: true });
+});
 
 function playTone(type, f1, f2, dur, vol, isMusic) {
   if (!audioCtx) return;
@@ -1233,22 +1237,20 @@ fontSize: fontSize || 13
 });
 }
 function getMaxPistolAmmo() {
-if (player.rabbitsKilled === 0) return Infinity;
 return Math.max(1, 12 - Math.floor(player.rabbitsKilled / 5));
 }
 function getMaxRifleAmmo() {
-if (player.rabbitsKilled === 0) return Infinity;
 return Math.max(1, 45 - player.rabbitsKilled);
 }
 function startReload(weaponId) {
-if (player.reloadTimer > 0 || player.rabbitsKilled === 0 || warmedBuffTimer > 0) return;
+if (player.reloadTimer > 0 || warmedBuffTimer > 0) return;
 const maxA = weaponId === 1 ? getMaxPistolAmmo() : getMaxRifleAmmo();
 const curA = weaponId === 1 ? player.pistolAmmo : player.rifleAmmo;
 if (curA >= maxA) return;
-player.reloadTimer = 2.0;
+player.reloadTimer = 1.0;
 player.reloadingWeapon = weaponId;
-playTone('triangle', 320, 520, 0.18, 0.06, false);
-addFloatingText(player.x, player.y - 34, 'Перезарядка...', '#93c5fd', 0.9, 12);
+playTone('triangle', 340, 580, 0.14, 0.08, false);
+setTimeout(function() { playTone('sine', 520, 740, 0.12, 0.07, false); }, 140);
 }
 function addBloodSplatter(x, y, count, spread) {
 const cell = getCellIndex(x, y);
@@ -1435,18 +1437,15 @@ spawnParticle(u.x, u.y, '#b91c1c', 175, 0.42, 2.2);
 }
 if (u.faction === 'rabbit') {
 if (fromPlayer) {
-const wasInfinite = player.rabbitsKilled === 0;
 player.rabbitsKilled++;
-const maxP = getMaxPistolAmmo();
-const maxR = getMaxRifleAmmo();
-if (wasInfinite) {
-player.pistolAmmo = maxP;
-player.rifleAmmo = maxR;
-} else {
-player.pistolAmmo = Math.min(player.pistolAmmo, maxP);
-player.rifleAmmo = Math.min(player.rifleAmmo, maxR);
+const hpPenalty = Math.max(1, Math.round(player.maxHp * 0.05));
+player.hp = Math.max(0, player.hp - hpPenalty);
+score = Math.max(0, score - 100);
+playHitSound();
+addFloatingText(u.x, u.y - 18, '-' + hpPenalty + ' HP  -100 очков', '#ef4444', 0.95, 12);
+if (player.hp <= 0) {
+endGame();
 }
-addFloatingText(u.x, u.y - 16, '- дружелюбие', '#ef4444', 0.62, 10);
 }
 return;
 }
@@ -1495,7 +1494,7 @@ if (player.reloadTimer > 0) return;
 const distToAim = Math.hypot(worldMouseX - player.x, worldMouseY - player.y);
 if (player.weapon === 1) {
 if (player.fireTimer > 0) return;
-const needAmmo1 = player.rabbitsKilled > 0 && warmedBuffTimer <= 0;
+const needAmmo1 = warmedBuffTimer <= 0;
 if (needAmmo1) {
 if (player.pistolAmmo <= 0) {
 startReload(1);
@@ -1526,7 +1525,7 @@ startReload(1);
 }
 } else if (player.weapon === 2) {
 if (player.fireTimer > 0) return;
-const needAmmo2 = player.rabbitsKilled > 0 && warmedBuffTimer <= 0;
+const needAmmo2 = warmedBuffTimer <= 0;
 if (needAmmo2) {
 if (player.rifleAmmo <= 0) {
 startReload(2);
@@ -2290,7 +2289,7 @@ houseCostLbl.textContent = player.wood + '/' + HOUSE_WOOD_COST + ' 🪵';
 slot6Btn.classList.remove('active');
 slot6Btn.classList.toggle('ready-fire', player.wood >= HOUSE_WOOD_COST);
 }
-if (player.rabbitsKilled === 0 || warmedBuffTimer > 0) {
+if (warmedBuffTimer > 0) {
 pistolAmmoLbl.textContent = '∞';
 rifleAmmoLbl.textContent = '∞';
 } else {
