@@ -3,25 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Протофеи vs Гопноблюды</title>
+<title>GFPB</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{position:fixed;inset:0;overflow:hidden;background:#0a1710;font-family:'Segoe UI',Tahoma,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
   canvas{position:fixed;inset:0;display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
-  #top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:10;gap:6px;flex-wrap:wrap}
-  .pill{background:rgba(10,20,14,.88);border:1px solid rgba(134,239,172,.35);padding:5px 12px;border-radius:10px;color:#dcfce7;font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+  #top{position:fixed;top:10px;left:10px;display:flex;flex-direction:column;gap:4px;pointer-events:none;z-index:10}
+  .pill{background:rgba(10,20,14,.65);border:1px solid rgba(134,239,172,.28);padding:5px 11px;border-radius:10px;color:#dcfce7;font-size:12px;font-weight:600;display:flex;align-items:center;gap:9px;flex-wrap:wrap;backdrop-filter:blur(4px)}
   .pill b{color:#fbbf24}
-  #bottom{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:15;max-width:calc(100vw - 12px);background:rgba(8,16,12,.92);border:1px solid rgba(134,239,172,.35);padding:6px 8px;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.7)}
-  .slot{position:relative;width:64px;height:54px;border-radius:11px;background:rgba(18,32,24,.92);border:2px solid rgba(148,163,184,.28);color:#e2e8f0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:700;cursor:pointer;transition:transform .08s,border-color .15s,background .15s}
-  .slot:hover{border-color:rgba(134,239,172,.65)}
-  .slot:active{transform:scale(.95)}
-  .slot.active{border-color:#4ade80;background:rgba(34,197,94,.22);box-shadow:0 0 14px rgba(74,222,128,.35)}
-  .slot .k{position:absolute;top:2px;left:4px;font-size:9px;font-weight:800;color:#86efac;background:rgba(0,0,0,.5);padding:1px 4px;border-radius:3px}
-  .slot .ic{font-size:17px;line-height:1;margin-top:4px}
-  .slot .nm{font-size:9px;font-weight:700;color:#cbd5e1}
-  .slot .sub{font-size:8px;font-weight:700;color:#fbbf24}
-  .slot .cd{position:absolute;inset:0;background:rgba(0,0,0,.74);display:none;align-items:center;justify-content:center;border-radius:9px;font-size:13px;font-weight:800;color:#fbbf24}
-  .slot.on-cd .cd{display:flex}
+  #brand{font-size:14px;font-weight:900;letter-spacing:2px;color:#4ade80}
+  #bottom{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:15;background:rgba(10,20,14,.28);border:1px solid rgba(255,255,255,.16);padding:6px 10px;border-radius:14px;backdrop-filter:blur(4px)}
+  .act-btn{position:relative;min-width:86px;height:40px;padding:0 12px;border-radius:10px;background:rgba(15,28,20,.38);border:1px solid rgba(255,255,255,.22);color:#f8fafc;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;transition:transform .08s,background .15s}
+  .act-btn:active{transform:scale(.95)}
+  .act-btn b{color:#4ade80;font-size:13px}
+  .act-btn small{color:#fbbf24;font-size:11px}
+  .act-btn .cd{position:absolute;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;border-radius:9px;font-size:13px;font-weight:800;color:#fbbf24}
+  .act-btn.on-cd .cd{display:flex}
   #upg{position:fixed;inset:0;background:rgba(5,10,8,.88);display:none;flex-direction:column;justify-content:center;align-items:center;z-index:30;backdrop-filter:blur(10px);padding:16px}
   #upg.active{display:flex}
   .panel{width:100%;max-width:460px;max-height:90vh;overflow-y:auto;background:linear-gradient(180deg,rgba(20,32,24,.98),rgba(10,18,13,.99));border:1px solid rgba(251,191,36,.55);border-radius:18px;padding:18px 16px;box-shadow:0 14px 44px rgba(0,0,0,.85);text-align:left}
