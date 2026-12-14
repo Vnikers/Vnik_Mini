@@ -1911,13 +1911,13 @@ function startGame(faction){
   spawnWave(1);
   if(musicEnabled)startMusic();
 }
-let rulesShown=false;
+window.rulesShown=false;
 restartBtn.onclick=()=>{
-  if(rulesShown){const r=document.getElementById('rules-text');if(r)r.style.display='none';}
+  if(window.rulesShown){const r=document.getElementById('rules-text');if(r)r.style.display='none';}
   menuEl.classList.add('active');stopMusic();
 };
-pickBrown.onclick=()=>{rulesShown=true;startGame('guard');};
-pickGreen.onclick=()=>{rulesShown=true;startGame('raider');};
+pickBrown.onclick=()=>{window.rulesShown=true;startGame('guard');};
+pickGreen.onclick=()=>{window.rulesShown=true;startGame('raider');};
 
 let last=performance.now();
 function loop(now){
