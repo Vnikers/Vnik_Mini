@@ -788,7 +788,7 @@ function damagePlayer(amt){
   if(P.hp<=0){
     P.x=MAP*0.5;P.y=MAP*0.5;
     P.hp=P.mhp;P.inv=2.5;
-    P.weapon='knife';P.ammo=0;
+    P.weapon='spear';P.ammo=0;P.rockets=0;
     shake=.35;
     beep(220,440,.25,.08,'triangle');
     ftext(P.x,P.y-32,'ВОЗРОЖДЕНИЕ','#38bdf8',15);
@@ -1912,12 +1912,14 @@ function startGame(faction){
   if(musicEnabled)startMusic();
 }
 window.rulesShown=false;
+let rulesShown=false;
 restartBtn.onclick=()=>{
-  if(window.rulesShown){const r=document.getElementById('rules-text');if(r)r.style.display='none';}
+  if(rulesShown){const r=document.getElementById('rules-text');if(r)r.style.display='none';}
   menuEl.classList.add('active');stopMusic();
 };
-pickBrown.onclick=()=>{window.rulesShown=true;startGame('guard');};
-pickGreen.onclick=()=>{window.rulesShown=true;startGame('raider');};
+pickBrown.onclick=()=>{rulesShown=true;startGame('guard');};
+pickGreen.onclick=()=>{rulesShown=true;startGame('raider');};
+
 
 let last=performance.now();
 function loop(now){
