@@ -220,6 +220,57 @@
       box-shadow: 0 0 14px rgba(192, 132, 252, 0.8);
     }
 
+    /* --- МОБИЛЬНЫЙ D-PAD --- */
+    .dpad {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 6;
+      display: none;
+      grid-template-columns: repeat(3, 64px);
+      grid-template-rows: repeat(3, 64px);
+      gap: 8px;
+      pointer-events: none;
+    }
+    .dpad.visible { display: grid; }
+    .dpad-btn {
+      pointer-events: auto;
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      border: 1.5px solid rgba(152, 144, 255, 0.55);
+      background: rgba(26, 21, 50, 0.35);
+      backdrop-filter: blur(6px);
+      color: #e8e6ff;
+      font-size: 1.6rem;
+      font-weight: 800;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow:
+        0 0 0 1px rgba(56, 189, 248, 0.15) inset,
+        0 0 18px rgba(56, 189, 248, 0.35),
+        0 6px 14px rgba(6, 4, 15, 0.55);
+      transition: transform 0.08s ease, background 0.12s ease, box-shadow 0.12s ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+    .dpad-btn:active,
+    .dpad-btn.pressed {
+      transform: scale(0.92);
+      background: rgba(56, 189, 248, 0.28);
+      box-shadow:
+        0 0 0 1px rgba(192, 132, 252, 0.45) inset,
+        0 0 26px rgba(192, 132, 252, 0.75),
+        0 4px 10px rgba(6, 4, 15, 0.6);
+    }
+    .dpad-btn.up    { grid-column: 2; grid-row: 1; }
+    .dpad-btn.left  { grid-column: 1; grid-row: 2; }
+    .dpad-btn.right { grid-column: 3; grid-row: 2; }
+    .dpad-btn.down  { grid-column: 2; grid-row: 3; }
+
     footer {
       position: fixed;
       bottom: 14px;
@@ -274,6 +325,13 @@
     </div>
   </div>
 
+  <!-- Мобильный D-PAD -->
+  <div class="dpad" id="dpad">
+    <button class="dpad-btn up"    data-dir="up"    aria-label="Вверх">▲</button>
+    <button class="dpad-btn left"  data-dir="left"  aria-label="Влево">◀</button>
+    <button class="dpad-btn right" data-dir="right" aria-label="Вправо">▶</button>
+    <button class="dpad-btn down"  data-dir="down"  aria-label="Вниз">▼</button>
+  </div>
 
   <script>
     /* --- ЗВУКОВОЙ СИНТЕЗАТОР --- */
@@ -480,6 +538,7 @@
       gameRunning = true;
       overlay.classList.add('hidden');
       audio.startMusic();
+      showDpadIfTouch();
     }
 
     startBtn.addEventListener('click', (e) => {
@@ -524,6 +583,47 @@
       else if ((k === 'enter' || k === ' ') && !gameRunning) { e.preventDefault(); startGame(); }
     });
 
+    /* --- МОБИЛЬНЫЙ D-PAD --- */
+    const dpad = document.getElementById('dpad');
+    const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+
+    function showDpadIfTouch() {
+      if (isTouchDevice || window.innerWidth <= 820) {
+        dpad.classList.add('visible');
+      }
+    }
+    showDpadIfTouch();
+    window.addEventListener('resize', showDpadIfTouch);
+
+    const dirMap = {
+      up:    [0, -1],
+      down:  [0, 1],
+      left:  [-1, 0],
+      right: [1, 0]
+    };
+
+    dpad.querySelectorAll('.dpad-btn').forEach(btn => {
+      const key = btn.dataset.dir;
+      const [nx, ny] = dirMap[key];
+      const press = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        queueDir(nx, ny);
+        btn.classList.add('pressed');
+        if (navigator.vibrate) navigator.vibrate(8);
+      };
+      const release = (e) => {
+        e.preventDefault();
+        btn.classList.remove('pressed');
+      };
+      btn.addEventListener('touchstart', press, { passive: false });
+      btn.addEventListener('touchend', release, { passive: false });
+      btn.addEventListener('touchcancel', release, { passive: false });
+      btn.addEventListener('mousedown', press);
+      btn.addEventListener('mouseup', release);
+      btn.addEventListener('mouseleave', release);
+    });
+
     /* --- ПЛАВАЮЩИЙ СЕНСОРНЫЙ СТИК (НЕ БЛОКИРУЕТ КНОПКИ) --- */
     const stickBase = document.getElementById('stickBase');
     const stickKnob = document.getElementById('stickKnob');
@@ -533,6 +633,7 @@
     window.addEventListener('touchstart', (e) => {
       if (!gameRunning) return;
       if (e.target.closest('button')) return;
+      if (e.target.closest('.dpad')) return;
       if (touchId !== null) return;
       const t = e.changedTouches[0];
       touchId = t.identifier;
