@@ -2714,9 +2714,27 @@ function drawPickups(){
     x.save();x.translate(px,py+bob);
     x.fillStyle='rgba(0,0,0,0.4)';x.beginPath();x.ellipse(0,8,10,4,0,0,6.28);x.fill();
     if(pk.type==='rifle'){
-      x.fillStyle='#1e293b';x.fillRect(-11,-2,22,4);
-      x.fillStyle='#475569';x.fillRect(-6,2,4,6);
-      x.fillStyle='#38bdf8';x.fillRect(9,-2,3,4);
+      // Мягкая подсветка под автоматом
+      x.fillStyle='rgba(56,189,248,0.22)';
+      x.beginPath();x.arc(0,0,15,0,6.28);x.fill();
+      // Приклад
+      x.fillStyle='#78350f';
+      x.beginPath();x.moveTo(-16,-2);x.lineTo(-9,-2);x.lineTo(-9,2.5);x.lineTo(-16,4.5);x.closePath();x.fill();
+      // Пистолетная рукоять и изогнутый рожок
+      x.fillStyle='#334155';
+      x.fillRect(-7,2,3.5,5.5);
+      x.beginPath();x.moveTo(-1,2);x.lineTo(2.5,2);x.lineTo(4.5,9);x.lineTo(1,9.5);x.closePath();x.fill();
+      // Ствольная коробка и цевьё
+      x.fillStyle='#1e293b';
+      x.fillRect(-9,-2.5,18,4.8);
+      x.fillStyle='#92400e';
+      x.fillRect(2,-2,7,4.2);
+      // Прицел сверху и длинный ствол с дулом
+      x.fillStyle='#64748b';
+      x.fillRect(-4,-4.5,6,2);
+      x.fillRect(9,-1.3,8,2.4);
+      x.fillStyle='#38bdf8';
+      x.fillRect(15,-1.8,2.5,3.4);
     }else if(pk.type==='pistol'){
       x.fillStyle='#1e293b';x.fillRect(-8,-3,14,4);
       x.fillStyle='#475569';x.fillRect(-6,1,4,6);
