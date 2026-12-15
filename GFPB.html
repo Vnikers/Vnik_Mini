@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>GFPB — Фронт Протофеев и Гопноблюдов</title>
+<title>GFPB</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{position:fixed;inset:0;overflow:hidden;background:#0a1710;font-family:'Segoe UI',Tahoma,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -120,7 +120,7 @@
 <div id="menu" class="overlay active">
   <div class="panel">
     <h1>GFPB</h1>
-    <div class="sub">ФРОНТ ПРОТОФЕЕВ И ГОПНОБЛЮДОВ</div>
+    <div class="sub">GOZ FENUM · POF BPO</div>
     <div class="menu-block">
       <b>ЦЕЛЬ:</b> выдержать 50 волн и разрушить все 10 баз противника.<br>
       <b>Центр:</b> захватите центральный штабик — через 60 с удержания оттуда выйдет танк в сторону врага, а через 30 с позади появится пикап с пулемётом (F — сесть/выйти, WASD — езда, мышь — огонь).<br>
@@ -311,11 +311,11 @@ function createOutposts(){
 const keys={},mouse={x:W/2,y:H/2,down:false};
 
 const FACCOL={
-  guard:{jacket:'#b45309',jacketDark:'#92400e',helmet:'#78350f',boots:'#1c1917',pants:'#78350f',label:'Протофеи'},
-  raider:{jacket:'#16a34a',jacketDark:'#15803d',helmet:'#1c1917',boots:'#1c1917',pants:'#166534',label:'Гопноблюды'}
+  guard:{jacket:'#b45309',jacketDark:'#92400e',helmet:'#78350f',boots:'#1c1917',pants:'#78350f',label:'Goz Fenum'},
+  raider:{jacket:'#16a34a',jacketDark:'#15803d',helmet:'#1c1917',boots:'#1c1917',pants:'#166534',label:'Pof Bpo'}
 };
-pickBrown.innerHTML='<span class="pick-title">ПРОТОФЕИ</span><span class="pick-desc">Защитники. Надёжная броня, устойчивые окопы, размеренный натиск.</span>';
-pickGreen.innerHTML='<span class="pick-title">ГОПНОБЛЮДЫ</span><span class="pick-desc">Налётчики. Дерзкие атаки, дешёвое оружие, быстрый захват точек.</span>';
+pickBrown.innerHTML='<span class="pick-title">GOZ FENUM</span><span class="pick-desc">Защитники. Надёжная броня, устойчивые окопы, размеренный натиск.</span>';
+pickGreen.innerHTML='<span class="pick-title">POF BPO</span><span class="pick-desc">Налётчики. Дерзкие атаки, дешёвое оружие, быстрый захват точек.</span>';
 
 // ====== ЗВУК ======
 let AC=null, musicEnabled=true, sfxEnabled=true, masterGain=null;
