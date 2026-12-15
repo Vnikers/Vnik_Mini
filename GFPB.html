@@ -272,8 +272,8 @@ function createHouses(){
   const h={guard:[],raider:[]};
   for(let i=0;i<HOUSES_PER_SIDE;i++){
     const y=HOUSE_Y_START+i*HOUSE_Y_STEP;
-    h.guard.push({x:MAP*0.08,y,hp:3200,mhp:3200,r:30,bw:68,bh:46,side:'guard',trait:i%HOUSE_TRAITS.length,level:1,isHQ:true,underAttack:0,spawnTimer:rnd(1,4),turretCd:0,turretAng:0,rocketCd:0,rocketAng:0});
-    h.raider.push({x:MAP*0.92,y,hp:3200,mhp:3200,r:30,bw:68,bh:46,side:'raider',trait:i%HOUSE_TRAITS.length,level:1,isHQ:true,underAttack:0,spawnTimer:rnd(1,4),turretCd:0,turretAng:Math.PI,rocketCd:0,rocketAng:Math.PI});
+    h.guard.push({x:MAP*0.08,y,hp:2600,mhp:2600,r:30,bw:68,bh:46,side:'guard',trait:i%HOUSE_TRAITS.length,level:1,isHQ:true,underAttack:0,spawnTimer:rnd(1,4),turretCd:0,turretAng:0,rocketCd:0,rocketAng:0});
+    h.raider.push({x:MAP*0.92,y,hp:2600,mhp:2600,r:30,bw:68,bh:46,side:'raider',trait:i%HOUSE_TRAITS.length,level:1,isHQ:true,underAttack:0,spawnTimer:rnd(1,4),turretCd:0,turretAng:Math.PI,rocketCd:0,rocketAng:Math.PI});
   }
   return h;
 }
@@ -616,7 +616,7 @@ function reload(){if(P.inCar)return;if(P.weapon==='spear'||P.ammo>=30||P.reload>
 function shoot(){
   if(P.inCar){shootCar();return;}
   if(P.reload>0)return;
-  const bonusDmg=(factionUpgrades[playerFaction].dmg*2+outposts.filter(o=>o.owner===playerFaction&&o.type==='arms').length*3+50)*50;
+  const bonusDmg=factionUpgrades[playerFaction].dmg*2+outposts.filter(o=>o.owner===playerFaction&&o.type==='arms').length*3;
   if(P.weapon==='spear'){
     if(P.fireT>0)return;
     P.fireT=.34;P.slashT=.22;P.muzzle=.08;
@@ -857,12 +857,12 @@ function openUpgrade(target){
         <div class="upg-icon">🏰</div>
         <div class="upg-info">
           <div class="upg-name">ШТАБ — Уровень ${hq.level}/10</div>
-          <div class="upg-desc">+15% урон/скорострельность/HP турелей за уровень</div>
+          <div class="upg-desc">+120 HP, +2.5% броня и усиление турели за уровень</div>
           ${dots}
         </div>
         <div class="upg-cost ${canUp?'affordable':'no'}">${hq.level>=10?'МАКС':cost+' оч.'}</div>`;
       if(canUp)row.onclick=()=>{
-        score-=cost;hq.level++;hq.mhp+=280;hq.hp+=280;
+        score-=cost;hq.level++;hq.mhp+=120;hq.hp+=120;
         sfxShot('upgrade',hq.x,hq.y);openUpgrade({mode:'hq',h:hq});scoreEl.textContent=Math.floor(score);
       };
       upgList.appendChild(row);
@@ -870,15 +870,37 @@ function openUpgrade(target){
   }
   upgEl.classList.add('active');
 }
-function getSpawnInterval(house){return Math.max(2.4,5.2-(house.level||0)*0.24);}
-function houseTurretCd(h){return h.isHQ?Math.max(0.18,0.55-h.level*0.035):0.55;}
-function houseTurretDmg(h){return 52+h.level*6;}
-function houseArmorFactor(h){return 1-(h.level*0.06);}
+function getSpawnInterval(house){return Math.max(2.8,5.4-(house.level||0)*0.18);}
+function houseTurretCd(h){return h.isHQ?Math.max(0.32,0.65-h.level*0.03):0.65;}
+function houseTurretDmg(h){return 34+h.level*2.5;}
+function houseArmorFactor(h){return 1-(h.level*0.025);}
+
+function getWeakestHouse(targetSide){
+  const list=houses[targetSide].filter(h=>h.hp>0);
+  if(!list.length)return null;
+  let best=list[0],minScore=1e9;
+  for(const h of list){
+    let defenders=0;
+    for(const u of units){if(u.faction===targetSide&&u.hp>0&&Math.hypot(u.x-h.x,u.y-h.y)<460)defenders++;}
+    const playerNear=(targetSide===playerFaction&&Math.hypot(P.x-h.x,P.y-h.y)<520)?650:0;
+    const defScore=h.hp+h.level*350+defenders*180+playerNear;
+    if(defScore<minScore){minScore=defScore;best=h;}
+  }
+  return best;
+}
 
 function findNearestEnemyHouse(u){
-  const enemyHouses=houses[u.faction==='guard'?'raider':'guard'];
+  const enemySide=u.faction==='guard'?'raider':'guard';
+  const enemyHouses=houses[enemySide].filter(h=>h.hp>0);
+  if(!enemyHouses.length)return null;
+  // Умный стратег: 75% сил и вся техника бьют в самый слабый фланг
+  const isVehicle=u.r>=20;
+  if(isVehicle || (u.id%4!==0)){
+    const weak=getWeakestHouse(enemySide);
+    if(weak)return weak;
+  }
   let best=null,bd=1e9;
-  for(const h of enemyHouses){if(h.hp<=0)continue;const d=Math.hypot(h.x-u.x,h.y-u.y);if(d<bd){bd=d;best=h;}}
+  for(const h of enemyHouses){const d=Math.hypot(h.x-u.x,h.y-u.y);if(d<bd){bd=d;best=h;}}
   return best;
 }
 function findNearestOutpost(u){
@@ -1165,9 +1187,9 @@ function getKillsTankLevel(k){
 function spawnStrategicTankWave(side){
   const aliveBases=houses[side].filter(b=>b.hp>0);
   const tLvl=getKillsTankLevel(kills);
-  const hp=1400+tLvl*500;
-  const dmg=35+tLvl*25;
-  const mgDmg=14+tLvl*4;
+  const hp=2200+tLvl*850;
+  const dmg=60+tLvl*45;
+  const mgDmg=20+tLvl*7;
   for(const b of aliveBases){
     const ang=side==='guard'?0:Math.PI;
     let sx=b.x+Math.cos(ang)*55,sy=b.y;
@@ -1175,10 +1197,11 @@ function spawnStrategicTankWave(side){
       if(!collidesSafe(sx,b.y+r,24)){sy=b.y+r;break;}
       if(!collidesSafe(sx,b.y-r,24)){sy=b.y-r;break;}
     }
+    const weakTarget=getWeakestHouse(side==='guard'?'raider':'guard');
     tanks.push({
       faction:side,x:sx,y:sy,r:24,hp,mhp:hp,
-      spd:78+tLvl*3,dmg,mgDmg,angle:ang,fireCd:0,walk:0,
-      goal:{x:side==='guard'?MAP*0.92:MAP*0.08,y:b.y},turretCd:0,turretAng:ang
+      spd:88+tLvl*5,dmg,mgDmg,angle:ang,fireCd:0,walk:0,
+      goal:{x:weakTarget?weakTarget.x:(side==='guard'?MAP*0.92:MAP*0.08),y:weakTarget?weakTarget.y:b.y},turretCd:0,turretAng:ang
     });
   }
   ftext(P.x,P.y-75,`ТАНКОВЫЙ ПРОРЫВ ВРАГА (МОЩЬ ${tLvl}/10)!`,'#f97316',16);
@@ -1897,8 +1920,8 @@ function update(dt){
         // На 10 уровне на крыше работает гранатомёт
         if(h.level>=10 && h.rocketCd<=0){
           h.rocketAng=ang;
-          h.rocketCd=2.4;
-          bullets.push({x:h.x+Math.cos(ang)*16,y:h.y+Math.sin(ang)*16,vx:Math.cos(ang)*820,vy:Math.sin(ang)*820,dmg:260,isRocket:true,life:1.1,from:side,color:'#f97316'});
+          h.rocketCd=3.2;
+          bullets.push({x:h.x+Math.cos(ang)*16,y:h.y+Math.sin(ang)*16,vx:Math.cos(ang)*820,vy:Math.sin(ang)*820,dmg:140,isRocket:true,isHqRocket:true,life:1.1,from:side,color:'#f97316'});
           sfxShot('rpg',h.x,h.y);
         }
       }
@@ -1962,7 +1985,8 @@ function update(dt){
         if(tk.faction===b.from)continue;
         if(Math.hypot(b.x-tk.x,b.y-tk.y)<tk.r+4){
           let dmg=b.dmg;
-          if(b.isRocket)dmg=2500;
+          if(b.isHqRocket)dmg=550;
+          else if(b.isRocket)dmg=2500;
           else dmg=Math.max(1,b.dmg*0.08);
           tk.hp-=dmg;hit=true;
           sfxShot('hit',tk.x,tk.y);
