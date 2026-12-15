@@ -8,19 +8,18 @@
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{position:fixed;inset:0;overflow:hidden;background:#0a1710;font-family:'Segoe UI',Tahoma,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
   canvas{position:fixed;inset:0;display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
-  #top{position:fixed;top:14px;left:12px;display:flex;flex-direction:column;gap:4px;pointer-events:none;z-index:10}
-  .pill{background:rgba(20,12,32,.46);border:1px solid rgba(192,132,252,.36);padding:4px 9px;border-radius:10px;color:#f3e8ff;font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap;backdrop-filter:blur(5px)}
-  .pill b{color:#e9d5ff}
-  #brand{font-size:13px;font-weight:900;letter-spacing:1.5px;color:#d8b4fe}
+  #top{position:fixed;top:14px;left:12px;display:flex;flex-direction:column;gap:5px;pointer-events:none;z-index:10}
+  .pill{background:rgba(16,10,26,.24);border:1px solid rgba(192,132,252,.34);padding:4px 9px;border-radius:10px;color:#f5f3ff;font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-shadow:0 1px 3px rgba(0,0,0,.85);box-shadow:0 4px 14px rgba(0,0,0,.48),inset 0 1px 0 rgba(216,180,254,.16)}
+  .pill b{color:#f0abfc}
   #bottom{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;z-index:15;background:transparent;border:none;padding:0;pointer-events:none}
-  .act-btn{pointer-events:auto;position:relative;width:54px;height:54px;border-radius:50%;background:rgba(20,12,32,.52);border:1.5px solid rgba(192,132,252,.45);color:#f5f3ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:700;cursor:pointer;backdrop-filter:blur(5px);box-shadow:0 4px 14px rgba(10,5,20,.45);transition:transform .08s,border-color .15s,background .15s}
+  .act-btn{pointer-events:auto;position:relative;width:54px;height:54px;border-radius:50%;background:rgba(16,10,26,.28);border:1.5px solid rgba(192,132,252,.42);color:#f5f3ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:700;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.85);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 10px rgba(168,85,247,.18),inset 0 1px 0 rgba(233,213,255,.22);transition:transform .08s,border-color .15s,background .15s}
   .act-btn:active{transform:scale(.92)}
-  .act-btn b{color:#d8b4fe;font-size:15px;line-height:1}
+  .act-btn b{color:#e9d5ff;font-size:15px;line-height:1}
   .act-btn small{color:#f0abfc;font-size:10px;font-weight:800;line-height:1}
   #btn-gren{transform:translate(-6px,-14px)}
   #btn-gren:active{transform:translate(-6px,-14px) scale(.92)}
-  .act-btn.aiming{border-color:#f0abfc;background:rgba(88,28,135,.68);box-shadow:0 0 14px rgba(217,70,239,.65)}
-  .act-btn .cd{position:absolute;inset:0;background:rgba(12,7,20,.78);display:none;align-items:center;justify-content:center;border-radius:50%;font-size:12px;font-weight:800;color:#e9d5ff}
+  .act-btn.aiming{border-color:#f0abfc;background:rgba(88,28,135,.48);box-shadow:0 0 18px rgba(217,70,239,.75)}
+  .act-btn .cd{position:absolute;inset:0;background:rgba(12,7,20,.68);display:none;align-items:center;justify-content:center;border-radius:50%;font-size:12px;font-weight:800;color:#e9d5ff}
   .act-btn.on-cd .cd{display:flex}
   .overlay{position:fixed;inset:0;background:rgba(10,6,18,.84);display:none;flex-direction:column;justify-content:center;align-items:center;z-index:30;backdrop-filter:blur(8px);padding:16px}
   .overlay.active{display:flex}
@@ -47,7 +46,7 @@
   .hq-dot{width:9px;height:9px;border-radius:50%;background:rgba(148,163,184,0.22);border:1px solid rgba(192,132,252,0.45)}
   .hq-dot.on{background:#c084fc;border-color:#f3e8ff;box-shadow:0 0 6px #c084fc}
   #audio-ctrl{position:fixed;top:14px;right:12px;display:flex;gap:6px;z-index:20;pointer-events:auto}
-  .audio-btn{width:34px;height:34px;border-radius:10px;background:rgba(20,12,32,.56);border:1px solid rgba(192,132,252,.38);color:#f3e8ff;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(4px);transition:transform .1s,background .2s}
+  .audio-btn{width:34px;height:34px;border-radius:10px;background:rgba(16,10,26,.28);border:1px solid rgba(192,132,252,.38);color:#f3e8ff;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5),inset 0 1px 0 rgba(216,180,254,.18);transition:transform .1s,background .2s}
   .audio-btn:active{transform:scale(.92)}
   .audio-btn.muted{opacity:.4;border-color:#ef4444;color:#f87171}
   #menu{background:radial-gradient(circle at 50% 25%,rgba(34,46,38,.94),rgba(13,18,15,.98));z-index:40}
@@ -80,7 +79,6 @@
   @media(max-width:820px),(pointer:coarse){
     #top{top:max(12px,calc(env(safe-area-inset-top) + 8px));left:max(8px,env(safe-area-inset-left));max-width:58vw}
     .pill{padding:3px 7px;font-size:9.5px;gap:5px;border-radius:8px}
-    #brand{font-size:11px;letter-spacing:1px}
     #bottom{bottom:max(12px,env(safe-area-inset-bottom));gap:10px}
     .act-btn{width:48px;height:48px;font-size:9px}
     .act-btn b{font-size:14px}
@@ -106,7 +104,6 @@
 <canvas id="c"></canvas>
 <div id="top">
   <div class="pill">
-    <span id="brand">BATTLE'S NEXT</span>
     <span>Волна <b id="waveEl">1/50</b></span>
     <span>Броня <b id="armorEl">0</b></span>
   </div>
