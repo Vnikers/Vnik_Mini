@@ -174,7 +174,7 @@ addEventListener('resize',resize);resize();
 
 const MAP=5200,CELL=300,GC=Math.ceil(MAP/CELL);
 let grid=[],props=[],blood=[],pickups=[];
-let units=[],tanks=[],cars=[],bikes=[],bullets=[],grenades=[],parts=[],texts=[],lightning=[];
+let units=[],tanks=[],cars=[],bikes=[],helis=[],heliDebris=[],bullets=[],grenades=[],parts=[],texts=[],lightning=[];
 let embers=[],fogBlobs=[];
 let houses=null,centerCamp=null,outposts=[];
 
@@ -182,6 +182,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const ci=(px,py)=>clamp(Math.floor(py/CELL),0,GC-1)*GC+clamp(Math.floor(px/CELL),0,GC-1);
 function collidesSafe(px,py,r,ignoreBuildings){
+  if(px-r<20||px+r>MAP-20||py-r<20||py+r>MAP-20)return true;
   const minX=Math.max(0,Math.floor((px-r-40)/CELL)),maxX=Math.min(GC-1,Math.floor((px+r+40)/CELL));
   const minY=Math.max(0,Math.floor((py-r-40)/CELL)),maxY=Math.min(GC-1,Math.floor((py+r+40)/CELL));
   for(let cy=minY;cy<=maxY;cy++)for(let cx=minX;cx<=maxX;cx++){
@@ -420,31 +421,40 @@ function sfxShot(kind,wx,wy){
 let musicTimer=null, musicStep=0;
 function startMusic(){
   if(!AC||AC.state!=='running'||!musicEnabled||musicTimer)return;
-  const notes=[130.81, 155.56, 174.61, 196.00, 174.61, 155.56, 146.83, 196.00];
+  const calmNotes=[130.81, 155.56, 174.61, 196.00, 174.61, 155.56, 146.83, 196.00];
+  const tenseNotes=[146.83, 155.56, 146.83, 174.61, 146.83, 155.56, 207.65, 196.00];
   const bassNotes=[65.41, 65.41, 77.78, 77.78, 87.31, 87.31, 98.00, 73.42];
-  musicTimer=setInterval(()=>{
-    if(!AC||AC.state!=='running'||!musicEnabled)return;
-    try{
-      const t=AC.currentTime;
-      const o=AC.createOscillator(),g=AC.createGain();
-      o.type='triangle';
-      o.frequency.setValueAtTime(notes[musicStep%notes.length],t);
-      g.gain.setValueAtTime(0.0001,t);
-      g.gain.linearRampToValueAtTime(0.025,t+0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001,t+0.38);
-      o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+0.4);
-      if(musicStep%2===0){
-        const b=AC.createOscillator(),bg=AC.createGain();
-        b.type='sine';
-        b.frequency.setValueAtTime(bassNotes[musicStep%bassNotes.length],t);
-        bg.gain.setValueAtTime(0.0001,t);
-        bg.gain.linearRampToValueAtTime(0.04,t+0.02);
-        bg.gain.exponentialRampToValueAtTime(0.0001,t+0.25);
-        b.connect(bg);bg.connect(masterGain);b.start(t);b.stop(t+0.26);
-      }
-      musicStep++;
-    }catch(e){}
-  },360);
+  const tick=()=>{
+    const isHeli=helis.length>0;
+    if(AC&&AC.state==='running'&&musicEnabled){
+      try{
+        const t=AC.currentTime;
+        const notes=isHeli?tenseNotes:calmNotes;
+        const o=AC.createOscillator(),g=AC.createGain();
+        o.type=isHeli?'sawtooth':'triangle';
+        o.frequency.setValueAtTime(notes[musicStep%notes.length]*(isHeli?1.25:1),t);
+        g.gain.setValueAtTime(0.0001,t);
+        g.gain.linearRampToValueAtTime(isHeli?0.045:0.025,t+0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+(isHeli?0.18:0.38));
+        o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+(isHeli?0.2:0.4));
+        if(isHeli||musicStep%2===0){
+          const b=AC.createOscillator(),bg=AC.createGain();
+          b.type=isHeli?'triangle':'sine';
+          b.frequency.setValueAtTime(bassNotes[musicStep%bassNotes.length]*(isHeli?0.85:1),t);
+          bg.gain.setValueAtTime(0.0001,t);
+          bg.gain.linearRampToValueAtTime(isHeli?0.075:0.04,t+0.015);
+          bg.gain.exponentialRampToValueAtTime(0.0001,t+(isHeli?0.16:0.25));
+          b.connect(bg);bg.connect(masterGain);b.start(t);b.stop(t+(isHeli?0.18:0.26));
+        }
+        musicStep++;
+      }catch(e){}
+    }
+    musicTimer=setTimeout(tick,isHeli?165:360);
+  };
+  tick();
+}
+function stopMusic(){
+  if(musicTimer){clearTimeout(musicTimer);musicTimer=null;}
 }
 function stopMusic(){
   if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
@@ -1098,10 +1108,118 @@ function spawnBikes(){
   }
 }
 
+function spawnHeli(side,house){
+  const tLvl=factionUpgrades[side].tank||0;
+  const hp=1150+tLvl*350;
+  const sx=side==='guard'?40:MAP-40;
+  const sy=clamp(house.y+rnd(-250,250),150,MAP-150);
+  helis.push({
+    faction:side,homeHouse:house,x:sx,y:sy,r:28,hp,mhp:hp,
+    angle:side==='guard'?0:Math.PI,rotor:0,orbitAng:rnd(0,6.28),
+    salvoCd:5.5,burstLeft:0,burstTimer:0,aimAng:0,aimX:house.x,aimY:house.y
+  });
+  ftext(house.x,house.y-50,'БОЕВОЙ ВЕРТОЛЁТ В ВОЗДУХЕ!','#ef4444',16);
+  sfxShot('tankExplode',house.x,house.y);
+}
+
 function damageHouse(h,amt){
   if(h.hp<=0)return;
   const real=amt*houseArmorFactor(h);
   h.hp-=real;h.underAttack=6;
+  const aliveCount=houses[h.side].filter(b=>b.hp>0).length;
+  if(aliveCount<=3 && !h.heliSpawned && h.hp>0 && h.hp<=h.mhp*0.9){
+    h.heliSpawned=true;
+    spawnHeli(h.side,h);
+  }
+}
+
+function updateHelis(dt){
+  for(let i=helis.length-1;i>=0;i--){
+    const hl=helis[i];
+    hl.rotor+=dt*34;
+    if(hl.hp<=0){
+      sfxShot('tankExplode',hl.x,hl.y);shake=.5;
+      for(let j=0;j<45;j++)part(hl.x,hl.y,j%2?'#f97316':'#ef4444',240,.75,5.5);
+      for(let k=0;k<6;k++){
+        const a=(Math.PI*2/6)*k+rnd(-0.3,0.3),s=rnd(70,190);
+        heliDebris.push({
+          x:hl.x,y:hl.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,
+          ang:rnd(0,6.28),va:rnd(-5,5),w:rnd(12,22),h:rnd(7,13),
+          col:k%2?FACCOL[hl.faction].jacket:'#334155',life:20,smokeT:0
+        });
+      }
+      helis.splice(i,1);continue;
+    }
+
+    // Поиск цели: враги рядом со штабом или по всей карте
+    let target=null,bd=1400;
+    const anchor=(hl.homeHouse&&hl.homeHouse.hp>0)?hl.homeHouse:{x:MAP*0.5,y:MAP*0.5};
+    for(const u of units){if(u.faction===hl.faction||u.hp<=0)continue;const d=Math.hypot(u.x-anchor.x,u.y-anchor.y);if(d<bd){bd=d;target=u;}}
+    for(const tk of tanks){if(tk.faction===hl.faction||tk.hp<=0)continue;const d=Math.hypot(tk.x-anchor.x,tk.y-anchor.y);if(d<bd){bd=d;target=tk;}}
+    if(playerFaction!==hl.faction&&!P.inTank){const d=Math.hypot(P.x-anchor.x,P.y-anchor.y);if(d<bd){bd=d;target=P;}}
+
+    const cx=target?target.x:anchor.x;
+    const cy=target?target.y:anchor.y;
+    const isFiring=hl.burstLeft>0 || (hl.salvoCd<=0.85 && target);
+
+    // Кружит по карте вокруг зоны боя, перед залпом замедляется
+    hl.orbitAng+=dt*(isFiring?0.55:1.55);
+    const orbitR=target?290:360;
+    const tx=clamp(cx+Math.cos(hl.orbitAng)*orbitR,100,MAP-100);
+    const ty=clamp(cy+Math.sin(hl.orbitAng)*orbitR,100,MAP-100);
+    const moveSpd=isFiring?115:335;
+    const mAng=Math.atan2(ty-hl.y,tx-hl.x);
+    hl.x=clamp(hl.x+Math.cos(mAng)*moveSpd*dt,60,MAP-60);
+    hl.y=clamp(hl.y+Math.sin(mAng)*moveSpd*dt,60,MAP-60);
+
+    const faceAng=target?Math.atan2(target.y-hl.y,target.x-hl.x):mAng;
+    let diff=faceAng-hl.angle;
+    while(diff>Math.PI)diff-=Math.PI*2;
+    while(diff<-Math.PI)diff+=Math.PI*2;
+    hl.angle+=diff*Math.min(1,dt*6);
+
+    // Град из 8 ракет по широкой области впереди себя
+    if(hl.burstLeft>0){
+      hl.burstTimer-=dt;
+      if(hl.burstTimer<=0){
+        hl.burstTimer=0.11;
+        const idx=8-hl.burstLeft;
+        const spread=(idx-3.5)*0.19+rnd(-0.05,0.05);
+        const rAng=hl.aimAng+spread;
+        const rSpd=rnd(720,880);
+        bullets.push({
+          x:hl.x+Math.cos(hl.angle)*26,y:hl.y+Math.sin(hl.angle)*26,
+          vx:Math.cos(rAng)*rSpd,vy:Math.sin(rAng)*rSpd,
+          dmg:155,isRocket:true,life:0.85,from:hl.faction,color:'#f97316'
+        });
+        sfxShot('rpg',hl.x,hl.y);
+        hl.burstLeft--;
+      }
+    }else{
+      hl.salvoCd-=dt;
+      if(hl.salvoCd<=0 && target && Math.hypot(target.x-hl.x,target.y-hl.y)<680){
+        hl.salvoCd=6.5;
+        hl.burstLeft=8;
+        hl.burstTimer=0.05;
+        hl.aimAng=Math.atan2(target.y-hl.y,target.x-hl.x);
+      }
+    }
+  }
+
+  for(let i=heliDebris.length-1;i>=0;i--){
+    const d=heliDebris[i];
+    d.life-=dt;
+    if(d.life<=0){heliDebris.splice(i,1);continue;}
+    d.x=clamp(d.x+d.vx*dt,30,MAP-30);
+    d.y=clamp(d.y+d.vy*dt,30,MAP-30);
+    d.vx*=Math.pow(0.15,dt);d.vy*=Math.pow(0.15,dt);
+    d.ang+=d.va*dt;d.va*=Math.pow(0.2,dt);
+    d.smokeT-=dt;
+    if(d.smokeT<=0){
+      d.smokeT=0.14;
+      part(d.x,d.y,Math.random()<0.55?'#f97316':'#1e293b',35,0.8,4.2);
+    }
+  }
 }
 
 let antiTankRpgTimer=0;
@@ -1662,6 +1780,7 @@ function update(dt){
   updateTanks(dt);
   updateCars(dt);
   updateBikes(dt);
+  updateHelis(dt);
   for(let i=units.length-1;i>=0;i--)updateUnit(units[i],dt);
   updateBloodGibs(dt);
   updateAtmosphere(dt);
@@ -1696,6 +1815,23 @@ function update(dt){
         if(car.faction===b.from)continue;
         if(Math.hypot(b.x-car.x,b.y-car.y)<car.r+4){
           car.hp-=b.dmg;hit=true;sfxShot('hit',car.x,car.y);
+          break;
+        }
+      }
+    }
+    if(!hit){
+      for(let hi=helis.length-1;hi>=0;hi--){
+        const hl=helis[hi];
+        if(hl.faction===b.from)continue;
+        if(Math.hypot(b.x-hl.x,b.y-hl.y)<hl.r+6){
+          if(Math.random()<0.5){
+            if(!b.heliMissed){b.heliMissed=true;ftext(hl.x+rnd(-18,18),hl.y-24,'ПРОМАХ','#94a3b8',11);}
+          }else{
+            const dmg=b.isRocket?750:Math.max(4,b.dmg*0.45);
+            hl.hp-=dmg;hit=true;sfxShot('hit',hl.x,hl.y);
+            for(let j=0;j<5;j++)part(b.x,b.y,'#fbbf24',120,.25,2.5);
+            if(hl.hp<=0&&b.from===playerFaction){score+=600;ftext(hl.x,hl.y-30,'ВЕРТОЛЁТ СБИТ +600','#fbbf24',15);}
+          }
           break;
         }
       }
@@ -1753,6 +1889,7 @@ function update(dt){
       for(let j=0;j<50;j++)part(g.x,g.y,j%2?'#f97316':'#facc15',260,.6,5);
       for(const u of units.slice())if(u.faction!==playerFaction&&Math.hypot(u.x-g.x,u.y-g.y)<170)damageUnit(u,220);
       for(let ti=tanks.length-1;ti>=0;ti--){const tk=tanks[ti];if(tk.faction!==playerFaction&&Math.hypot(tk.x-g.x,tk.y-g.y)<180){tk.hp-=1500;if(tk.hp<=0){tanks.splice(ti,1);score+=400;sfxShot('tankExplode',tk.x,tk.y);}}}
+      for(const hl of helis)if(hl.faction!==playerFaction&&Math.hypot(hl.x-g.x,hl.y-g.y)<190){hl.hp-=650;if(hl.hp<=0){score+=600;ftext(hl.x,hl.y-30,'ВЕРТОЛЁТ СБИТ +600','#fbbf24',15);}}
       for(const side in houses){if(side===playerFaction)continue;for(const h of houses[side]){if(h.hp<=0)continue;if(Math.hypot(h.x-g.x,h.y-g.y)<160)damageHouse(h,700);}}
       grenades.splice(i,1);
     }
@@ -2263,7 +2400,55 @@ function drawMinimap(){
   for(const tk of tanks){x.fillStyle='#f97316';x.beginPath();x.arc(mx+tk.x*sc,my+tk.y*sc,3,0,6.28);x.fill();}
   for(const cr of cars){x.fillStyle='#38bdf8';x.beginPath();x.arc(mx+cr.x*sc,my+cr.y*sc,2.5,0,6.28);x.fill();}
   for(const bk of bikes){x.fillStyle='#a855f7';x.beginPath();x.arc(mx+bk.x*sc,my+bk.y*sc,2,0,6.28);x.fill();}
+  for(const hl of helis){x.fillStyle='#ef4444';x.beginPath();x.arc(mx+hl.x*sc,my+hl.y*sc,3.5,0,6.28);x.fill();}
   x.fillStyle='#fff';x.beginPath();x.arc(mx+P.x*sc,my+P.y*sc,3,0,6.28);x.fill();
+}
+function drawHelis(){
+  for(const d of heliDebris){
+    const px=d.x-cam.x,py=d.y-cam.y;
+    if(px<-60||px>W+60||py<-60||py>H+60)continue;
+    x.save();x.translate(px,py);x.rotate(d.ang);
+    x.fillStyle='rgba(0,0,0,0.45)';x.fillRect(-d.w/2+3,-d.h/2+4,d.w,d.h);
+    x.fillStyle=d.col;x.strokeStyle='#0f172a';x.lineWidth=1.5;
+    x.fillRect(-d.w/2,-d.h/2,d.w,d.h);x.strokeRect(-d.w/2,-d.h/2,d.w,d.h);
+    x.fillStyle='rgba(249,115,22,0.75)';x.beginPath();x.arc(0,0,4,0,6.28);x.fill();
+    x.restore();
+  }
+  for(const hl of helis){
+    const px=hl.x-cam.x,py=hl.y-cam.y;
+    if(px<-100||px>W+100||py<-100||py>H+100)continue;
+    const f=FACCOL[hl.faction];
+    // Тень на земле
+    x.save();x.translate(px+26,py+38);x.rotate(hl.angle);
+    x.fillStyle='rgba(0,0,0,0.32)';
+    x.beginPath();x.ellipse(0,0,26,11,0,0,6.28);x.fill();
+    x.fillRect(-40,-2.5,24,5);
+    x.restore();
+
+    // Корпус вертолёта
+    x.save();x.translate(px,py);x.rotate(hl.angle);
+    x.fillStyle='#1e293b';x.fillRect(-42,-3,26,6);
+    x.fillStyle='#94a3b8';x.fillRect(-42,-8,3,16);
+    // Крылья и блоки НУРС
+    x.fillStyle=f.jacketDark;x.fillRect(-4,-20,10,40);
+    x.fillStyle='#334155';x.fillRect(-2,-19,12,5);x.fillRect(-2,14,12,5);
+    x.fillStyle='#f97316';x.fillRect(10,-18.5,2.5,4);x.fillRect(10,14.5,2.5,4);
+    // Фюзеляж и кабина
+    x.fillStyle=f.jacket;x.strokeStyle='#0f172a';x.lineWidth=2;
+    x.beginPath();x.ellipse(4,0,22,10,0,0,6.28);x.fill();x.stroke();
+    x.fillStyle='#38bdf8';
+    x.beginPath();x.ellipse(15,0,9,6.5,0,0,6.28);x.fill();
+    // Несущий винт
+    x.rotate(hl.rotor);
+    x.strokeStyle='rgba(226,232,240,0.65)';x.lineWidth=3;
+    x.beginPath();x.moveTo(-36,0);x.lineTo(36,0);x.moveTo(0,-36);x.lineTo(0,36);x.stroke();
+    x.fillStyle='#0f172a';x.beginPath();x.arc(0,0,4,0,6.28);x.fill();
+    x.restore();
+
+    const hpR=Math.max(0,hl.hp/hl.mhp);
+    x.fillStyle='rgba(0,0,0,0.7)';x.fillRect(px-24,py-34,48,4.5);
+    x.fillStyle='#ef4444';x.fillRect(px-24,py-34,48*hpR,4.5);
+  }
 }
 function render(){
   x.save();
@@ -2284,7 +2469,7 @@ function render(){
   }
   drawList.sort((a,b)=>a.y-b.y);
   for(const d of drawList)d.fn();
-  drawTanks();drawCars();drawBikes();drawBullets();drawGrenades();drawPickups();drawLightning();drawParts();drawAtmosphere();drawTexts();
+  drawTanks();drawCars();drawBikes();drawBullets();drawGrenades();drawPickups();drawHelis();drawLightning();drawParts();drawAtmosphere();drawTexts();
   x.strokeStyle='rgba(255,255,255,0.7)';x.lineWidth=1.5;
   x.beginPath();x.arc(mouse.x,mouse.y,10,0,6.28);x.stroke();
   x.beginPath();x.moveTo(mouse.x-14,mouse.y);x.lineTo(mouse.x-6,mouse.y);
@@ -2321,7 +2506,7 @@ function startGame(faction){
   factionUpgrades.raider={dmg:0,hp:0,armor:0,regen:0,tank:0};
 
   score=0;kills=0;gameTime=0;currentWave=1;waveTimer=32;
-  units=[];tanks=[];cars=[];bikes=[];bullets=[];grenades=[];parts=[];texts=[];lightning=[];pickups=[];blood=[];
+  units=[];tanks=[];cars=[];bikes=[];helis=[];heliDebris=[];bullets=[];grenades=[];parts=[];texts=[];lightning=[];pickups=[];blood=[];
   for(let i=0;i<grid.length;i++)blood[i]=[];
   genMap();houses=createHouses();centerCamp=createCenterCamp();outposts=createOutposts();spawnBikes();
   for(const side of ['guard','raider'])houses[side].lostNotified=0;
