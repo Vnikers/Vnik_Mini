@@ -30,30 +30,30 @@
   .act-btn.aiming{border-color:#ff2a55;background:rgba(127,29,29,.48);box-shadow:0 0 22px rgba(255,30,66,.85)}
   .act-btn .cd{position:absolute;inset:0;background:rgba(12,7,20,.72);display:none;align-items:center;justify-content:center;border-radius:11px;font-size:12px;font-weight:800;color:#e9d5ff}
   .act-btn.on-cd .cd{display:flex}
-  .overlay{position:fixed;inset:0;background:rgba(10,6,18,.84);display:none;flex-direction:column;justify-content:center;align-items:center;z-index:30;backdrop-filter:blur(8px);padding:16px}
+  .overlay{position:fixed;inset:0;background:rgba(15,23,34,.55);display:none;flex-direction:column;justify-content:center;align-items:center;z-index:30;backdrop-filter:blur(12px) saturate(120%);-webkit-backdrop-filter:blur(12px) saturate(120%);padding:16px}
   .overlay.active{display:flex}
-  .panel{position:relative;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;background:linear-gradient(180deg,rgba(26,16,42,.95),rgba(15,9,26,.97));border:1px solid rgba(192,132,252,.45);border-radius:18px;padding:18px 16px;box-shadow:0 14px 44px rgba(0,0,0,.85);text-align:left}
-  .panel h2{color:#e9d5ff;font-size:17px;margin-bottom:10px;text-align:center}
-  .pts{color:#f0abfc;font-weight:800;font-size:13px;margin-bottom:10px;text-align:center}
-  .close-x{position:absolute;top:8px;right:10px;width:32px;height:32px;border-radius:9px;background:rgba(192,132,252,.16);border:1px solid rgba(192,132,252,.45);color:#f3e8ff;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:5}
+  .panel{position:relative;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;background:linear-gradient(145deg,rgba(71,95,118,.78),rgba(44,58,74,.84) 50%,rgba(60,82,104,.80));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1.5px solid rgba(226,236,245,.72);border-radius:18px;padding:18px 16px;box-shadow:0 18px 48px rgba(8,15,26,.65),inset 0 1.5px 1px rgba(255,255,255,.65),inset 0 -1px 2px rgba(148,163,184,.35),0 0 18px rgba(186,230,253,.22);text-align:left}
+  .panel h2{color:#ffffff;font-size:17px;margin-bottom:8px;text-align:center;letter-spacing:.6px;text-shadow:0 1px 4px rgba(15,23,42,.55)}
+  .pts{color:#fef08a;font-weight:800;font-size:13.5px;margin-bottom:12px;text-align:center;text-shadow:0 1px 3px rgba(15,23,42,.6)}
+  .close-x{position:absolute;top:9px;right:10px;width:32px;height:32px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(148,163,184,.14));border:1px solid rgba(226,232,240,.65);color:#ffffff;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:5;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
   .close-x:active{transform:scale(.92)}
-  #over .panel h2,#menu .panel h2{color:#d8b4fe;font-size:16px;line-height:1.4}
-  #over .panel p,#menu .panel p{color:#cbd5e1;font-size:12px;margin:10px 0}
-  #restart{width:100%;padding:11px;font-size:15px;font-weight:bold;background:linear-gradient(90deg,#9333ea,#c084fc);color:#faf5ff;border:none;border-radius:11px;cursor:pointer;letter-spacing:1px}
-  .upg-item{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,rgba(32,20,50,.92),rgba(20,12,34,.92));border:1px solid rgba(192,132,252,.28);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer;transition:border-color .15s,transform .08s}
-  .upg-item:hover{border-color:rgba(216,180,254,.7)}
+  #over .panel h2,#menu .panel h2{color:#ffffff;font-size:16px;line-height:1.4}
+  #over .panel p,#menu .panel p{color:#e2e8f0;font-size:12px;margin:10px 0}
+  #restart{width:100%;padding:11px;font-size:15px;font-weight:bold;background:linear-gradient(90deg,#38bdf8,#7dd3fc);color:#0f172a;border:1px solid rgba(255,255,255,.7);border-radius:11px;cursor:pointer;letter-spacing:1px;box-shadow:0 4px 14px rgba(56,189,248,.35)}
+  .upg-item{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(148,184,214,.22),rgba(71,85,105,.32));border:1px solid rgba(226,232,240,.45);border-radius:13px;padding:10px;margin-bottom:8px;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.35);transition:border-color .15s,background .15s,transform .08s}
+  .upg-item:hover{border-color:#ffffff;background:linear-gradient(135deg,rgba(186,230,253,.32),rgba(100,116,139,.38))}
   .upg-item:active{transform:scale(.98)}
-  .upg-item.disabled{opacity:.45;cursor:not-allowed}
-  .upg-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(10,6,18,.45);border:1px solid rgba(192,132,252,.35);flex-shrink:0}
+  .upg-item.disabled{opacity:.52;cursor:not-allowed}
+  .upg-icon{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(145deg,rgba(255,255,255,.24),rgba(148,163,184,.16));border:1px solid rgba(241,245,249,.55);box-shadow:inset 0 1px 1px rgba(255,255,255,.5);flex-shrink:0}
   .upg-info{flex:1;min-width:0}
-  .upg-name{font-size:12.5px;font-weight:700;color:#f8fafc}
-  .upg-desc{font-size:10.5px;color:#cbd5e1;margin-top:2px;line-height:1.35}
-  .upg-cost{font-size:11px;font-weight:800;color:#e9d5ff;white-space:nowrap}
-  .upg-cost.affordable{color:#d8b4fe}
-  .upg-cost.no{color:#f87171}
+  .upg-name{font-size:12.5px;font-weight:700;color:#ffffff;text-shadow:0 1px 2px rgba(15,23,42,.45)}
+  .upg-desc{font-size:10.5px;color:#e2e8f0;margin-top:2px;line-height:1.35}
+  .upg-cost{font-size:11.5px;font-weight:800;color:#fef08a;white-space:nowrap;text-shadow:0 1px 2px rgba(15,23,42,.5)}
+  .upg-cost.affordable{color:#fef08a}
+  .upg-cost.no{color:#fca5a5}
   .hq-dots{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
-  .hq-dot{width:9px;height:9px;border-radius:50%;background:rgba(148,163,184,0.22);border:1px solid rgba(192,132,252,0.45)}
-  .hq-dot.on{background:#c084fc;border-color:#f3e8ff;box-shadow:0 0 6px #c084fc}
+  .hq-dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.2);border:1px solid rgba(226,232,240,.6)}
+  .hq-dot.on{background:#bae6fd;border-color:#ffffff;box-shadow:0 0 7px #e0f2fe}
   #audio-ctrl{position:fixed;top:14px;right:12px;display:flex;gap:6px;z-index:20;pointer-events:auto}
   .audio-btn{width:34px;height:34px;border-radius:10px;background:rgba(16,10,26,.28);border:1px solid rgba(192,132,252,.38);color:#f3e8ff;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5),inset 0 1px 0 rgba(216,180,254,.18);transition:transform .1s,background .2s}
   .audio-btn:active{transform:scale(.92)}
@@ -389,7 +389,7 @@ function initAudio(){
       comp.knee.value=16;
       comp.ratio.value=3.5;
       masterGain=AC.createGain();
-      masterGain.gain.value=0.95;
+      masterGain.gain.value=1.25;
       masterGain.connect(comp);
       comp.connect(AC.destination);
     }catch(e){}
@@ -869,13 +869,13 @@ function openUpgrade(target){
       const reqKills=(up.key==='tank'&&!maxed)?TANK_KILL_REQS[lvl]:0;
       const hasKills=kills>=reqKills;
       const can=score>=cost&&!maxed&&hasKills;
-      const reqText=(up.key==='tank'&&!maxed)?`<br><span style="color:${hasKills?'#4ade80':'#f87171'}">Нужно убийств: ${kills}/${reqKills}</span>`:'';
+      const reqText=(up.key==='tank'&&!maxed)?`<br><span style="color:${hasKills?'#bbf7d0':'#fecaca'}">Нужно убийств: ${kills}/${reqKills}</span>`:'';
       const row=document.createElement('div');
       row.className='upg-item'+(can?'':' disabled');
       row.innerHTML=`
         <div class="upg-icon">${up.icon}</div>
         <div class="upg-info">
-          <div class="upg-name">${up.name} <span style="color:#fbbf24">(Ур. ${lvl}/${up.max})</span></div>
+          <div class="upg-name">${up.name} <span style="color:#bae6fd">(Ур. ${lvl}/${up.max})</span></div>
           <div class="upg-desc">${up.desc}${reqText}</div>
         </div>
         <div class="upg-cost ${can?'affordable':'no'}">${maxed?'МАКС':(!hasKills?'🔒 '+reqKills+' уб.':cost+' оч.')}</div>`;
@@ -942,7 +942,7 @@ function openUpgrade(target){
     airRow.innerHTML=`
       <div class="upg-icon">✈️</div>
       <div class="upg-info">
-        <div class="upg-name">Авианалёт на штаб врага <span style="color:#fbbf24">(${airstrikeCount}/2)</span></div>
+        <div class="upg-name">Авианалёт на штаб врага <span style="color:#bae6fd">(${airstrikeCount}/2)</span></div>
         <div class="upg-desc">Бомбардировщик уничтожит 1 выбранный штаб соперника</div>
       </div>
       <div class="upg-cost ${canAir?'affordable':'no'}">${airMaxed?'МАКС':airCost+' оч.'}</div>`;
