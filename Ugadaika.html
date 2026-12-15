@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Угадайка — Vnik_Mini</title>
+  <title>Угадайка</title>
   <style>
     * {
       box-sizing: border-box;
@@ -12,6 +12,9 @@
     }
 
     body {
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       background: radial-gradient(circle at top left, #1b1035, #090d16 60%, #071926);
       color: #f0f6fc;
@@ -83,6 +86,8 @@
     }
 
     input {
+      user-select: text;
+      -webkit-user-select: text;
       width: 100%;
       padding: 14px;
       font-size: 22px;
@@ -178,7 +183,7 @@
   <p class="subtitle">Я загадал число от <strong>1</strong> до <strong>100</strong>.<br>Сможешь вычислить его?</p>
 
   <div class="input-group">
-    <input type="number" id="guess-input" min="1" max="100" placeholder="Введите число" autocomplete="off">
+    <input type="number" id="guess-input" inputmode="numeric" pattern="[0-9]*" min="1" max="100" placeholder="Введите число" autocomplete="off">
     <button id="check-btn" onclick="checkGuess()">Проверить</button>
     <button id="restart-btn" onclick="startGame()">Сыграть ещё раз</button>
   </div>
@@ -298,6 +303,10 @@
 
   input.addEventListener('keypress', function (e) {
     if (e.key === 'Enter') checkGuess();
+  });
+
+  window.addEventListener('contextmenu', function(e) {
+    if (e.target.tagName !== 'INPUT') e.preventDefault();
   });
 
   startGame();
