@@ -547,9 +547,9 @@ function updateBloodGibs(dt){
 }
 
 function doRoll(){
-  if(P.inCar)return;
+  if(P.inCar||P.inTank||P.inBike)return;
   if(P.rollCd>0||P.rollT>0)return;
-  P.rollT=0.22;P.rollCd=1.6;P.inv=Math.max(P.inv,0.3);
+  P.rollT=0.24;P.rollCd=1.5;P.inv=Math.max(P.inv,0.35);
   let dx=0,dy=0;
   if(keys['KeyW']||keys['ArrowUp'])dy-=1;
   if(keys['KeyS']||keys['ArrowDown'])dy+=1;
@@ -557,25 +557,45 @@ function doRoll(){
   if(keys['KeyD']||keys['ArrowRight'])dx+=1;
   if(tMove.dx||tMove.dy){dx=tMove.dx;dy=tMove.dy;}
   P.rollAng=(dx||dy)?Math.atan2(dy,dx):P.angle;
+  if(collidesSafe(P.x,P.y,P.r)){
+    for(let dist=8;dist<=64;dist+=8){
+      let freed=false;
+      for(const off of [0,0.6,-0.6,1.2,-1.2,2.0,-2.0,3.14]){
+        const nx=P.x+Math.cos(P.rollAng+off)*dist,ny=P.y+Math.sin(P.rollAng+off)*dist;
+        if(!collidesSafe(nx,ny,P.r)){P.x=nx;P.y=ny;freed=true;break;}
+      }
+      if(freed)break;
+    }
+  }
   sfxShot('roll',P.x,P.y);
   for(let i=0;i<8;i++)part(P.x,P.y,'#94a3b8',70,.25,2);
+}
+function placePlayerSafe(cx,cy,dist){
+  for(let r=dist;r<=dist+50;r+=14){
+    for(let i=0;i<16;i++){
+      const a=(Math.PI*2/16)*i;
+      const nx=cx+Math.cos(a)*r,ny=cy+Math.sin(a)*r;
+      if(!collidesSafe(nx,ny,P.r)){P.x=nx;P.y=ny;return;}
+    }
+  }
+  P.x=clamp(cx,40,MAP-40);P.y=clamp(cy,40,MAP-40);
 }
 function interactCar(){
   if(P.inCar){
     const car=P.inCar;
     car.vx=0;car.vy=0;
-    P.x=car.x+40;P.y=car.y;P.inCar=null;car.driver=null;
+    placePlayerSafe(car.x,car.y,40);P.inCar=null;car.driver=null;
     return;
   }
   if(P.inTank){
     const tk=P.inTank;
-    P.x=tk.x+44;P.y=tk.y;P.inTank=null;tk.gunner=null;
+    placePlayerSafe(tk.x,tk.y,44);P.inTank=null;tk.gunner=null;
     return;
   }
   if(P.inBike){
     const bk=P.inBike;
     bk.vx=0;bk.vy=0;
-    P.x=bk.x+28;P.y=bk.y;P.inBike=null;bk.rider=null;
+    placePlayerSafe(bk.x,bk.y,30);P.inBike=null;bk.rider=null;
     return;
   }
   for(const bk of bikes){
@@ -1829,8 +1849,14 @@ function update(dt){
     if(P.inBike.hp<=0){P.inBike=null;}
   }else if(P.rollT>0){
     P.rollT=Math.max(0,P.rollT-dt);
-    const rSpd=P.spd*1.2;
-    resolve(P,P.x+Math.cos(P.rollAng)*rSpd*dt,P.y+Math.sin(P.rollAng)*rSpd*dt);
+    const rSpd=P.spd*1.45;
+    let moved=false;
+    for(const off of [0,0.55,-0.55,1.05,-1.05]){
+      const a=P.rollAng+off;
+      const nx=P.x+Math.cos(a)*rSpd*dt,ny=P.y+Math.sin(a)*rSpd*dt;
+      if(!collidesSafe(nx,ny,P.r*0.75)){P.x=nx;P.y=ny;moved=true;break;}
+    }
+    if(!moved)resolve(P,P.x+Math.cos(P.rollAng)*rSpd*dt,P.y+Math.sin(P.rollAng)*rSpd*dt);
   }else{
     let dx=0,dy=0;
     if(keys['KeyW']||keys['ArrowUp'])dy-=1;
