@@ -2197,7 +2197,6 @@ function update(dt){
   for(let i=texts.length-1;i>=0;i--){const t=texts[i];t.y-=28*dt;t.life-=dt;if(t.life<=0)texts.splice(i,1);}
 
   const enemySide=playerFaction==='guard'?'raider':'guard';
-  const enemySide=playerFaction==='guard'?'raider':'guard';
   let aliveEnemy=0,aliveAlly=0;
   for(const h of houses[enemySide])if(h.hp>0)aliveEnemy++;
   for(const h of houses[playerFaction])if(h.hp>0)aliveAlly++;
