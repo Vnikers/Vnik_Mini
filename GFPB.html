@@ -203,6 +203,10 @@ function collidesSafe(px,py,r,ignoreBuildings){
     for(let i=0;i<L.length;i++){const o=L[i];if(Math.hypot(px-o.x,py-o.y)<r+o.r)return true;}
   }
   if(!ignoreBuildings){
+    for(let i=0;i<heliDebris.length;i++){
+      const d=heliDebris[i];
+      if(Math.hypot(px-d.x,py-d.y)<r+22)return true;
+    }
     if(centerCamp){
       const hw=centerCamp.bw*0.5+r, hh=centerCamp.bh*0.5+r;
       if(Math.abs(px-centerCamp.x)<hw && Math.abs(py-centerCamp.y)<hh)return true;
@@ -1304,14 +1308,15 @@ function updateHelis(dt){
     if(hl.hp<=0){
       sfxShot('tankExplode',hl.x,hl.y);shake=.5;
       for(let j=0;j<45;j++)part(hl.x,hl.y,j%2?'#f97316':'#ef4444',240,.75,5.5);
+      const dx=clamp(hl.x,60,MAP-60),dy=clamp(hl.y,60,MAP-60);
       heliDebris.push({
-        x:hl.x,y:hl.y,vx:Math.cos(hl.angle)*55,vy:Math.sin(hl.angle)*55,
+        x:dx,y:dy,vx:Math.cos(hl.angle)*45,vy:Math.sin(hl.angle)*45,
         ang:hl.angle+rnd(-0.25,0.25),rotorAng:hl.rotor,
         faction:hl.faction,life:12,smokeT:0
       });
+      if(Math.hypot(P.x-dx,P.y-dy)<P.r+26)placePlayerSafe(dx,dy,32);
       helis.splice(i,1);continue;
     }
-
     const aliveBases=houses[hl.faction].filter(b=>b.hp>0);
     const allEnemies=[
       ...units.filter(u=>u.faction!==hl.faction&&u.hp>0),
@@ -1415,13 +1420,17 @@ function updateHelis(dt){
     const d=heliDebris[i];
     d.life-=dt;
     if(d.life<=0){heliDebris.splice(i,1);continue;}
-    d.x=clamp(d.x+d.vx*dt,40,MAP-40);
-    d.y=clamp(d.y+d.vy*dt,40,MAP-40);
+    const nx=clamp(d.x+d.vx*dt,40,MAP-40),ny=clamp(d.y+d.vy*dt,40,MAP-40);
+    if(!collidesSafe(nx,ny,22)){d.x=nx;d.y=ny;}else{d.vx=0;d.vy=0;}
     d.vx*=Math.pow(0.08,dt);d.vy*=Math.pow(0.08,dt);
     d.smokeT-=dt;
     if(d.smokeT<=0){
-      d.smokeT=0.22;
-      part(d.x+rnd(-6,6),d.y+rnd(-6,6),'rgba(71,85,105,0.75)',22,0.9,3.5);
+      d.smokeT=0.07;
+      // Густой чёрно-серый дым
+      part(d.x+rnd(-10,10),d.y+rnd(-10,10),'rgba(24,28,34,0.82)',28,1.35,6.5);
+      // Яркие языки огня и искры
+      if(Math.random()<0.75)part(d.x+rnd(-7,7),d.y+rnd(-7,7),Math.random()<0.5?'#f97316':'#ef4444',34,0.55,4.2);
+      if(Math.random()<0.35)part(d.x+rnd(-5,5),d.y+rnd(-5,5),'#fde047',55,0.35,2.2);
     }
   }
 }
@@ -2729,22 +2738,27 @@ function drawMinimap(){
   for(const hl of helis){x.fillStyle=hl.faction==='guard'?'#f59e0b':'#4ade80';x.strokeStyle='#ef4444';x.lineWidth=1.2;x.beginPath();x.arc(mx+hl.x*sc,my+hl.y*sc,3.5,0,6.28);x.fill();x.stroke();}
   x.fillStyle='#fff';x.beginPath();x.arc(mx+P.x*sc,my+P.y*sc,3,0,6.28);x.fill();
 }
-function drawHelis(){
+function drawHeliDebris(){
   for(const d of heliDebris){
     const px=d.x-cam.x,py=d.y-cam.y;
     if(px<-90||px>W+90||py<-90||py>H+90)continue;
     if(d.life<3 && Math.floor(d.life*7)%2===0)continue;
     const f=FACCOL[d.faction];
     x.save();x.translate(px,py);x.rotate(d.ang);
-    x.fillStyle='rgba(0,0,0,0.45)';
-    x.beginPath();x.ellipse(2,4,25,11,0,0,6.28);x.fill();
+    // Подпалина и тень на земле
+    x.fillStyle='rgba(10,12,14,0.52)';
+    x.beginPath();x.ellipse(0,2,28,15,0,0,6.28);x.fill();
     // Хвостовая балка и крылья
     x.fillStyle='#1e293b';x.fillRect(-38,-2.5,24,5);
     x.fillStyle=f.jacketDark;x.fillRect(-3,-17,9,34);
-    // Кабина на земле
-    x.fillStyle='#334155';x.strokeStyle='#0f172a';x.lineWidth=1.8;
+    // Обгоревшая кабина на земле
+    x.fillStyle='#29323d';x.strokeStyle='#0f172a';x.lineWidth=1.8;
     x.beginPath();x.ellipse(4,0,21,9.5,0,0,6.28);x.fill();x.stroke();
-    x.fillStyle='#1e293b';x.beginPath();x.ellipse(14,0,8,5.5,0,0,6.28);x.fill();
+    x.fillStyle='#111827';x.beginPath();x.ellipse(14,0,8,5.5,0,0,6.28);x.fill();
+    // Очаг огня в разбитом двигателе
+    const flicker=0.75+0.25*Math.sin(gameTime*22+d.x);
+    x.fillStyle='rgba(249,115,22,0.85)';x.beginPath();x.arc(2,0,7*flicker,0,6.28);x.fill();
+    x.fillStyle='rgba(253,224,71,0.9)';x.beginPath();x.arc(2,0,3.5*flicker,0,6.28);x.fill();
     // Остановившийся винт над кабиной
     x.rotate(d.rotorAng);
     x.strokeStyle='#475569';x.lineWidth=3;
@@ -2752,6 +2766,8 @@ function drawHelis(){
     x.fillStyle='#0f172a';x.beginPath();x.arc(0,0,4,0,6.28);x.fill();
     x.restore();
   }
+}
+function drawHelis(){
   for(const hl of helis){
     const px=hl.x-cam.x,py=hl.y-cam.y;
     if(px<-100||px>W+100||py<-100||py>H+100)continue;
@@ -2819,7 +2835,7 @@ function drawBombers(){
 function render(){
   x.save();
   if(shake>0){const s=shake*8;x.translate(rnd(-s,s),rnd(-s,s));}
-  drawGround();drawProps();
+  drawGround();drawProps();drawHeliDebris();
   if(centerCamp)drawCenterCamp();
   drawOutposts();
   for(const side in houses)for(const h of houses[side])if(h.hp>0)drawHouse(h);
