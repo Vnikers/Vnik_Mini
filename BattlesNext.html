@@ -123,7 +123,7 @@
     <span style="color:#f472b6">• <b id="wepEl">Копьё</b></span>
   </div>
 </div>
-<div class="act-btn" id="btn-med" title="Аптечка"><span class="key-tag">H</span><b>+</b><small id="heals">2</small><div class="cd" id="cd-med"></div></div>
+<div class="act-btn" id="btn-med" title="Аптечка (E)"><span class="key-tag">E</span><b>+</b><small id="heals">2</small><div class="cd" id="cd-med"></div></div>
 <div class="act-btn" id="btn-veh" title="Сесть / Выйти (F)"><span class="key-tag">F</span><b>🚘</b><small id="vehTxt">Сесть</small></div>
 <div class="act-btn" id="btn-gren" title="Граната (Q)"><span class="key-tag">Q</span><b>💣</b><small id="grens">3</small><div class="cd" id="cd-gren"></div></div>
 <div id="bottom">
@@ -846,13 +846,8 @@ addEventListener('keydown',e=>{
   if(['Space','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.code==='Space')doRoll();
   if(e.code==='KeyQ')throwGrenade();
-  if(e.code==='KeyF'){
-    const nearVeh=P.inCar||P.inTank||P.inBike
-      ||bikes.some(b=>b.hp>0&&!b.rider&&Math.hypot(P.x-b.x,P.y-b.y)<65)
-      ||cars.some(c=>c.hp>0&&!c.driver&&Math.hypot(P.x-c.x,P.y-c.y)<75)
-      ||tanks.some(t=>t.faction===playerFaction&&t.hp>0&&Math.hypot(P.x-t.x,P.y-t.y)<80);
-    if(nearVeh)interactCar();else useMed();
-  }
+  if(e.code==='KeyE')useMed();
+  if(e.code==='KeyF')interactCar();
   if(e.code==='KeyG')toggleCarAuto();
   if(e.code==='KeyR')reload();
   if(e.code==='Escape'){upgEl.classList.remove('active');airstrikeAiming=false;}
