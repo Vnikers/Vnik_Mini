@@ -453,9 +453,9 @@ const Sound = {
 };
 
 // Автозапуск звука сразу при загрузке и мгновенная разблокировка при первом касании
-function autoStartAudio() {
+function autoStartAudio(waveOverride) {
   Sound.init();
-  const currentWave = (typeof state !== 'undefined' && state.wave) ? state.wave : 1;
+  const currentWave = waveOverride || 1;
   if (!Sound.bgmTimer) Sound.startBgm(currentWave);
   if (Sound.enabled && Sound.ctx && Sound.ctx.state === 'suspended') {
     Sound.ctx.resume().catch(() => {});
@@ -1610,7 +1610,7 @@ function renderSurrenderStep() {
       state = Object.assign({}, DEFAULT_STATE);
       baseHp = getStats().baseHpMax;
       enemies = []; projectiles = []; particles = []; floatTexts = []; waveSpawned = 0; waveTimer = 0;
-      megaSpawnedWave = 0;
+      megaSpawnedWave = 0; goldenDragon = null; nextGoldenWave = 2;
       document.getElementById('surrenderModal').classList.remove('open');
       isPaused = false;
       updateUI(); saveGame();
@@ -2428,9 +2428,7 @@ function handleStartGame(e) {
     if (Sound.ctx && Sound.ctx.state === 'suspended') {
       Sound.ctx.resume().catch(() => {});
     }
-    if (!Sound.bgmTimer) {
-      Sound.startBgm(state.wave);
-    }
+    Sound.startBgm(state.wave);
     Sound.playSuccess();
   } catch (err) {}
 
