@@ -370,19 +370,23 @@ let AC=null, musicEnabled=true, sfxEnabled=true, masterGain=null;
 function initAudio(){
   if(!AC){
     try{
-      AC=new (window.AudioContext||window.webkitAudioContext)();
+      const Ctx=window.AudioContext||window.webkitAudioContext;
+      if(!Ctx)return;
+      AC=new Ctx();
       const comp=AC.createDynamicsCompressor();
       comp.threshold.value=-18;
       comp.knee.value=16;
       comp.ratio.value=3.5;
       masterGain=AC.createGain();
-      masterGain.gain.value=0.85;
+      masterGain.gain.value=0.95;
       masterGain.connect(comp);
       comp.connect(AC.destination);
     }catch(e){}
   }
-  if(AC&&AC.state==='suspended')AC.resume().then(()=>{if(musicEnabled&&!musicTimer)startMusic();}).catch(()=>{});
-  else if(AC&&AC.state==='running'&&musicEnabled&&!musicTimer)startMusic();
+  if(AC&&AC.state!=='running'){
+    AC.resume().catch(()=>{});
+  }
+  if(AC&&musicEnabled&&!musicTimer)startMusic();
 }
 ['mousedown','keydown','touchstart','pointerdown','click'].forEach(e=>addEventListener(e,initAudio,{capture:true}));
 function inView(wx,wy){return wx>cam.x-120&&wx<cam.x+W+120&&wy>cam.y-120&&wy<cam.y+H+120;}
@@ -457,7 +461,7 @@ function sfxShot(kind,wx,wy){
 }
 let musicTimer=null, musicStep=0;
 function startMusic(){
-  if(!AC||AC.state!=='running'||!musicEnabled||musicTimer)return;
+  if(!AC||!musicEnabled||musicTimer)return;
   const calmNotes=[130.81, 155.56, 174.61, 196.00, 174.61, 155.56, 146.83, 196.00];
   const tenseNotes=[293.66, 311.13, 293.66, 349.23, 329.63, 293.66, 415.30, 392.00];
   const harmonyNotes=[220.00, 233.08, 220.00, 261.63, 246.94, 220.00, 311.13, 293.66];
