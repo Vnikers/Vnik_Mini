@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>V RACE — Vnik Mini Games</title>
+<title>V RACE</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏎️</text></svg>">
 <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -43,7 +43,7 @@
     
     #hud {
         position: absolute;
-        top: 10px; left: 10px; right: 10px;
+        top: 48px; left: 10px; right: 10px;
         display: none;
         justify-content: space-between;
         align-items: center;
@@ -246,7 +246,7 @@
 
     #notifications {
         position: absolute;
-        top: 44px;
+        top: 86px;
         left: 50%;
         transform: translateX(-50%);
         pointer-events: none;
@@ -411,6 +411,7 @@
         <div class="hud-item">Дистанция: <span class="hud-val" id="hDist">0.00</span> км</div>
         <div class="hud-item">Очки: <span class="hud-val" id="hScore">0</span></div>
         <div class="hud-item">Кузов: <span class="hud-val" id="hBody">100%</span></div>
+        <button id="btnMute" style="pointer-events:auto;background:rgba(255,204,102,0.18);border:1px solid rgba(255,204,102,0.45);color:#ffcc66;border-radius:7px;padding:3px 8px;font-size:13px;cursor:pointer;">🔊</button>
     </div>
     <div id="nitroBar"><div id="nitroFill"></div></div>
     <div id="touchControls">
@@ -421,7 +422,6 @@
     <div id="notifications"></div>
 
     <div id="mainMenu" class="menu-screen">
-        <div class="vmg-badge">Vnik Mini Games</div>
         <h1>V RACE</h1>
         
         <div class="stats-row">
@@ -491,6 +491,30 @@ let musicInterval = null;
 let engineNodes = null;
 let masterGain = null;
 let steerSoundCooldown = 0;
+let isMuted = false;
+
+const btnMute = document.getElementById('btnMute');
+if (btnMute) {
+    btnMute.addEventListener('click', (e) => {
+        e.stopPropagation();
+        initAudio();
+        isMuted = !isMuted;
+        btnMute.textContent = isMuted ? '🔇' : '🔊';
+        if (audioCtx) {
+            if (isMuted && audioCtx.state === 'running') audioCtx.suspend();
+            else if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+    });
+}
+document.addEventListener('visibilitychange', () => {
+    if (!audioCtx) return;
+    if (document.hidden) {
+        if (audioCtx.state === 'running') audioCtx.suspend();
+    } else if (!isMuted && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 function initAudio() {
     if(audioCtx) return;
@@ -796,6 +820,9 @@ window.addEventListener('keydown', e => {
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
 });
 window.addEventListener('keyup', e => keys[e.code] = false);
+window.addEventListener('blur', () => {
+    for (const k in keys) keys[k] = false;
+});
 
 function bindTouchBtn(id, code) {
     const el = document.getElementById(id);
