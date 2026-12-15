@@ -48,21 +48,28 @@
   .audio-btn:active{transform:scale(.92)}
   .audio-btn.muted{opacity:.4;border-color:#ef4444;color:#f87171}
   #menu{background:radial-gradient(circle at 50% 25%,rgba(34,46,38,.94),rgba(13,18,15,.98));z-index:40}
-  #menu .panel{max-width:520px;background:linear-gradient(180deg,#1b241e,#121814);border:1px solid rgba(217,179,108,.38);box-shadow:0 20px 50px rgba(0,0,0,.85);padding:24px 20px}
-  #menu h1{font-size:28px;letter-spacing:5px;color:#e6dec8;text-align:center;font-weight:900;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-  #menu .sub{text-align:center;color:#c9a66b;font-size:11.5px;letter-spacing:2.5px;margin-top:4px;margin-bottom:16px;font-weight:700}
-  .menu-block{background:rgba(10,14,12,.55);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px 16px;margin:10px 0;font-size:13px;color:#d6d3d1;line-height:1.6}
-  .menu-block p{margin:0 0 8px 0}
+  #menu .panel{max-width:440px;background:linear-gradient(180deg,#1b241e,#121814);border:1px solid rgba(217,179,108,.38);box-shadow:0 20px 50px rgba(0,0,0,.85);padding:16px 14px}
+  #menu h1{font-size:24px;letter-spacing:4px;color:#e6dec8;text-align:center;font-weight:900;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+  #menu .sub{text-align:center;color:#c9a66b;font-size:10.5px;letter-spacing:2px;margin-top:2px;margin-bottom:10px;font-weight:700}
+  .desc-toggle{width:100%;padding:9px 12px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid rgba(217,179,108,.32);color:#e6dec8;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:transform .1s ease,background .15s ease}
+  .desc-toggle:active{transform:scale(.96);background:rgba(217,179,108,.16)}
+  .desc-toggle .arr{display:inline-block;transition:transform .22s cubic-bezier(.4,0,.2,1);font-size:10px;color:#c9a66b}
+  .desc-toggle.open .arr{transform:rotate(180deg)}
+  .desc-wrap{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .24s cubic-bezier(.4,0,.2,1),opacity .2s ease,margin .24s ease;margin-top:0}
+  .desc-wrap.open{grid-template-rows:1fr;opacity:1;margin-top:8px}
+  .desc-inner{overflow:hidden}
+  .menu-block{background:rgba(10,14,12,.65);border:1px solid rgba(255,255,255,.08);border-radius:11px;padding:10px 12px;font-size:11.5px;color:#d6d3d1;line-height:1.45}
+  .menu-block p{margin:0 0 6px 0}
   .menu-block p:last-child{margin-bottom:0}
   .menu-block b{color:#e2b872;font-weight:700}
-  .menu-hints{color:#9ca3af;font-size:11.5px;line-height:1.6;margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07);text-align:center}
-  .pick{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
-  .pick-btn{aspect-ratio:1/1;min-height:165px;padding:16px 14px;border-radius:16px;border:2px solid;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative;transition:transform .08s ease,box-shadow .08s ease,filter .15s}
+  .menu-hints{color:#9ca3af;font-size:10.5px;line-height:1.45;margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.07);text-align:center}
+  .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+  .pick-btn{min-height:122px;padding:12px 10px;border-radius:14px;border:2px solid;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative;transition:transform .08s ease,box-shadow .08s ease,filter .15s}
   .pick-btn:hover{filter:brightness(1.08)}
-  .pick-btn:active{transform:translateY(4px) scale(.97)}
-  .pick-btn .pick-emblem{font-size:30px;margin-bottom:8px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
-  .pick-btn .pick-title{font-size:15px;font-weight:900;letter-spacing:1px;display:block;margin-bottom:6px}
-  .pick-btn .pick-desc{display:block;font-size:11.5px;font-weight:500;opacity:.9;line-height:1.4}
+  .pick-btn:active{transform:translateY(3px) scale(.97)}
+  .pick-btn .pick-emblem{font-size:26px;margin-bottom:5px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+  .pick-btn .pick-title{font-size:14px;font-weight:900;letter-spacing:1px;display:block;margin-bottom:4px}
+  .pick-btn .pick-desc{display:block;font-size:10.5px;font-weight:500;opacity:.9;line-height:1.3}
   .pick-btn.brown{background:linear-gradient(180deg,#3b291a,#261a10);border-color:#b87a3d;color:#f3e5d0;box-shadow:0 5px 0 #1a1109,0 10px 20px rgba(0,0,0,.45)}
   .pick-btn.brown:active{box-shadow:0 1px 0 #1a1109,0 4px 10px rgba(0,0,0,.45)}
   .pick-btn.green{background:linear-gradient(180deg,#24382c,#17241c);border-color:#5a8f69;color:#e0ede4;box-shadow:0 5px 0 #0f1812,0 10px 20px rgba(0,0,0,.45)}
@@ -77,13 +84,13 @@
     .close-x{width:38px;height:38px;font-size:19px}
     #audio-ctrl{top:max(48px,calc(env(safe-area-inset-top) + 42px));right:max(8px,env(safe-area-inset-right))}
     .audio-btn{width:40px;height:40px;font-size:18px}
-    #menu h1{font-size:21px}
-    #menu .panel{padding:16px 12px}
-    .pick{gap:10px;margin:12px 0}
-    .pick-btn{min-height:128px;padding:10px 8px;border-radius:18px}
-    .pick-btn .pick-emblem{font-size:24px;margin-bottom:5px}
-    .pick-btn .pick-title{font-size:13.5px;margin-bottom:4px}
-    .pick-btn .pick-desc{font-size:10px;line-height:1.3}
+    #menu h1{font-size:20px}
+    #menu .panel{padding:14px 11px}
+    .pick{gap:8px;margin:10px 0 2px}
+    .pick-btn{min-height:108px;padding:9px 7px;border-radius:14px}
+    .pick-btn .pick-emblem{font-size:22px;margin-bottom:4px}
+    .pick-btn .pick-title{font-size:13px;margin-bottom:3px}
+    .pick-btn .pick-desc{font-size:9.5px;line-height:1.25}
     .panel{padding:16px 12px}
   }
 </style>
@@ -132,18 +139,23 @@
   <div class="panel">
     <h1>GFPB</h1>
     <div class="sub">GOZ FENUM · POF BPO</div>
-    <div class="menu-block">
-      <p><b>Цель боя:</b> выдержать 50 волн и уничтожить все 10 баз противника.</p>
-      <p><b>Центральный штаб:</b> удерживайте центр карты — через 30 с появится пикап с пулемётом, а через 60 с выйдет боевой танк.</p>
-      <p><b>Прокачка:</b> нажмите на свой Штаб или захваченный Центр, чтобы улучшить армию и технику.</p>
+    <button type="button" class="desc-toggle" id="btnDesc"><span>📖 Описание и управление</span><span class="arr">▼</span></button>
+    <div class="desc-wrap" id="descWrap">
+      <div class="desc-inner">
+        <div class="menu-block">
+          <p><b>Цель:</b> выдержать 50 волн и уничтожить 10 баз врага.</p>
+          <p><b>Центр:</b> через 30 с даёт пикап с пулемётом, через 60 с — танк.</p>
+          <p><b>Прокачка:</b> нажмите на свой Штаб или захваченный Центр.</p>
+          <div class="menu-hints">
+            <b>WASD</b> ход · <b>Space</b> перекат · <b>F</b> аптечка/техника · <b>Q</b> граната<br>
+            Смартфон: левый стик — движение, правый — прицел и огонь
+          </div>
+        </div>
+      </div>
     </div>
     <div class="pick">
       <button class="pick-btn brown" id="pickBrown"></button>
       <button class="pick-btn green" id="pickGreen"></button>
-    </div>
-    <div class="menu-hints">
-      <b>WASD</b> — ход · <b>Space</b> — перекат · <b>F</b> — аптечка / техника · <b>Q</b> — граната<br>
-      Смартфон: левая зона — движение, правая — прицел и огонь
     </div>
   </div>
 </div>
@@ -326,8 +338,15 @@ const FACCOL={
   guard:{jacket:'#b45309',jacketDark:'#92400e',helmet:'#78350f',boots:'#1c1917',pants:'#78350f',label:'Goz Fenum'},
   raider:{jacket:'#16a34a',jacketDark:'#15803d',helmet:'#1c1917',boots:'#1c1917',pants:'#166534',label:'Pof Bpo'}
 };
-pickBrown.innerHTML='<span class="pick-emblem">🛡️</span><span class="pick-title">GOZ FENUM</span><span class="pick-desc">Защитники. Надёжная броня, крепкие позиции и уверенный натиск.</span>';
-pickGreen.innerHTML='<span class="pick-emblem">⚔️</span><span class="pick-title">POF BPO</span><span class="pick-desc">Налётчики. Дерзкие атаки, мобильность и быстрый захват точек.</span>';
+pickBrown.innerHTML='<span class="pick-emblem">🛡️</span><span class="pick-title">GOZ FENUM</span><span class="pick-desc">Защитники. Крепкие позиции и натиск.</span>';
+pickGreen.innerHTML='<span class="pick-emblem">⚔️</span><span class="pick-title">POF BPO</span><span class="pick-desc">Налётчики. Мобильность и быстрый захват.</span>';
+const btnDesc=document.getElementById('btnDesc'),descWrap=document.getElementById('descWrap');
+if(btnDesc&&descWrap){
+  btnDesc.onclick=()=>{
+    const open=descWrap.classList.toggle('open');
+    btnDesc.classList.toggle('open',open);
+  };
+}
 
 // ====== ЗВУК ======
 let AC=null, musicEnabled=true, sfxEnabled=true, masterGain=null;
@@ -1138,11 +1157,43 @@ function spawnHeli(side,house){
   sfxShot('tankExplode',house.x,house.y);
 }
 
+function getKillsTankLevel(k){
+  if(k<1000)return Math.min(5,Math.floor(k/200)+1);
+  return Math.min(10,6+Math.floor((k-1000)/750));
+}
+
+function spawnStrategicTankWave(side){
+  const aliveBases=houses[side].filter(b=>b.hp>0);
+  const tLvl=getKillsTankLevel(kills);
+  const hp=1400+tLvl*500;
+  const dmg=35+tLvl*25;
+  const mgDmg=14+tLvl*4;
+  for(const b of aliveBases){
+    const ang=side==='guard'?0:Math.PI;
+    let sx=b.x+Math.cos(ang)*55,sy=b.y;
+    for(let r=0;r<=120;r+=20){
+      if(!collidesSafe(sx,b.y+r,24)){sy=b.y+r;break;}
+      if(!collidesSafe(sx,b.y-r,24)){sy=b.y-r;break;}
+    }
+    tanks.push({
+      faction:side,x:sx,y:sy,r:24,hp,mhp:hp,
+      spd:78+tLvl*3,dmg,mgDmg,angle:ang,fireCd:0,walk:0,
+      goal:{x:side==='guard'?MAP*0.92:MAP*0.08,y:b.y},turretCd:0,turretAng:ang
+    });
+  }
+  ftext(P.x,P.y-75,`ТАНКОВЫЙ ПРОРЫВ ВРАГА (МОЩЬ ${tLvl}/10)!`,'#f97316',16);
+  sfxShot('tankExplode',P.x,P.y);
+}
+
 function damageHouse(h,amt){
   if(h.hp<=0)return;
   const real=amt*houseArmorFactor(h);
   h.hp-=real;h.underAttack=6;
   const aliveCount=houses[h.side].filter(b=>b.hp>0).length;
+  if(h.side!==playerFaction && aliveCount===5 && !houses[h.side].tankSurgeDone && h.hp>0 && h.hp<=h.mhp*0.9){
+    houses[h.side].tankSurgeDone=true;
+    spawnStrategicTankWave(h.side);
+  }
   if(aliveCount<=3 && !h.heliSpawned && h.hp>0 && h.hp<=h.mhp*0.9){
     h.heliSpawned=true;
     spawnHeli(h.side,h);
@@ -2665,7 +2716,7 @@ function startGame(faction){
   units=[];tanks=[];cars=[];bikes=[];helis=[];heliDebris=[];bombers=[];bombs=[];bullets=[];grenades=[];parts=[];texts=[];lightning=[];pickups=[];blood=[];
   for(let i=0;i<grid.length;i++)blood[i]=[];
   genMap();houses=createHouses();centerCamp=createCenterCamp();outposts=createOutposts();spawnBikes();
-  for(const side of ['guard','raider'])houses[side].lostNotified=0;
+  for(const side of ['guard','raider']){houses[side].lostNotified=0;houses[side].tankSurgeDone=false;}
   initAtmosphere();cam.x=P.x-W/2;cam.y=P.y-H/2;gameOn=true;
   menuEl.classList.remove('active');overEl.classList.remove('active');upgEl.classList.remove('active');
   spawnWave(1);
