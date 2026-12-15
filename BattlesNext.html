@@ -119,6 +119,7 @@
   <div class="act-btn" id="btn-gren" title="Граната (Q)"><b>💣</b><small id="grens">3</small><div class="cd" id="cd-gren"></div></div>
   <div class="act-btn" id="btn-roll" title="Перекат (Space)"><b>⚡</b><small>Рывок</small><div class="cd" id="cd-roll"></div></div>
   <div class="act-btn" id="btn-med" title="Аптечка / Техника (F)"><b>➕</b><small id="heals">2</small><div class="cd" id="cd-med"></div></div>
+  <div class="act-btn" id="btn-wep" style="display:none" title="Сменить оружие"><b>🔫</b><small id="wepAmmo">Копьё</small></div>
   <div class="act-btn" id="btn-auto" style="display:none" title="Автопилот (G)"><b>🤖</b><small id="autoState">ВЫКЛ</small></div>
 </div>
 
@@ -177,7 +178,7 @@ const c=document.getElementById('c'),x=c.getContext('2d',{alpha:false});
 const armorEl=document.getElementById('armorEl'),waveEl=document.getElementById('waveEl');
 const scoreEl=document.getElementById('score'),killsEl=document.getElementById('kills');
 const healsEl=document.getElementById('heals'),grensEl=document.getElementById('grens');
-const btnMed=document.getElementById('btn-med'),btnRoll=document.getElementById('btn-roll'),btnGren=document.getElementById('btn-gren'),btnAuto=document.getElementById('btn-auto'),autoStateEl=document.getElementById('autoState');
+const btnMed=document.getElementById('btn-med'),btnRoll=document.getElementById('btn-roll'),btnGren=document.getElementById('btn-gren'),btnWep=document.getElementById('btn-wep'),wepAmmoEl=document.getElementById('wepAmmo'),btnAuto=document.getElementById('btn-auto'),autoStateEl=document.getElementById('autoState');
 const cdMed=document.getElementById('cd-med'),cdRoll=document.getElementById('cd-roll'),cdGren=document.getElementById('cd-gren');
 const upgEl=document.getElementById('upg'),upgTitle=document.getElementById('upgTitle'),upgList=document.getElementById('upgList'),upgPts=document.getElementById('upgPts');
 const overEl=document.getElementById('over'),overTitle=document.getElementById('overTitle'),overSub=document.getElementById('overSub'),restartBtn=document.getElementById('restart');
@@ -818,6 +819,7 @@ btnMed.onclick=()=>{
   if(nearVeh)interactCar();else useMed();
 };
 btnRoll.onclick=doRoll;btnGren.onclick=toggleGrenadeAim;
+btnWep.onclick=()=>{if(gameOn&&!P.inCar&&!P.inTank&&!P.inBike)cycleWeapon(1);};
 document.getElementById('upgClose').onclick=()=>upgEl.classList.remove('active');
 document.getElementById('overClose').onclick=()=>overEl.classList.remove('active');
 upgEl.addEventListener('click',e=>{if(e.target===upgEl)upgEl.classList.remove('active');});
@@ -2208,6 +2210,13 @@ function update(dt){
   if(P.grenCd>0){btnGren.classList.add('on-cd');cdGren.textContent=P.grenCd.toFixed(1)+'с';}else btnGren.classList.remove('on-cd');
   if(P.medCd>0){btnMed.classList.add('on-cd');cdMed.textContent=Math.ceil(P.medCd)+'с';}else btnMed.classList.remove('on-cd');
   if(P.rollCd>0){btnRoll.classList.add('on-cd');cdRoll.textContent=P.rollCd.toFixed(1)+'с';}else btnRoll.classList.remove('on-cd');
+  const hasGun=P.pistolAmmo>0||P.rifleAmmo>0||P.rockets>0;
+  if(hasGun&&!P.inCar&&!P.inTank&&!P.inBike){
+    btnWep.style.display='flex';
+    wepAmmoEl.textContent=P.weapon==='rpg'?'РПГ '+P.rockets:P.weapon==='rifle'?'Авт '+P.rifleAmmo:P.weapon==='pistol'?'Пист '+P.pistolAmmo:'Копьё';
+  }else{
+    btnWep.style.display='none';
+  }
   if(P.inCar){
     btnAuto.style.display='flex';
     autoStateEl.textContent=P.inCar.autoPilot?'ВКЛ':'ВЫКЛ';
