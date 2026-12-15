@@ -842,17 +842,54 @@ function findNearestOutpost(u){
   return best;
 }
 
+function steerAround(ent,desiredAng,lookDist,avoidEnemies){
+  let vx=Math.cos(desiredAng)*120,vy=Math.sin(desiredAng)*120;
+  // Проверка лучей впереди на камни, деревья и здания
+  for(const side of [-0.55,0,0.55]){
+    const rayAng=desiredAng+side;
+    const rx=ent.x+Math.cos(rayAng)*lookDist;
+    const ry=ent.y+Math.sin(rayAng)*lookDist;
+    if(collidesSafe(rx,ry,ent.r+6)){
+      const pushAng=rayAng+(side===0?(ent.avoidDir||1)*1.6:(side>0?-1.6:1.6));
+      vx+=Math.cos(pushAng)*160;
+      vy+=Math.sin(pushAng)*160;
+    }
+  }
+  // Отталкивание от врагов по пути (чтобы не упираться в них при движении к цели)
+  if(avoidEnemies){
+    for(const o of units){
+      if(o===ent||o.faction===ent.faction||o.hp<=0)continue;
+      const dx=ent.x-o.x,dy=ent.y-o.y,d=Math.hypot(dx,dy);
+      if(d>0&&d<ent.r+o.r+55){
+        const f=(ent.r+o.r+55-d)/(ent.r+o.r+55);
+        vx+=(dx/d)*f*140;vy+=(dy/d)*f*140;
+      }
+    }
+    for(const tk of tanks){
+      if(tk===ent||tk.faction===ent.faction||tk.hp<=0)continue;
+      const dx=ent.x-tk.x,dy=ent.y-tk.y,d=Math.hypot(dx,dy);
+      if(d>0&&d<ent.r+tk.r+70){
+        const f=(ent.r+tk.r+70-d)/(ent.r+tk.r+70);
+        vx+=(dx/d)*f*180;vy+=(dy/d)*f*180;
+      }
+    }
+  }
+  return Math.atan2(vy,vx);
+}
+
 function moveSmart(u,ang,speed,dt){
   const ox=u.x,oy=u.y,r=u.r;
-  if(!collidesSafe(u.x+Math.cos(ang)*speed*dt,u.y+Math.sin(ang)*speed*dt,r)){
-    u.x+=Math.cos(ang)*speed*dt;u.y+=Math.sin(ang)*speed*dt;
+  const bestAng=steerAround(u,ang,52,u.target&&u.target.isPoint);
+  const stepX=Math.cos(bestAng)*speed*dt,stepY=Math.sin(bestAng)*speed*dt;
+  if(!collidesSafe(u.x+stepX,u.y+stepY,r)){
+    u.x+=stepX;u.y+=stepY;u.angle=bestAng;
   }else{
-    if(!u.avoidTimer||u.avoidTimer<=0){u.avoidDir=Math.random()<0.5?1:-1;u.avoidTimer=0.6;}
+    if(!u.avoidTimer||u.avoidTimer<=0){u.avoidDir=Math.random()<0.5?1:-1;u.avoidTimer=0.7;}
     let moved=false;
-    for(const d of [1.1,1.8,2.5,3.0]){
+    for(const d of [0.6,1.1,1.7,2.3,2.9]){
       const a=ang+u.avoidDir*d;
       const nx=u.x+Math.cos(a)*speed*dt,ny=u.y+Math.sin(a)*speed*dt;
-      if(!collidesSafe(nx,ny,r)){u.x=nx;u.y=ny;moved=true;break;}
+      if(!collidesSafe(nx,ny,r)){u.x=nx;u.y=ny;u.angle=a;moved=true;break;}
     }
     if(!moved){
       for(let k=0;k<8;k++){
@@ -868,11 +905,6 @@ function moveSmart(u,ang,speed,dt){
     u.stuck+=dt;
     if(u.stuck>0.25){
       u.stuck=0;u.avoidDir*=-1;u.avoidTimer=0.8;u.retarget=0;
-      for(let k=0;k<4;k++){
-        const a=u.angle+u.avoidDir*(0.8+k*0.5);
-        const nx=u.x+Math.cos(a)*22,ny=u.y+Math.sin(a)*22;
-        if(!collidesSafe(nx,ny,r)){u.x=nx;u.y=ny;break;}
-      }
     }
   }else u.stuck=0;
 }
@@ -1105,10 +1137,11 @@ function updateTanks(dt){
       const d=Math.hypot(mainTarget.x-tk.x,mainTarget.y-tk.y);
       if(d>210){
         tk.walk+=dt*5;
+        const smartAng=steerAround(tk,ang,85,true);
         let moved=false;
         const offsets=[0,0.35,-0.35,0.7,-0.7,1.1,-1.1,1.5,-1.5,2.0,-2.0,2.6,-2.6];
         for(const off of offsets){
-          const tryAng=ang+off;
+          const tryAng=smartAng+off;
           const nx=tk.x+Math.cos(tryAng)*tk.spd*dt,ny=tk.y+Math.sin(tryAng)*tk.spd*dt;
           if(!collidesSafe(nx,ny,tk.r*0.82)){tk.x=nx;tk.y=ny;tk.angle=tryAng;moved=true;break;}
         }
@@ -1201,10 +1234,13 @@ function updateCars(dt){
       for(const op of outposts){if(op.owner===car.faction)continue;const d=Math.hypot(op.x-car.x,op.y-car.y);if(d<bd){bd=d;best=op;}}
       if(!best){const eh=findNearestEnemyHouse(car);if(eh)best=eh;}
       if(best){
-        const ang=Math.atan2(best.y-car.y,best.x-car.x);
-        car.angle=ang;
-        const nx=car.x+Math.cos(ang)*car.spd*dt,ny=car.y+Math.sin(ang)*car.spd*dt;
-        if(!collidesSafe(nx,ny,car.r)){car.x=nx;car.y=ny;}
+        const rawAng=Math.atan2(best.y-car.y,best.x-car.x);
+        const smartAng=steerAround(car,rawAng,80,true);
+        for(const off of [0,0.45,-0.45,0.9,-0.9,1.4,-1.4,2.0,-2.0]){
+          const tryAng=smartAng+off;
+          const nx=car.x+Math.cos(tryAng)*car.spd*dt,ny=car.y+Math.sin(tryAng)*car.spd*dt;
+          if(!collidesSafe(nx,ny,car.r)){car.x=nx;car.y=ny;car.angle=tryAng;break;}
+        }
         // Автоматическая стрельба
         let target=null,btd=460;
         for(const u of units){if(u.faction===car.faction||u.hp<=0)continue;const d=Math.hypot(u.x-car.x,u.y-car.y);if(d<btd){btd=d;target=u;}}
@@ -1255,20 +1291,20 @@ function updateBikes(dt){
       if(tMove.dx||tMove.dy){dx=tMove.dx;dy=tMove.dy;}
       const len=Math.hypot(dx,dy);
       if(len>1){dx/=len;dy/=len;}
-      const maxSpd=195;
-      const accel=3.4;
+      const maxSpd=290;
+      const accel=6.2;
       bk.vx=(bk.vx||0)+(dx*maxSpd-(bk.vx||0))*Math.min(1,dt*accel);
       bk.vy=(bk.vy||0)+(dy*maxSpd-(bk.vy||0))*Math.min(1,dt*accel);
       const nx=bk.x+bk.vx*dt,ny=bk.y+bk.vy*dt;
-      if(!collidesSafe(nx,bk.y,bk.r))bk.x=nx;else bk.vx*=0.2;
-      if(!collidesSafe(bk.x,ny,bk.r))bk.y=ny;else bk.vy*=0.2;
+      if(!collidesSafe(nx,bk.y,bk.r))bk.x=nx;else bk.vx*=0.45;
+      if(!collidesSafe(bk.x,ny,bk.r))bk.y=ny;else bk.vy*=0.45;
       const spd=Math.hypot(bk.vx,bk.vy);
       if(spd>6){
         const targetAng=Math.atan2(bk.vy,bk.vx);
         let diff=targetAng-bk.angle;
         while(diff>Math.PI)diff-=Math.PI*2;
         while(diff<-Math.PI)diff+=Math.PI*2;
-        bk.angle+=diff*Math.min(1,dt*5.5);
+        bk.angle+=diff*Math.min(1,dt*10.5);
         if(Math.random()<0.14)sfxShot('bike',bk.x,bk.y);
         if(Math.random()<0.3)part(bk.x-Math.cos(bk.angle)*14,bk.y-Math.sin(bk.angle)*14,'#94a3b8',35,.25,2);
       }
