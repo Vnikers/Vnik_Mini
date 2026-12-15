@@ -19,6 +19,9 @@
   #btn-med{position:fixed;left:14px;bottom:14px;z-index:16;border-color:rgba(74,222,128,.65);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 14px rgba(34,197,94,.42),inset 0 1px 0 rgba(187,247,208,.25)}
   #btn-med b{color:#4ade80;font-size:20px;font-weight:900;text-shadow:0 0 8px #22c55e,0 0 16px #4ade80}
   #btn-med small{color:#86efac}
+  #btn-veh{position:fixed;left:78px;bottom:14px;z-index:16;border-color:rgba(56,189,248,.65);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 14px rgba(14,165,233,.42),inset 0 1px 0 rgba(186,230,253,.25)}
+  #btn-veh b{color:#38bdf8;font-size:17px}
+  #btn-veh small{color:#7dd3fc}
   #btn-gren{position:fixed;right:14px;bottom:14px;z-index:16;border-color:rgba(255,59,92,.65);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 14px rgba(239,68,68,.45),inset 0 1px 0 rgba(254,202,202,.25)}
   #btn-gren b{color:#ff3b5c;font-size:18px;filter:drop-shadow(0 0 6px #ff1e42) drop-shadow(0 0 12px #ef4444)}
   #btn-gren small{color:#fda4af}
@@ -88,6 +91,7 @@
     .act-btn{width:56px;height:56px;border-radius:13px;font-size:10px}
     .act-btn b{font-size:17px}
     #btn-med{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:58px;height:58px}
+    #btn-veh{left:calc(max(14px,env(safe-area-inset-left)) + 68px);bottom:max(14px,env(safe-area-inset-bottom));width:58px;height:58px}
     #btn-gren{right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:58px;height:58px}
     #btn-roll{display:none!important}
     .upg-icon{width:36px;height:36px;font-size:18px}
@@ -119,7 +123,8 @@
     <span style="color:#f472b6">• <b id="wepEl">Копьё</b></span>
   </div>
 </div>
-<div class="act-btn" id="btn-med" title="Аптечка / Техника (F)"><span class="key-tag">F</span><b>+</b><small id="heals">2</small><div class="cd" id="cd-med"></div></div>
+<div class="act-btn" id="btn-med" title="Аптечка"><span class="key-tag">H</span><b>+</b><small id="heals">2</small><div class="cd" id="cd-med"></div></div>
+<div class="act-btn" id="btn-veh" title="Сесть / Выйти (F)"><span class="key-tag">F</span><b>🚘</b><small id="vehTxt">Сесть</small></div>
 <div class="act-btn" id="btn-gren" title="Граната (Q)"><span class="key-tag">Q</span><b>💣</b><small id="grens">3</small><div class="cd" id="cd-gren"></div></div>
 <div id="bottom">
   <div class="act-btn" id="btn-roll" title="Перекат (Space)"><span class="key-tag">SPACE</span><b>⚡</b><small>Рывок</small><div class="cd" id="cd-roll"></div></div>
@@ -181,7 +186,7 @@ const c=document.getElementById('c'),x=c.getContext('2d',{alpha:false});
 const armorEl=document.getElementById('armorEl'),waveEl=document.getElementById('waveEl');
 const scoreEl=document.getElementById('score'),killsEl=document.getElementById('kills'),wepEl=document.getElementById('wepEl'),wepPill=document.getElementById('wepPill');
 const healsEl=document.getElementById('heals'),grensEl=document.getElementById('grens');
-const btnMed=document.getElementById('btn-med'),btnRoll=document.getElementById('btn-roll'),btnGren=document.getElementById('btn-gren'),btnAuto=document.getElementById('btn-auto'),autoStateEl=document.getElementById('autoState');
+const btnMed=document.getElementById('btn-med'),btnVeh=document.getElementById('btn-veh'),vehTxt=document.getElementById('vehTxt'),btnRoll=document.getElementById('btn-roll'),btnGren=document.getElementById('btn-gren'),btnAuto=document.getElementById('btn-auto'),autoStateEl=document.getElementById('autoState');
 const cdMed=document.getElementById('cd-med'),cdRoll=document.getElementById('cd-roll'),cdGren=document.getElementById('cd-gren');
 const upgEl=document.getElementById('upg'),upgTitle=document.getElementById('upgTitle'),upgList=document.getElementById('upgList'),upgPts=document.getElementById('upgPts');
 const overEl=document.getElementById('over'),overTitle=document.getElementById('overTitle'),overSub=document.getElementById('overSub'),restartBtn=document.getElementById('restart');
@@ -209,13 +214,18 @@ let houses=null,centerCamp=null,outposts=[];
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const ci=(px,py)=>clamp(Math.floor(py/CELL),0,GC-1)*GC+clamp(Math.floor(px/CELL),0,GC-1);
-function collidesSafe(px,py,r,ignoreBuildings){
+function collidesSafe(px,py,r,ignoreBuildings,ignoreVeh){
   if(px-r<20||px+r>MAP-20||py-r<20||py+r>MAP-20)return true;
   const minX=Math.max(0,Math.floor((px-r-40)/CELL)),maxX=Math.min(GC-1,Math.floor((px+r+40)/CELL));
   const minY=Math.max(0,Math.floor((py-r-40)/CELL)),maxY=Math.min(GC-1,Math.floor((py+r+40)/CELL));
   for(let cy=minY;cy<=maxY;cy++)for(let cx=minX;cx<=maxX;cx++){
     const L=grid[cy*GC+cx];if(!L)continue;
     for(let i=0;i<L.length;i++){const o=L[i];if(Math.hypot(px-o.x,py-o.y)<r+o.r)return true;}
+  }
+  if(!ignoreVeh){
+    for(const tk of tanks)if(tk.hp>0&&tk!==P.inTank&&Math.hypot(px-tk.x,py-tk.y)<r+tk.r*0.85)return true;
+    for(const cr of cars)if(cr.hp>0&&cr!==P.inCar&&Math.hypot(px-cr.x,py-cr.y)<r+cr.r*0.85)return true;
+    for(const bk of bikes)if(bk.hp>0&&bk!==P.inBike&&Math.hypot(px-bk.x,py-bk.y)<r+bk.r*0.85)return true;
   }
   if(!ignoreBuildings){
     for(let i=0;i<heliDebris.length;i++){
@@ -618,14 +628,16 @@ function interactCar(){
     return;
   }
   for(const bk of bikes){
-    if(bk.faction!==playerFaction||bk.hp<=0||bk.rider)continue;
+    if(bk.hp<=0||bk.rider)continue;
     if(Math.hypot(P.x-bk.x,P.y-bk.y)<60){
+      if(bk.faction!==playerFaction){bk.faction=playerFaction;ftext(bk.x,bk.y-24,'МОТОЦИКЛ ЗАХВАЧЕН!','#38bdf8',13);}
       bk.rider='player';P.inBike=bk;return;
     }
   }
   for(const car of cars){
-    if(car.faction!==playerFaction||car.hp<=0)continue;
+    if(car.hp<=0||car.driver)continue;
     if(Math.hypot(P.x-car.x,P.y-car.y)<70){
+      if(car.faction!==playerFaction){car.faction=playerFaction;ftext(car.x,car.y-28,'ПИКАП ЗАХВАЧЕН!','#38bdf8',13);}
       car.driver='player';P.inCar=car;return;
     }
   }
@@ -819,13 +831,8 @@ function endTouch(e){
   }
 }
 addEventListener('touchend',endTouch);addEventListener('touchcancel',endTouch);
-btnMed.onclick=()=>{
-  const nearVeh=P.inCar||P.inTank||P.inBike
-    ||bikes.some(b=>b.faction===playerFaction&&!b.rider&&Math.hypot(P.x-b.x,P.y-b.y)<65)
-    ||cars.some(c=>c.faction===playerFaction&&Math.hypot(P.x-c.x,P.y-c.y)<75)
-    ||tanks.some(t=>t.faction===playerFaction&&Math.hypot(P.x-t.x,P.y-t.y)<80);
-  if(nearVeh)interactCar();else useMed();
-};
+btnMed.onclick=useMed;
+btnVeh.onclick=interactCar;
 btnRoll.onclick=doRoll;btnGren.onclick=toggleGrenadeAim;
 wepPill.onclick=()=>{if(gameOn&&!P.inCar&&!P.inTank&&!P.inBike)cycleWeapon(1);};
 document.getElementById('upgClose').onclick=()=>upgEl.classList.remove('active');
@@ -841,9 +848,9 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyQ')throwGrenade();
   if(e.code==='KeyF'){
     const nearVeh=P.inCar||P.inTank||P.inBike
-      ||bikes.some(b=>b.faction===playerFaction&&!b.rider&&Math.hypot(P.x-b.x,P.y-b.y)<60)
-      ||cars.some(c=>c.faction===playerFaction&&Math.hypot(P.x-c.x,P.y-c.y)<70)
-      ||tanks.some(t=>t.faction===playerFaction&&Math.hypot(P.x-t.x,P.y-t.y)<75);
+      ||bikes.some(b=>b.hp>0&&!b.rider&&Math.hypot(P.x-b.x,P.y-b.y)<65)
+      ||cars.some(c=>c.hp>0&&!c.driver&&Math.hypot(P.x-c.x,P.y-c.y)<75)
+      ||tanks.some(t=>t.faction===playerFaction&&t.hp>0&&Math.hypot(P.x-t.x,P.y-t.y)<80);
     if(nearVeh)interactCar();else useMed();
   }
   if(e.code==='KeyG')toggleCarAuto();
@@ -2218,6 +2225,13 @@ function update(dt){
   if(P.grenCd>0){btnGren.classList.add('on-cd');cdGren.textContent=P.grenCd.toFixed(1)+'с';}else btnGren.classList.remove('on-cd');
   if(P.medCd>0){btnMed.classList.add('on-cd');cdMed.textContent=Math.ceil(P.medCd)+'с';}else btnMed.classList.remove('on-cd');
   if(P.rollCd>0){btnRoll.classList.add('on-cd');cdRoll.textContent=P.rollCd.toFixed(1)+'с';}else btnRoll.classList.remove('on-cd');
+  const inAnyVeh=P.inCar||P.inTank||P.inBike;
+  const canBoard=inAnyVeh
+    ||bikes.some(b=>b.hp>0&&!b.rider&&Math.hypot(P.x-b.x,P.y-b.y)<65)
+    ||cars.some(c=>c.hp>0&&!c.driver&&Math.hypot(P.x-c.x,P.y-c.y)<75)
+    ||tanks.some(t=>t.faction===playerFaction&&t.hp>0&&Math.hypot(P.x-t.x,P.y-t.y)<80);
+  btnVeh.style.display=canBoard?'flex':'none';
+  vehTxt.textContent=inAnyVeh?'Выйти':'Сесть';
   wepEl.textContent=P.inBike?'Мото':P.inTank?'Танк':P.inCar?'Пикап':(P.weapon==='rpg'?'РПГ · '+P.rockets:P.weapon==='rifle'?'Авт · '+P.rifleAmmo:P.weapon==='pistol'?'Пист · '+P.pistolAmmo:'Копьё');
   if(P.inCar){
     btnAuto.style.display='flex';
@@ -2585,7 +2599,7 @@ function drawBikes(){
     const hpR=Math.max(0,bk.hp/bk.mhp);
     x.fillStyle='rgba(0,0,0,0.65)';x.fillRect(px-14,py-16,28,3.5);
     x.fillStyle='#38bdf8';x.fillRect(px-14,py-16,28*hpR,3.5);
-    if(bk.faction===playerFaction&&!bk.rider&&!P.inBike&&!P.inCar&&!P.inTank&&Math.hypot(P.x-bk.x,P.y-bk.y)<65){
+    if(!bk.rider&&!P.inBike&&!P.inCar&&!P.inTank&&Math.hypot(P.x-bk.x,P.y-bk.y)<
       x.fillStyle='#fbbf24';x.font='bold 10px Segoe UI';x.textAlign='center';
       x.fillText('[F]',px,py-22);x.textAlign='left';
     }
