@@ -186,7 +186,7 @@ const c=document.getElementById('c'),x=c.getContext('2d',{alpha:false});
 const armorEl=document.getElementById('armorEl'),waveEl=document.getElementById('waveEl');
 const scoreEl=document.getElementById('score'),killsEl=document.getElementById('kills'),wepEl=document.getElementById('wepEl'),wepPill=document.getElementById('wepPill');
 const healsEl=document.getElementById('heals'),grensEl=document.getElementById('grens');
-const btnMed=document.getElementById('btn-med'),btnVeh=document.getElementById('btn-veh'),vehTxt=document.getElementById('vehTxt'),btnRoll=document.getElementById('btn-roll'),btnGren=document.getElementById('btn-gren'),btnAuto=document.getElementById('btn-auto'),autoStateEl=document.getElementById('autoState');
+const btnMed=document.getElementById('btn-med'),btnVeh=document.getElementById('btn-veh')||document.createElement('div'),vehTxt=document.getElementById('vehTxt')||document.createElement('small'),btnRoll=document.getElementById('btn-roll'),btnGren=document.getElementById('btn-gren'),btnAuto=document.getElementById('btn-auto'),autoStateEl=document.getElementById('autoState');
 const cdMed=document.getElementById('cd-med'),cdRoll=document.getElementById('cd-roll'),cdGren=document.getElementById('cd-gren');
 const upgEl=document.getElementById('upg'),upgTitle=document.getElementById('upgTitle'),upgList=document.getElementById('upgList'),upgPts=document.getElementById('upgPts');
 const overEl=document.getElementById('over'),overTitle=document.getElementById('overTitle'),overSub=document.getElementById('overSub'),restartBtn=document.getElementById('restart');
@@ -223,9 +223,9 @@ function collidesSafe(px,py,r,ignoreBuildings,ignoreVeh){
     for(let i=0;i<L.length;i++){const o=L[i];if(Math.hypot(px-o.x,py-o.y)<r+o.r)return true;}
   }
   if(!ignoreVeh){
-    for(const tk of tanks)if(tk.hp>0&&tk!==P.inTank&&Math.hypot(px-tk.x,py-tk.y)<r+tk.r*0.85)return true;
-    for(const cr of cars)if(cr.hp>0&&cr!==P.inCar&&Math.hypot(px-cr.x,py-cr.y)<r+cr.r*0.85)return true;
-    for(const bk of bikes)if(bk.hp>0&&bk!==P.inBike&&Math.hypot(px-bk.x,py-bk.y)<r+bk.r*0.85)return true;
+    for(const tk of tanks)if(tk.hp>0&&tk!==P.inTank){const d=Math.hypot(px-tk.x,py-tk.y);if(d>1&&d<r+tk.r*0.85)return true;}
+    for(const cr of cars)if(cr.hp>0&&cr!==P.inCar){const d=Math.hypot(px-cr.x,py-cr.y);if(d>1&&d<r+cr.r*0.85)return true;}
+    for(const bk of bikes)if(bk.hp>0&&bk!==P.inBike){const d=Math.hypot(px-bk.x,py-bk.y);if(d>1&&d<r+bk.r*0.85)return true;}
   }
   if(!ignoreBuildings){
     for(let i=0;i<heliDebris.length;i++){
@@ -2105,7 +2105,7 @@ function update(dt){
     const b=bullets[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
     let hit=false;
     const inCenter=!b.isElevated&&centerCamp&&Math.abs(b.x-centerCamp.x)<centerCamp.bw*0.5+2&&Math.abs(b.y-centerCamp.y)<centerCamp.bh*0.5+2;
-    if(inCenter||collidesSafe(b.x,b.y,3,true))hit=true;
+    if(inCenter||collidesSafe(b.x,b.y,3,true,true))hit=true;
     if(!hit){
       for(let ti=tanks.length-1;ti>=0;ti--){
         const tk=tanks[ti];
