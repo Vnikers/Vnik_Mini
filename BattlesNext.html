@@ -11,15 +11,14 @@
   #top{position:fixed;top:14px;left:12px;display:flex;flex-direction:column;gap:5px;pointer-events:none;z-index:10}
   .pill{background:rgba(16,10,26,.24);border:1px solid rgba(192,132,252,.34);padding:4px 9px;border-radius:10px;color:#f5f3ff;font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-shadow:0 1px 3px rgba(0,0,0,.85);box-shadow:0 4px 14px rgba(0,0,0,.48),inset 0 1px 0 rgba(216,180,254,.16)}
   .pill b{color:#f0abfc}
-  #bottom{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;z-index:15;background:transparent;border:none;padding:0;pointer-events:none}
-  .act-btn{pointer-events:auto;position:relative;width:54px;height:54px;border-radius:50%;background:rgba(16,10,26,.28);border:1.5px solid rgba(192,132,252,.42);color:#f5f3ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;font-weight:700;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.85);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 10px rgba(168,85,247,.18),inset 0 1px 0 rgba(233,213,255,.22);transition:transform .08s,border-color .15s,background .15s}
-  .act-btn:active{transform:scale(.92)}
-  .act-btn b{color:#e9d5ff;font-size:15px;line-height:1}
+  #bottom{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:10px;z-index:15;background:transparent;border:none;padding:0;pointer-events:none}
+  .act-btn{pointer-events:auto;position:relative;width:54px;height:54px;border-radius:12px;background:rgba(16,10,26,.26);border:1.5px solid rgba(192,132,252,.42);color:#f5f3ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:700;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.85);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 10px rgba(168,85,247,.18),inset 0 1px 0 rgba(233,213,255,.22);transition:transform .08s,border-color .15s,background .15s}
+  .act-btn:active{transform:scale(.93)}
+  .act-btn b{color:#e9d5ff;font-size:16px;line-height:1;margin-top:4px}
   .act-btn small{color:#f0abfc;font-size:10px;font-weight:800;line-height:1}
-  #btn-gren{transform:translate(-6px,-14px)}
-  #btn-gren:active{transform:translate(-6px,-14px) scale(.92)}
-  .act-btn.aiming{border-color:#f0abfc;background:rgba(88,28,135,.48);box-shadow:0 0 18px rgba(217,70,239,.75)}
-  .act-btn .cd{position:absolute;inset:0;background:rgba(12,7,20,.68);display:none;align-items:center;justify-content:center;border-radius:50%;font-size:12px;font-weight:800;color:#e9d5ff}
+  .key-tag{position:absolute;top:3px;left:5px;font-size:8px;font-weight:800;letter-spacing:.3px;color:#f472b6;opacity:.9;text-transform:uppercase;line-height:1;pointer-events:none}
+  .act-btn.aiming{border-color:#f472b6;background:rgba(88,28,135,.48);box-shadow:0 0 18px rgba(244,114,182,.7)}
+  .act-btn .cd{position:absolute;inset:0;background:rgba(12,7,20,.72);display:none;align-items:center;justify-content:center;border-radius:11px;font-size:12px;font-weight:800;color:#e9d5ff}
   .act-btn.on-cd .cd{display:flex}
   .overlay{position:fixed;inset:0;background:rgba(10,6,18,.84);display:none;flex-direction:column;justify-content:center;align-items:center;z-index:30;backdrop-filter:blur(8px);padding:16px}
   .overlay.active{display:flex}
@@ -79,11 +78,11 @@
   @media(max-width:820px),(pointer:coarse){
     #top{top:max(12px,calc(env(safe-area-inset-top) + 8px));left:max(8px,env(safe-area-inset-left));max-width:58vw}
     .pill{padding:3px 7px;font-size:9.5px;gap:5px;border-radius:8px}
-    #bottom{bottom:max(12px,env(safe-area-inset-bottom));gap:10px}
-    .act-btn{width:48px;height:48px;font-size:9px}
-    .act-btn b{font-size:14px}
-    #btn-gren{transform:translate(-5px,-12px)}
-    #btn-gren:active{transform:translate(-5px,-12px) scale(.92)}
+    #bottom{bottom:max(14px,env(safe-area-inset-bottom));gap:12px}
+    .act-btn{width:56px;height:56px;border-radius:13px;font-size:10px}
+    .act-btn b{font-size:17px}
+    #btn-gren{width:60px;height:60px}
+    #btn-roll{display:none!important}
     .upg-icon{width:36px;height:36px;font-size:18px}
     .upg-name{font-size:11.5px}
     .close-x{width:38px;height:38px;font-size:19px}
@@ -113,11 +112,11 @@
   </div>
 </div>
 <div id="bottom">
-  <div class="act-btn" id="btn-gren" title="Граната (Q)"><b>💣</b><small id="grens">3</small><div class="cd" id="cd-gren"></div></div>
-  <div class="act-btn" id="btn-roll" title="Перекат (Space)"><b>⚡</b><small>Рывок</small><div class="cd" id="cd-roll"></div></div>
-  <div class="act-btn" id="btn-med" title="Аптечка / Техника (F)"><b>➕</b><small id="heals">2</small><div class="cd" id="cd-med"></div></div>
-  <div class="act-btn" id="btn-wep" style="display:none" title="Сменить оружие"><b>🔫</b><small id="wepAmmo">Копьё</small></div>
-  <div class="act-btn" id="btn-auto" style="display:none" title="Автопилот (G)"><b>🤖</b><small id="autoState">ВЫКЛ</small></div>
+  <div class="act-btn" id="btn-gren" title="Граната (Q)"><span class="key-tag">Q</span><b>💣</b><small id="grens">3</small><div class="cd" id="cd-gren"></div></div>
+  <div class="act-btn" id="btn-roll" title="Перекат (Space)"><span class="key-tag">SPACE</span><b>⚡</b><small>Рывок</small><div class="cd" id="cd-roll"></div></div>
+  <div class="act-btn" id="btn-med" title="Аптечка / Техника (F)"><span class="key-tag">F</span><b>➕</b><small id="heals">2</small><div class="cd" id="cd-med"></div></div>
+  <div class="act-btn" id="btn-wep" style="display:none" title="Сменить оружие (E)"><span class="key-tag">E</span><b>🔫</b><small id="wepAmmo">Копьё</small></div>
+  <div class="act-btn" id="btn-auto" style="display:none" title="Автопилот (G)"><span class="key-tag">G</span><b>🤖</b><small id="autoState">ВЫКЛ</small></div>
 </div>
 
 <div id="upg" class="overlay">
