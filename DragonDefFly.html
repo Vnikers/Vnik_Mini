@@ -338,6 +338,7 @@ document.addEventListener('dblclick', e => e.preventDefault(), { passive: false 
 
 let lastTouchEndTime = 0;
 document.addEventListener('touchend', (e) => {
+  if (e.target.closest('button, .tal-card, .turret-card, .skin-card, #capVillage')) return;
   const now = performance.now();
   if (now - lastTouchEndTime <= 300) {
     e.preventDefault();
@@ -2410,20 +2411,43 @@ function updateUI() {
 }
 
 const startOverlay = document.getElementById('startOverlay');
-document.getElementById('btnStartGame').addEventListener('pointerdown', (e) => {
-  e.stopPropagation();
-  Sound.init();
-  if (Sound.ctx && Sound.ctx.state === 'suspended') {
-    Sound.ctx.resume().catch(() => {});
+const btnStartGame = document.getElementById('btnStartGame');
+let gameStarted = false;
+
+function handleStartGame(e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
   }
-  if (!Sound.bgmTimer) {
-    Sound.startBgm(state.wave);
-  }
-  Sound.playSuccess();
+  if (gameStarted) return;
+  gameStarted = true;
+
+  try {
+    Sound.init();
+    if (Sound.ctx && Sound.ctx.state === 'suspended') {
+      Sound.ctx.resume().catch(() => {});
+    }
+    if (!Sound.bgmTimer) {
+      Sound.startBgm(state.wave);
+    }
+    Sound.playSuccess();
+  } catch (err) {}
+
   isPaused = false;
-  startOverlay.classList.add('hidden');
-  setTimeout(() => { startOverlay.style.display = 'none'; }, 360);
-});
+  if (startOverlay) {
+    startOverlay.classList.add('hidden');
+    setTimeout(() => { startOverlay.style.display = 'none'; }, 360);
+  }
+}
+
+if (btnStartGame) {
+  btnStartGame.addEventListener('click', handleStartGame);
+  btnStartGame.addEventListener('pointerdown', handleStartGame);
+  btnStartGame.addEventListener('touchstart', handleStartGame, { passive: false });
+}
+if (startOverlay) {
+  startOverlay.addEventListener('click', handleStartGame);
+}
 
 updateUI();
 requestAnimationFrame(loop);
