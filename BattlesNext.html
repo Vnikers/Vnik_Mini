@@ -12,12 +12,18 @@
   .pill{background:rgba(16,10,26,.24);border:1px solid rgba(192,132,252,.34);padding:4px 9px;border-radius:10px;color:#f5f3ff;font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-shadow:0 1px 3px rgba(0,0,0,.85);box-shadow:0 4px 14px rgba(0,0,0,.48),inset 0 1px 0 rgba(216,180,254,.16)}
   .pill b{color:#f0abfc}
   #bottom{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:10px;z-index:15;background:transparent;border:none;padding:0;pointer-events:none}
-  .act-btn{pointer-events:auto;position:relative;width:54px;height:54px;border-radius:12px;background:rgba(16,10,26,.26);border:1.5px solid rgba(192,132,252,.42);color:#f5f3ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:700;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.85);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 10px rgba(168,85,247,.18),inset 0 1px 0 rgba(233,213,255,.22);transition:transform .08s,border-color .15s,background .15s}
+  .act-btn{pointer-events:auto;position:relative;width:54px;height:54px;border-radius:12px;background:rgba(16,10,26,.26);border:1.5px solid rgba(192,132,252,.42);color:#f5f3ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:700;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.85);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 10px rgba(168,85,247,.18),inset 0 1px 0 rgba(233,213,255,.22);transition:transform .08s,border-color .15s,background .15s,box-shadow .15s}
   .act-btn:active{transform:scale(.93)}
   .act-btn b{color:#e9d5ff;font-size:16px;line-height:1;margin-top:4px}
   .act-btn small{color:#f0abfc;font-size:10px;font-weight:800;line-height:1}
+  #btn-med{position:fixed;left:14px;bottom:14px;z-index:16;border-color:rgba(74,222,128,.65);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 14px rgba(34,197,94,.42),inset 0 1px 0 rgba(187,247,208,.25)}
+  #btn-med b{color:#4ade80;font-size:20px;font-weight:900;text-shadow:0 0 8px #22c55e,0 0 16px #4ade80}
+  #btn-med small{color:#86efac}
+  #btn-gren{position:fixed;right:14px;bottom:14px;z-index:16;border-color:rgba(255,59,92,.65);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 14px rgba(239,68,68,.45),inset 0 1px 0 rgba(254,202,202,.25)}
+  #btn-gren b{color:#ff3b5c;font-size:18px;filter:drop-shadow(0 0 6px #ff1e42) drop-shadow(0 0 12px #ef4444)}
+  #btn-gren small{color:#fda4af}
   .key-tag{position:absolute;top:3px;left:5px;font-size:8px;font-weight:800;letter-spacing:.3px;color:#f472b6;opacity:.9;text-transform:uppercase;line-height:1;pointer-events:none}
-  .act-btn.aiming{border-color:#f472b6;background:rgba(88,28,135,.48);box-shadow:0 0 18px rgba(244,114,182,.7)}
+  .act-btn.aiming{border-color:#ff2a55;background:rgba(127,29,29,.48);box-shadow:0 0 22px rgba(255,30,66,.85)}
   .act-btn .cd{position:absolute;inset:0;background:rgba(12,7,20,.72);display:none;align-items:center;justify-content:center;border-radius:11px;font-size:12px;font-weight:800;color:#e9d5ff}
   .act-btn.on-cd .cd{display:flex}
   .overlay{position:fixed;inset:0;background:rgba(10,6,18,.84);display:none;flex-direction:column;justify-content:center;align-items:center;z-index:30;backdrop-filter:blur(8px);padding:16px}
@@ -81,7 +87,8 @@
     #bottom{bottom:max(14px,env(safe-area-inset-bottom));gap:12px}
     .act-btn{width:56px;height:56px;border-radius:13px;font-size:10px}
     .act-btn b{font-size:17px}
-    #btn-gren{width:60px;height:60px}
+    #btn-med{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:58px;height:58px}
+    #btn-gren{right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:58px;height:58px}
     #btn-roll{display:none!important}
     .upg-icon{width:36px;height:36px;font-size:18px}
     .upg-name{font-size:11.5px}
@@ -112,10 +119,10 @@
   </div>
 </div>
 <div id="bottom">
-  <div class="act-btn" id="btn-gren" title="Граната (Q)"><span class="key-tag">Q</span><b>💣</b><small id="grens">3</small><div class="cd" id="cd-gren"></div></div>
+<div class="act-btn" id="btn-med" title="Аптечка / Техника (F)"><span class="key-tag">F</span><b>+</b><small id="heals">2</small><div class="cd" id="cd-med"></div></div>
+<div class="act-btn" id="btn-gren" title="Граната (Q)"><span class="key-tag">Q</span><b>💣</b><small id="grens">3</small><div class="cd" id="cd-gren"></div></div>
+<div id="bottom">
   <div class="act-btn" id="btn-roll" title="Перекат (Space)"><span class="key-tag">SPACE</span><b>⚡</b><small>Рывок</small><div class="cd" id="cd-roll"></div></div>
-  <div class="act-btn" id="btn-med" title="Аптечка / Техника (F)"><span class="key-tag">F</span><b>➕</b><small id="heals">2</small><div class="cd" id="cd-med"></div></div>
-  <div class="act-btn" id="btn-wep" style="display:none" title="Сменить оружие (E)"><span class="key-tag">E</span><b>🔫</b><small id="wepAmmo">Копьё</small></div>
   <div class="act-btn" id="btn-auto" style="display:none" title="Автопилот (G)"><span class="key-tag">G</span><b>🤖</b><small id="autoState">ВЫКЛ</small></div>
 </div>
 
@@ -365,18 +372,19 @@ function initAudio(){
     try{
       AC=new (window.AudioContext||window.webkitAudioContext)();
       const comp=AC.createDynamicsCompressor();
-      comp.threshold.value=-14;
-      comp.knee.value=12;
-      comp.ratio.value=4;
+      comp.threshold.value=-18;
+      comp.knee.value=16;
+      comp.ratio.value=3.5;
       masterGain=AC.createGain();
-      masterGain.gain.value=1.85;
+      masterGain.gain.value=0.85;
       masterGain.connect(comp);
       comp.connect(AC.destination);
     }catch(e){}
   }
-  if(AC&&AC.state==='suspended')AC.resume();
+  if(AC&&AC.state==='suspended')AC.resume().then(()=>{if(musicEnabled&&!musicTimer)startMusic();}).catch(()=>{});
+  else if(AC&&AC.state==='running'&&musicEnabled&&!musicTimer)startMusic();
 }
-['mousedown','keydown','touchstart'].forEach(e=>addEventListener(e,initAudio,{capture:true}));
+['mousedown','keydown','touchstart','pointerdown','click'].forEach(e=>addEventListener(e,initAudio,{capture:true}));
 function inView(wx,wy){return wx>cam.x-120&&wx<cam.x+W+120&&wy>cam.y-120&&wy<cam.y+H+120;}
 function viewVol(wx,wy,base){
   if(!inView(wx,wy))return 0;
@@ -425,27 +433,27 @@ function toneAt(f1,f2,dur,vol,type,wx,wy){
   }catch(e){}
 }
 function sfxShot(kind,wx,wy){
-  if(kind==='rifle'){brownNoise(.05,.045,1200,wx,wy);toneAt(560,220,.05,.022,'triangle',wx,wy);}
-  else if(kind==='pistol'){brownNoise(.045,.04,1000,wx,wy);toneAt(440,190,.05,.018,'sine',wx,wy);}
-  else if(kind==='turret'){brownNoise(.04,.028,900,wx,wy);toneAt(380,160,.04,.015,'sine',wx,wy);}
-  else if(kind==='sniper'){brownNoise(.1,.07,500,wx,wy);toneAt(760,150,.15,.035,'sawtooth',wx,wy);}
-  else if(kind==='rpg'){brownNoise(.18,.08,400,wx,wy);toneAt(150,50,.28,.055,'sawtooth',wx,wy);}
-  else if(kind==='flame'){brownNoise(.07,.028,320,wx,wy);}
+  if(kind==='rifle'){brownNoise(.045,.032,1150,wx,wy);toneAt(520,210,.045,.016,'triangle',wx,wy);}
+  else if(kind==='pistol'){brownNoise(.04,.028,980,wx,wy);toneAt(420,185,.045,.014,'sine',wx,wy);}
+  else if(kind==='turret'){brownNoise(.035,.018,860,wx,wy);toneAt(360,155,.035,.011,'sine',wx,wy);}
+  else if(kind==='sniper'){brownNoise(.09,.042,520,wx,wy);toneAt(680,150,.13,.022,'triangle',wx,wy);}
+  else if(kind==='rpg'){brownNoise(.15,.048,380,wx,wy);toneAt(140,48,.24,.032,'triangle',wx,wy);}
+  else if(kind==='flame'){brownNoise(.06,.02,310,wx,wy);}
   else if(kind==='grenade'){
-    brownNoise(.35,.11,280,wx,wy);
-    toneAt(80,32,.45,.08,'sine',wx,wy);
-    toneAt(130,55,.25,.045,'triangle',wx,wy);
+    brownNoise(.3,.065,260,wx,wy);
+    toneAt(76,32,.38,.048,'sine',wx,wy);
+    toneAt(120,52,.22,.028,'triangle',wx,wy);
   }
-  else if(kind==='hit'){brownNoise(.045,.03,600,wx,wy);toneAt(210,100,.05,.018,'triangle',wx,wy);}
-  else if(kind==='kill'){toneAt(300,660,.12,.035,'sine',wx,wy);brownNoise(.09,.035,450,wx,wy);}
-  else if(kind==='pickup'){toneAt(680,1100,.09,.028,'sine',wx,wy);toneAt(980,1320,.07,.022,'sine',wx,wy);}
-  else if(kind==='upgrade'){toneAt(580,1000,.13,.035,'sine',wx,wy);toneAt(820,1250,.11,.028,'sine',wx,wy);}
-  else if(kind==='step'){brownNoise(.03,.012,260,wx,wy);}
-  else if(kind==='roll'){toneAt(240,440,.12,.028,'sine',wx,wy);brownNoise(.06,.016,300,wx,wy);}
-  else if(kind==='med'){toneAt(440,860,.2,.035,'sine',wx,wy);}
-  else if(kind==='tankExplode'){brownNoise(.5,.12,200,wx,wy);toneAt(100,30,.6,.09,'sawtooth',wx,wy);}
-  else if(kind==='engine'){brownNoise(.15,.02,120,wx,wy);}
-  else if(kind==='bike'){toneAt(135,175,.11,.022,'sawtooth',wx,wy);brownNoise(.08,.012,420,wx,wy);}
+  else if(kind==='hit'){brownNoise(.04,.022,580,wx,wy);toneAt(200,98,.045,.013,'triangle',wx,wy);}
+  else if(kind==='kill'){toneAt(310,640,.11,.026,'sine',wx,wy);brownNoise(.07,.022,440,wx,wy);}
+  else if(kind==='pickup'){toneAt(660,1060,.08,.024,'sine',wx,wy);toneAt(940,1280,.06,.018,'sine',wx,wy);}
+  else if(kind==='upgrade'){toneAt(560,980,.12,.028,'sine',wx,wy);toneAt(800,1220,.1,.022,'sine',wx,wy);}
+  else if(kind==='step'){brownNoise(.028,.01,250,wx,wy);}
+  else if(kind==='roll'){toneAt(240,430,.11,.022,'sine',wx,wy);brownNoise(.05,.013,290,wx,wy);}
+  else if(kind==='med'){toneAt(440,840,.18,.028,'sine',wx,wy);}
+  else if(kind==='tankExplode'){brownNoise(.42,.072,190,wx,wy);toneAt(95,30,.5,.052,'triangle',wx,wy);}
+  else if(kind==='engine'){brownNoise(.14,.014,120,wx,wy);}
+  else if(kind==='bike'){toneAt(130,170,.1,.016,'triangle',wx,wy);brownNoise(.07,.01,400,wx,wy);}
 }
 let musicTimer=null, musicStep=0;
 function startMusic(){
@@ -2926,9 +2934,10 @@ function startGame(faction){
   spawnWave(1);
   startMusic();
 }
-pickBrown.onclick=()=>startGame('guard');
-pickGreen.onclick=()=>startGame('raider');
+pickBrown.onclick=()=>{initAudio();startGame('guard');};
+pickGreen.onclick=()=>{initAudio();startGame('raider');};
 restartBtn.onclick=()=>{overEl.classList.remove('active');menuEl.classList.add('active');gameOn=false;};
+initAudio();
 
 let last=performance.now();
 function loop(now){
@@ -2936,6 +2945,8 @@ function loop(now){
   if(gameOn)update(dt);
   render();
   requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 })();
