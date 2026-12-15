@@ -6,12 +6,12 @@
 <title>GFPB</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{position:fixed;inset:0;overflow:hidden;background:#1c2520;font-family:'Segoe UI',Tahoma,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+  html,body{position:fixed;inset:0;overflow:hidden;background:#0a1710;font-family:'Segoe UI',Tahoma,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
   canvas{position:fixed;inset:0;display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
   #top{position:fixed;top:48px;left:10px;display:flex;flex-direction:column;gap:4px;pointer-events:none;z-index:10}
-  .pill{background:rgba(24,33,28,.76);border:1px solid rgba(163,194,174,.24);padding:5px 11px;border-radius:10px;color:#dce6df;font-size:12px;font-weight:600;display:flex;align-items:center;gap:9px;flex-wrap:wrap;backdrop-filter:blur(4px)}
-  .pill b{color:#e5b567}
-  #brand{font-size:14px;font-weight:900;letter-spacing:2px;color:#84bfa0}
+  .pill{background:rgba(10,20,14,.65);border:1px solid rgba(134,239,172,.28);padding:5px 11px;border-radius:10px;color:#dcfce7;font-size:12px;font-weight:600;display:flex;align-items:center;gap:9px;flex-wrap:wrap;backdrop-filter:blur(4px)}
+  .pill b{color:#fbbf24}
+  #brand{font-size:14px;font-weight:900;letter-spacing:2px;color:#4ade80}
   #bottom{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:15;background:rgba(10,20,14,.28);border:1px solid rgba(255,255,255,.16);padding:6px 10px;border-radius:14px;backdrop-filter:blur(4px);flex-wrap:wrap;justify-content:center;max-width:96vw}
   .act-btn{position:relative;min-width:86px;height:40px;padding:0 12px;border-radius:10px;background:rgba(15,28,20,.38);border:1px solid rgba(255,255,255,.22);color:#f8fafc;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;transition:transform .08s,background .15s}
   .act-btn:active{transform:scale(.95)}
@@ -333,8 +333,8 @@ function createOutposts(){
 const keys={},mouse={x:W/2,y:H/2,down:false};
 
 const FACCOL={
-  guard:{jacket:'#b87344',jacketDark:'#8f542e',helmet:'#6b3f23',boots:'#262320',pants:'#7d563c',label:'Goz Fenum'},
-  raider:{jacket:'#4d8563',jacketDark:'#386349',helmet:'#24332b',boots:'#202623',pants:'#3c634b',label:'Pof Bpo'}
+  guard:{jacket:'#b45309',jacketDark:'#92400e',helmet:'#78350f',boots:'#1c1917',pants:'#78350f',label:'Goz Fenum'},
+  raider:{jacket:'#16a34a',jacketDark:'#15803d',helmet:'#1c1917',boots:'#1c1917',pants:'#166534',label:'Pof Bpo'}
 };
 pickBrown.innerHTML='<span class="pick-emblem">🛡️</span><span class="pick-title">GOZ FENUM</span><span class="pick-desc">Защитники. Крепкие позиции и натиск.</span>';
 pickGreen.innerHTML='<span class="pick-emblem">⚔️</span><span class="pick-title">POF BPO</span><span class="pick-desc">Налётчики. Мобильность и быстрый захват.</span>';
@@ -2190,55 +2190,20 @@ function update(dt){
 }
 
 function drawGround(){
-  const g=x.createLinearGradient(0,0,W,H);
-  g.addColorStop(0,'#26332a');g.addColorStop(0.5,'#222e26');g.addColorStop(1,'#1e2922');
+  const g=x.createLinearGradient(0,0,W,0);
+  g.addColorStop(0,'#1e3a24');g.addColorStop(0.5,'#192f1f');g.addColorStop(1,'#162b1c');
   x.fillStyle=g;x.fillRect(0,0,W,H);
-
-  // Креативный дальний слой: штабная сетка ромбов с шахматной пастельной заливкой и узлами
-  const dw=140,dh=84;
-  const startCol=Math.floor(cam.x/dw)-1,endCol=Math.ceil((cam.x+W)/dw)+1;
-  const startRow=Math.floor(cam.y/(dh*0.5))-2,endRow=Math.ceil((cam.y+H)/(dh*0.5))+2;
-  x.lineWidth=1;
-  for(let r=startRow;r<=endRow;r++){
-    const odd=Math.abs(r)%2===1;
-    const cy=r*(dh*0.5)-cam.y;
-    for(let c2=startCol;c2<=endCol;c2++){
-      const cx=c2*dw+(odd?dw*0.5:0)-cam.x;
-      x.beginPath();
-      x.moveTo(cx,cy-dh*0.5);
-      x.lineTo(cx+dw*0.5,cy);
-      x.lineTo(cx,cy+dh*0.5);
-      x.lineTo(cx-dw*0.5,cy);
-      x.closePath();
-      if((r+c2)%2===0){
-        x.fillStyle='rgba(195,212,198,0.032)';
-        x.fill();
-      }else if((r*3+c2)%4===0){
-        x.fillStyle='rgba(194,168,132,0.028)';
-        x.fill();
-      }
-      x.strokeStyle='rgba(182,204,188,0.065)';
-      x.stroke();
-      // Мини-перекрестие в верхней вершине ромба
-      x.fillStyle='rgba(205,220,208,0.11)';
-      x.fillRect(cx-1,cy-dh*0.5-1,2,2);
-    }
-  }
-
-  // Мягкие пастельные пятна биомов поверх сетки ромбов
   const sx=Math.floor(cam.x/180)*180,sy=Math.floor(cam.y/180)*180;
   for(let gy=sy;gy<cam.y+H+180;gy+=180)for(let gx=sx;gx<cam.x+W+180;gx+=180){
     const b=getBiome(gx,gy),px=gx-cam.x,py=gy-cam.y;
-    x.fillStyle=b==='swamp'?'rgba(64,112,104,0.11)':b==='leafy'?'rgba(156,112,72,0.09)':b==='twigs'?'rgba(115,108,98,0.08)':'rgba(122,135,145,0.06)';
+    x.fillStyle=b==='swamp'?'rgba(20,83,75,0.14)':b==='leafy'?'rgba(146,64,14,0.11)':b==='twigs'?'rgba(87,83,78,0.10)':'rgba(100,116,139,0.07)';
     x.beginPath();x.arc(px,py,125,0,6.28);x.fill();
   }
-
-  // Спокойная приглушённая вода по краям карты с мягкой береговой кромкой
-  x.fillStyle='#2b4856';
-  if(cam.x<20){x.fillRect(0,0,20-cam.x,H);x.fillStyle='rgba(180,196,182,0.18)';x.fillRect(20-cam.x,0,3,H);x.fillStyle='#2b4856';}
-  if(cam.x+W>MAP-20){x.fillRect(MAP-20-cam.x,0,W,H);x.fillStyle='rgba(180,196,182,0.18)';x.fillRect(MAP-23-cam.x,0,3,H);x.fillStyle='#2b4856';}
-  if(cam.y<20){x.fillRect(0,0,W,20-cam.y);x.fillStyle='rgba(180,196,182,0.18)';x.fillRect(0,20-cam.y,W,3);x.fillStyle='#2b4856';}
-  if(cam.y+H>MAP-20){x.fillRect(0,MAP-20-cam.y,W,H);x.fillStyle='rgba(180,196,182,0.18)';x.fillRect(0,MAP-23-cam.y,W,3);}
+  x.fillStyle='#0c4a6e';
+  if(cam.x<20)x.fillRect(0,0,20-cam.x,H);
+  if(cam.x+W>MAP-20)x.fillRect(MAP-20-cam.x,0,W,H);
+  if(cam.y<20)x.fillRect(0,0,W,20-cam.y);
+  if(cam.y+H>MAP-20)x.fillRect(0,MAP-20-cam.y,W,H);
 }
 function drawProps(){
   const minX=cam.x-60,maxX=cam.x+W+60,minY=cam.y-60,maxY=cam.y+H+60;
@@ -2266,20 +2231,20 @@ function drawObstacle(o){
   const px=o.x-cam.x,py=o.y-cam.y;
   if(px<-90||px>W+90||py<-90||py>H+90)return;
   if(o.type==='rock'){
-    x.fillStyle='rgba(0,0,0,0.26)';x.beginPath();x.arc(px+4,py+5,o.r,0,6.28);x.fill();
-    x.fillStyle='#6e7880';x.strokeStyle='#434b52';x.lineWidth=2.5;x.beginPath();x.arc(px,py,o.r,0,6.28);x.fill();x.stroke();
-    x.fillStyle='#9aa3ab';x.beginPath();x.arc(px-o.r*.25,py-o.r*.25,o.r*.45,0,6.28);x.fill();
+    x.fillStyle='rgba(0,0,0,0.3)';x.beginPath();x.arc(px+4,py+5,o.r,0,6.28);x.fill();
+    x.fillStyle='#64748b';x.strokeStyle='#334155';x.lineWidth=2.5;x.beginPath();x.arc(px,py,o.r,0,6.28);x.fill();x.stroke();
+    x.fillStyle='#94a3b8';x.beginPath();x.arc(px-o.r*.25,py-o.r*.25,o.r*.45,0,6.28);x.fill();
   }else if(o.type==='bush'){
-    x.fillStyle='#355441';x.beginPath();x.arc(px,py,o.r,0,6.28);x.fill();
-    x.fillStyle='#4b735a';x.beginPath();x.arc(px-4,py-4,o.r*.6,0,6.28);x.fill();
+    x.fillStyle='#166534';x.beginPath();x.arc(px,py,o.r,0,6.28);x.fill();
+    x.fillStyle='#22c55e';x.beginPath();x.arc(px-4,py-4,o.r*.6,0,6.28);x.fill();
   }else{
-    x.fillStyle='rgba(0,0,0,0.26)';x.beginPath();x.ellipse(px,py+o.r*.8,o.r*1.4,o.r*.5,0,0,6.28);x.fill();
-    x.fillStyle=o.type==='birch'?'#d8dad6':'#694f3a';x.fillRect(px-3,py-o.r*.2,6,o.r*.9);
+    x.fillStyle='rgba(0,0,0,0.3)';x.beginPath();x.ellipse(px,py+o.r*.8,o.r*1.4,o.r*.5,0,0,6.28);x.fill();
+    x.fillStyle=o.type==='birch'?'#e5e7eb':'#5b3a1e';x.fillRect(px-3,py-o.r*.2,6,o.r*.9);
     const under=Math.hypot(P.x-o.x,P.y-o.y)<o.cr+10;
     x.globalAlpha=under?0.35:1;
-    x.fillStyle='#2c4737';x.beginPath();x.arc(px,py-o.r*.7,o.cr*.75,0,6.28);x.fill();
-    x.fillStyle='#3b5e49';x.beginPath();x.arc(px-4,py-o.r*.85,o.cr*.55,0,6.28);x.fill();
-    x.fillStyle='#527a61';x.beginPath();x.arc(px+3,py-o.r*.75,o.cr*.35,0,6.28);x.fill();
+    x.fillStyle='#14532d';x.beginPath();x.arc(px,py-o.r*.7,o.cr*.75,0,6.28);x.fill();
+    x.fillStyle='#166534';x.beginPath();x.arc(px-4,py-o.r*.85,o.cr*.55,0,6.28);x.fill();
+    x.fillStyle='#22c55e';x.beginPath();x.arc(px+3,py-o.r*.75,o.cr*.35,0,6.28);x.fill();
     x.globalAlpha=1;
   }
 }
@@ -2290,7 +2255,7 @@ function drawCenterCamp(){
   if(px<-340||px>W+340||py<-340||py>H+340)return;
   const ratio=Math.abs(cc.progress)/10;
   const isGuard=cc.progress>0;
-  const rgb=isGuard?'194,132,78':cc.progress<0?'94,158,118':'156,172,162';
+  const rgb=isGuard?'217,119,6':cc.progress<0?'34,197,94':'148,163,184';
   const pulse=0.55+0.45*Math.sin(gameTime*7);
   const alpha=cc.progress===0?0.10:(0.16+ratio*0.34);
   const grad=x.createRadialGradient(px,py,40,px,py,cc.r);
@@ -2370,7 +2335,7 @@ function drawOutposts(){
     if(px<-200||px>W+200||py<-200||py>H+200)continue;
     const ratio=Math.abs(op.progress)/10;
     const isG=op.progress>0;
-    const rgb=isG?'194,132,78':op.progress<0?'94,158,118':'114,162,184';
+    const rgb=isG?'217,119,6':op.progress<0?'34,197,94':'56,189,248';
     const pulse=0.55+0.45*Math.sin(gameTime*7);
     x.fillStyle='rgba('+rgb+','+(0.08+ratio*0.22)+')';
     x.beginPath();x.arc(px,py,op.r,0,6.28);x.fill();
