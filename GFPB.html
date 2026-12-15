@@ -283,7 +283,7 @@ function getUpgradeCost(up, lvl){
 }
 
 
-const P={x:MAP*0.5,y:MAP*0.5+140,r:13,hp:170,mhp:170,angle:0,spd:270,inv:0,walk:0,slashT:0,
+const P={x:MAP*0.5,y:MAP*0.5+140,r:13,hp:170,mhp:170,angle:0,spd:225,inv:0,walk:0,slashT:0,
   rollT:0,rollCd:0,rollAng:0,fireT:0,muzzle:0,
   weapon:'spear', pistolAmmo:0, rifleAmmo:0, rockets:0, grenCd:0,medCd:0,heals:2, grenades:3,
   reload:0,faction:'guard',armor:0,regen:0,inCar:null,inTank:null,inBike:null};
@@ -1100,7 +1100,7 @@ function spawnCar(side){
     }
     if(found)break;
   }
-  cars.push({faction:side,x:cx,y:cy,r:20,hp:1100,mhp:1100,spd:215,angle:side==='guard'?0:Math.PI,fireCd:0,driver:null});
+  cars.push({faction:side,x:cx,y:cy,r:20,hp:1100,mhp:1100,spd:130,angle:side==='guard'?0:Math.PI,fireCd:0,driver:null});
   sfxShot('pickup',cx,cy);
 }
 
@@ -1163,22 +1163,66 @@ function updateHelis(dt){
       helis.splice(i,1);continue;
     }
 
-    // Поиск цели: враги рядом со штабом или по всей карте
-    let target=null,bd=1400;
-    const anchor=(hl.homeHouse&&hl.homeHouse.hp>0)?hl.homeHouse:{x:MAP*0.5,y:MAP*0.5};
-    for(const u of units){if(u.faction===hl.faction||u.hp<=0)continue;const d=Math.hypot(u.x-anchor.x,u.y-anchor.y);if(d<bd){bd=d;target=u;}}
-    for(const tk of tanks){if(tk.faction===hl.faction||tk.hp<=0)continue;const d=Math.hypot(tk.x-anchor.x,tk.y-anchor.y);if(d<bd){bd=d;target=tk;}}
-    if(playerFaction!==hl.faction&&!P.inTank){const d=Math.hypot(P.x-anchor.x,P.y-anchor.y);if(d<bd){bd=d;target=P;}}
+    const aliveBases=houses[hl.faction].filter(b=>b.hp>0);
+    const allEnemies=[
+      ...units.filter(u=>u.faction!==hl.faction&&u.hp>0),
+      ...tanks.filter(tk=>tk.faction!==hl.faction&&tk.hp>0),
+      ...cars.filter(cr=>cr.faction!==hl.faction&&cr.hp>0)
+    ];
+    if(playerFaction!==hl.faction)allEnemies.push(P);
 
-    const cx=target?target.x:anchor.x;
-    const cy=target?target.y:anchor.y;
+    // 1. Приоритет: защита любого из оставшихся штабов, если рядом с ним враги или он под огнём
+    let urgentBase=null,urgentEnemy=null,minBaseDist=1e9;
+    for(const b of aliveBases){
+      let nearEn=null,ed=620;
+      for(const en of allEnemies){const d=Math.hypot(en.x-b.x,en.y-b.y);if(d<ed){ed=d;nearEn=en;}}
+      if(nearEn || b.underAttack>0){
+        const dh=Math.hypot(b.x-hl.x,b.y-hl.y);
+        if(dh<minBaseDist){minBaseDist=dh;urgentBase=b;urgentEnemy=nearEn;}
+      }
+    }
+
+    // 2. Помощь ближайшим союзным мобам, ведущим бой (включая бой против танков)
+    let allyHelpTarget=null,minAllyDist=1e9;
+    if(!urgentBase){
+      for(const ally of units){
+        if(ally.faction!==hl.faction||ally.hp<=0)continue;
+        let enNearAlly=null,ed=460;
+        for(const en of allEnemies){const d=Math.hypot(en.x-ally.x,en.y-ally.y);if(d<ed){ed=d;enNearAlly=en;}}
+        if(enNearAlly){
+          const dh=Math.hypot(ally.x-hl.x,ally.y-hl.y);
+          if(dh<minAllyDist){minAllyDist=dh;allyHelpTarget=enNearAlly;}
+        }
+      }
+    }
+
+    // 3. Патруль всех оставшихся штабов по очереди, когда угроз нет
+    let patrolBase=aliveBases.length>0?aliveBases[0]:{x:MAP*0.5,y:MAP*0.5};
+    if(aliveBases.length>0){
+      hl.patrolIdx=(hl.patrolIdx||0)%aliveBases.length;
+      patrolBase=aliveBases[hl.patrolIdx];
+      if(Math.hypot(hl.x-patrolBase.x,hl.y-patrolBase.y)<360){
+        hl.patrolHold=(hl.patrolHold||0)+dt;
+        if(hl.patrolHold>=3.5){hl.patrolHold=0;hl.patrolIdx=(hl.patrolIdx+1)%aliveBases.length;}
+      }
+    }
+
+    // Выбор цели для стрельбы (танки в приоритете, затем ближайшие враги)
+    let target=urgentEnemy||allyHelpTarget;
+    if(!target){
+      let bd=750;
+      for(const tk of tanks){if(tk.faction===hl.faction||tk.hp<=0)continue;const d=Math.hypot(tk.x-hl.x,tk.y-hl.y);if(d<bd){bd=d;target=tk;}}
+      if(!target)for(const en of allEnemies){const d=Math.hypot(en.x-hl.x,en.y-hl.y);if(d<bd){bd=d;target=en;}}
+    }
+
+    const anchor=urgentBase?urgentBase:(target?target:patrolBase);
     const isFiring=hl.burstLeft>0 || (hl.salvoCd<=0.85 && target);
 
-    // Кружит по карте вокруг зоны боя, перед залпом замедляется
+    // Маневрирует по кругу вокруг зоны обороны/боя, замедляется перед залпом
     hl.orbitAng+=dt*(isFiring?0.45:1.15);
-    const orbitR=target?290:360;
-    const tx=clamp(cx+Math.cos(hl.orbitAng)*orbitR,100,MAP-100);
-    const ty=clamp(cy+Math.sin(hl.orbitAng)*orbitR,100,MAP-100);
+    const orbitR=target?280:330;
+    const tx=clamp(anchor.x+Math.cos(hl.orbitAng)*orbitR,100,MAP-100);
+    const ty=clamp(anchor.y+Math.sin(hl.orbitAng)*orbitR,100,MAP-100);
     const moveSpd=isFiring?85:245;
     const mAng=Math.atan2(ty-hl.y,tx-hl.x);
     hl.x=clamp(hl.x+Math.cos(mAng)*moveSpd*dt,60,MAP-60);
@@ -2511,7 +2555,7 @@ function endGame(msg){
 }
 function startGame(faction){
   playerFaction=faction;P.faction=faction;
-  P.x=MAP*0.5;P.y=MAP*0.5+140;P.hp=170;P.mhp=170;P.spd=270;P.heals=2;P.grenades=3;
+  P.x=MAP*0.5;P.y=MAP*0.5+140;P.hp=170;P.mhp=170;P.spd=225;P.heals=2;P.grenades=3;
   P.inv=0;P.fireT=0;P.slashT=0;P.rollT=0;P.rollCd=0;P.grenCd=0;P.medCd=0;
   P.weapon='spear';P.pistolAmmo=0;P.rifleAmmo=0;P.rockets=0;P.angle=0;P.walk=0;P.armor=0;P.regen=0;P.inCar=null;P.inTank=null;P.inBike=null;
   factionUpgrades.guard={dmg:0,hp:0,armor:0,regen:0,tank:0};
