@@ -22,6 +22,7 @@
   #btn-veh{position:fixed;left:78px;bottom:14px;z-index:16;border-color:rgba(56,189,248,.65);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 14px rgba(14,165,233,.42),inset 0 1px 0 rgba(186,230,253,.25)}
   #btn-veh b{color:#38bdf8;font-size:17px}
   #btn-veh small{color:#7dd3fc}
+  #btn-roll{position:fixed;left:142px;bottom:14px;z-index:16}
   #btn-gren{position:fixed;right:14px;bottom:14px;z-index:16;border-color:rgba(255,59,92,.65);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 14px rgba(239,68,68,.45),inset 0 1px 0 rgba(254,202,202,.25)}
   #btn-gren b{color:#ff3b5c;font-size:18px;filter:drop-shadow(0 0 6px #ff1e42) drop-shadow(0 0 12px #ef4444)}
   #btn-gren small{color:#fda4af}
@@ -92,8 +93,8 @@
     .act-btn b{font-size:17px}
     #btn-med{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:58px;height:58px}
     #btn-veh{left:calc(max(14px,env(safe-area-inset-left)) + 68px);bottom:max(14px,env(safe-area-inset-bottom));width:58px;height:58px}
+    #btn-roll{left:calc(max(14px,env(safe-area-inset-left)) + 136px);bottom:max(14px,env(safe-area-inset-bottom));width:58px;height:58px}
     #btn-gren{right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:58px;height:58px}
-    #btn-roll{display:none!important}
     .upg-icon{width:36px;height:36px;font-size:18px}
     .upg-name{font-size:11.5px}
     .close-x{width:38px;height:38px;font-size:19px}
@@ -125,9 +126,9 @@
 </div>
 <div class="act-btn" id="btn-med" title="Аптечка (E)"><span class="key-tag">E</span><b>+</b><small id="heals">2</small><div class="cd" id="cd-med"></div></div>
 <div class="act-btn" id="btn-veh" title="Сесть / Выйти (F)"><span class="key-tag">F</span><b>🚘</b><small id="vehTxt">Сесть</small></div>
+<div class="act-btn" id="btn-roll" title="Перекат (Space)"><span class="key-tag">SPACE</span><b>⚡</b><small>Рывок</small><div class="cd" id="cd-roll"></div></div>
 <div class="act-btn" id="btn-gren" title="Граната (Q)"><span class="key-tag">Q</span><b>💣</b><small id="grens">3</small><div class="cd" id="cd-gren"></div></div>
 <div id="bottom">
-  <div class="act-btn" id="btn-roll" title="Перекат (Space)"><span class="key-tag">SPACE</span><b>⚡</b><small>Рывок</small><div class="cd" id="cd-roll"></div></div>
   <div class="act-btn" id="btn-auto" style="display:none" title="Автопилот (G)"><span class="key-tag">G</span><b>🤖</b><small id="autoState">ВЫКЛ</small></div>
 </div>
 
