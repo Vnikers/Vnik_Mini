@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>NeonSnake — Vnik Mini Games</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90' fill='%239b92ff' font-family='sans-serif' font-weight='bold'>V</text></svg>">
+  <title>NeonSnake</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90' fill='%2338bdf8' font-family='sans-serif' font-weight='bold'>N</text></svg>">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body {
@@ -41,7 +41,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 12px;
+      padding: 52px 12px 12px;
     }
     .hud {
       width: 100%;
@@ -92,8 +92,8 @@
       position: relative;
       width: min(92vw, 520px);
       height: min(92vw, 520px);
-      max-height: calc(100vh - 130px);
-      max-width: calc(100vh - 130px);
+      max-height: calc(100vh - 165px);
+      max-width: calc(100vh - 165px);
       border-radius: 18px;
       padding: 3px;
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.55), rgba(168, 85, 247, 0.55));
@@ -274,10 +274,6 @@
     </div>
   </div>
 
-  <footer>
-    <canvas id="sparks" width="260" height="130"></canvas>
-    <span id="badge">Vnik Mini Games</span>
-  </footer>
 
   <script>
     /* --- ЗВУКОВОЙ СИНТЕЗАТОР --- */
@@ -351,13 +347,20 @@
       }
     }
     const audio = new SynthAudio();
+    document.addEventListener('visibilitychange', () => {
+      if (!audio.ctx) return;
+      if (document.hidden) {
+        if (audio.ctx.state === 'running') audio.ctx.suspend();
+      } else if (audio.enabled && audio.ctx.state === 'suspended') {
+        audio.ctx.resume();
+      }
+    });
+    window.addEventListener('contextmenu', e => e.preventDefault());
 
     /* --- ФОНОВЫЕ ЦИФРЫ И ИСКРЫ --- */
     const bg = document.getElementById('bg'), bCtx = bg.getContext('2d');
-    const sp = document.getElementById('sparks'), sCtx = sp.getContext('2d');
-    const badge = document.getElementById('badge');
     const chars = '0123456789';
-    let rows = [], sparks = [], burstTimer = 0;
+    let rows = [];
 
     function makeLine(len) {
       return Array.from({ length: len }, () => chars[Math.random() * chars.length | 0]).join('   ');
@@ -386,21 +389,6 @@
     resizeBg();
     window.addEventListener('resize', resizeBg);
 
-    function emitSparks(count) {
-      const originX = 35 + Math.random() * Math.max(40, badge.offsetWidth - 10);
-      const originY = sp.height - 22;
-      for (let i = 0; i < count; i++) {
-        const angle = -Math.PI * (0.15 + Math.random() * 0.7);
-        const speed = 1.4 + Math.random() * 3.4;
-        sparks.push({
-          x: originX, y: originY, px: originX, py: originY,
-          vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-          life: 0, max: 18 + Math.random() * 22, hue: 44 + Math.random() * 14
-        });
-      }
-      badge.style.textShadow = '0 0 12px #ffe45e, 0 0 22px #ffbe0b';
-      setTimeout(() => badge.style.textShadow = '', 140);
-    }
 
     /* --- ИГРОВАЯ ЛОГИКА --- */
     const canvas = document.getElementById('game');
@@ -634,27 +622,6 @@
         bCtx.fillText(r.text, r.x, r.y);
       }
 
-      /* Искры футера */
-      sCtx.clearRect(0, 0, sp.width, sp.height);
-      if (--burstTimer <= 0) {
-        emitSparks(4 + (Math.random() * 5 | 0));
-        burstTimer = 55 + (Math.random() * 110 | 0);
-      }
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const p = sparks[i];
-        p.px = p.x; p.py = p.y;
-        p.x += p.vx; p.y += p.vy;
-        p.vy += 0.14;
-        p.life++;
-        if (p.life >= p.max) { sparks.splice(i, 1); continue; }
-        const a = 1 - p.life / p.max;
-        sCtx.strokeStyle = `hsla(${p.hue}, 100%, 65%, ${a})`;
-        sCtx.lineWidth = 1.6;
-        sCtx.beginPath();
-        sCtx.moveTo(p.px, p.py);
-        sCtx.lineTo(p.x, p.y);
-        sCtx.stroke();
-      }
 
       /* Игровое поле */
       ctx.clearRect(0, 0, canvas.width, canvas.height);
