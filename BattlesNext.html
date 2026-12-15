@@ -2878,12 +2878,15 @@ function render(){
   drawList.sort((a,b)=>a.y-b.y);
   for(const d of drawList)d.fn();
   drawTanks();drawCars();drawBikes();drawBullets();drawGrenades();drawPickups();drawHelis();drawBombers();drawLightning();drawParts();drawAtmosphere();drawTexts();
-  x.strokeStyle='rgba(255,255,255,0.7)';x.lineWidth=1.5;
-  x.beginPath();x.arc(mouse.x,mouse.y,10,0,6.28);x.stroke();
-  x.beginPath();x.moveTo(mouse.x-14,mouse.y);x.lineTo(mouse.x-6,mouse.y);
-  x.moveTo(mouse.x+6,mouse.y);x.lineTo(mouse.x+14,mouse.y);
-  x.moveTo(mouse.x,mouse.y-14);x.lineTo(mouse.x,mouse.y-6);
-  x.moveTo(mouse.x,mouse.y+6);x.lineTo(mouse.x,mouse.y+14);x.stroke();
+  const isTouch=W<820||matchMedia('(pointer:coarse)').matches;
+  if(!isTouch){
+    x.strokeStyle='rgba(255,255,255,0.7)';x.lineWidth=1.5;
+    x.beginPath();x.arc(mouse.x,mouse.y,10,0,6.28);x.stroke();
+    x.beginPath();x.moveTo(mouse.x-14,mouse.y);x.lineTo(mouse.x-6,mouse.y);
+    x.moveTo(mouse.x+6,mouse.y);x.lineTo(mouse.x+14,mouse.y);
+    x.moveTo(mouse.x,mouse.y-14);x.lineTo(mouse.x,mouse.y-6);
+    x.moveTo(mouse.x,mouse.y+6);x.lineTo(mouse.x,mouse.y+14);x.stroke();
+  }
   drawMinimap();
   if(tMove.id!==null){
     x.strokeStyle='rgba(74,222,128,0.45)';x.lineWidth=2;
@@ -2892,10 +2895,8 @@ function render(){
     x.beginPath();x.arc(tMove.sx+tMove.dx*46,tMove.sy+tMove.dy*46,18,0,6.28);x.fill();
   }
   if(tAim.id!==null){
-    x.strokeStyle='rgba(251,191,36,0.45)';x.lineWidth=2;
+    x.strokeStyle='rgba(192,132,252,0.4)';x.lineWidth=2;
     x.beginPath();x.arc(tAim.sx,tAim.sy,46,0,6.28);x.stroke();
-    x.fillStyle='rgba(251,191,36,0.35)';
-    x.beginPath();x.arc(mouse.x,mouse.y,14,0,6.28);x.fill();
   }
   x.restore();
 }
