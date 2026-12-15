@@ -59,6 +59,40 @@
   .circle-btn.turret-btn { border-color: #4cc9f0; color: #4cc9f0; box-shadow: 0 0 15px rgba(76, 201, 240, 0.5); }
   .circle-btn.talent-btn { border-color: #06d6a0; color: #06d6a0; box-shadow: 0 0 15px rgba(6, 214, 160, 0.5); }
 
+  /* Стартовый экран */
+  #startOverlay {
+    position: fixed; inset: 0; z-index: 400;
+    background: radial-gradient(circle at center, rgba(15, 20, 38, 0.45) 0%, rgba(5, 7, 15, 0.85) 100%);
+    backdrop-filter: blur(4px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+    padding: 20px; text-align: center;
+    transition: opacity 0.35s ease;
+  }
+  #startOverlay.hidden { opacity: 0; pointer-events: none; }
+  .start-title {
+    font-size: clamp(36px, 9vw, 68px); font-weight: 900; letter-spacing: 2px;
+    background: linear-gradient(180deg, #fff3b0 0%, #ffd166 45%, #f77f00 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 4px 0 #1a0f00) drop-shadow(0 0 25px rgba(255, 209, 102, 0.6));
+  }
+  .start-btn {
+    background: linear-gradient(180deg, #06d6a0 0%, #049670 100%);
+    color: #0b132b; border: 3px solid #a7f3d0; border-radius: 18px;
+    padding: 16px 48px; font-size: clamp(20px, 5vw, 28px); font-weight: 900;
+    letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer;
+    box-shadow: 0 6px 0 #025940, 0 0 30px rgba(6, 214, 160, 0.65);
+    transition: transform 0.1s, box-shadow 0.1s;
+    animation: pulseStart 1.6s infinite ease-in-out;
+  }
+  .start-btn:active {
+    transform: translateY(4px) scale(0.97);
+    box-shadow: 0 2px 0 #025940, 0 0 15px rgba(6, 214, 160, 0.5);
+  }
+  @keyframes pulseStart {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
   /* Модалки */
   .modal-overlay { display: none; position: fixed; inset: 0; z-index: 200; background: rgba(5, 7, 12, 0.6); backdrop-filter: blur(8px); align-items: center; justify-content: center; flex-direction: column; padding: 15px; }
   .modal-overlay.open { display: flex; }
@@ -200,6 +234,11 @@
   </div>
 </div>
 
+<div id="startOverlay">
+  <div class="start-title">DRAGON DEF FLY</div>
+  <button class="start-btn" id="btnStartGame">▶ ИГРАТЬ</button>
+</div>
+
 <canvas id="game"></canvas>
 
 <!-- Уведомление МегаХрена -->
@@ -292,8 +331,19 @@
  
 
 <script>
-document.addEventListener('gesturestart', e => e.preventDefault());
+// Полная защита от зума и дабл-тапа на iOS и Android
+document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+document.addEventListener('gesturechange', e => e.preventDefault(), { passive: false });
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+
+let lastTouchEndTime = 0;
+document.addEventListener('touchend', (e) => {
+  const now = performance.now();
+  if (now - lastTouchEndTime <= 300) {
+    e.preventDefault();
+  }
+  lastTouchEndTime = now;
+}, { passive: false });
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -401,7 +451,23 @@ const Sound = {
   }
 };
 
-document.body.addEventListener('pointerdown', () => { Sound.init(); if (!Sound.bgmTimer) Sound.startBgm(state.wave); }, { once: true });document.body.addEventListener('pointerdown', () => { Sound.init(); if (!Sound.bgmTimer) Sound.startBgm(state.wave); }, { once: true });
+// Автозапуск звука сразу при загрузке и мгновенная разблокировка при первом касании
+function autoStartAudio() {
+  Sound.init();
+  if (!Sound.bgmTimer) Sound.startBgm(state.wave);
+  if (Sound.enabled && Sound.ctx && Sound.ctx.state === 'suspended') {
+    Sound.ctx.resume().catch(() => {});
+  }
+}
+
+autoStartAudio();
+
+['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(evt => {
+  window.addEventListener(evt, () => {
+    autoStartAudio();
+  }, { passive: true });
+});
+
 const btnSound = document.getElementById('btnSound');
 btnSound.addEventListener('pointerdown', (e) => {
   e.stopPropagation();
@@ -471,7 +537,7 @@ let baseHp = 0;
 let enemies = [], projectiles = [], particles = [], floatTexts = [], lightningBolts = [], explosions = [];
 let screenShake = 0;
 let turretRecoil = 0, turretAngle = 0, turretMuzzlePos = { x: 0, y: 0 };
-let spawnTimer = 0, waveTimer = 0, isPaused = false;
+let spawnTimer = 0, waveTimer = 0, isPaused = true;
 let waveSpawned = 0, waveTotal = 12;
 let damageAccumulators = {};
 
@@ -829,6 +895,8 @@ function fireTurret() {
 
 // ===== ЛКМ =====
 canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  autoStartAudio();
   if (isPaused || state.isRegenerating) return;
   const rect = canvas.getBoundingClientRect();
   const mx = e.clientX - rect.left, my = e.clientY - rect.top;
@@ -2340,6 +2408,22 @@ function updateUI() {
   const hpStr = Math.max(0, Math.round(baseHp)) + '/' + stats.baseHpMax;
   if (uiEls.hpText.textContent !== hpStr) uiEls.hpText.textContent = hpStr;
 }
+
+const startOverlay = document.getElementById('startOverlay');
+document.getElementById('btnStartGame').addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  Sound.init();
+  if (Sound.ctx && Sound.ctx.state === 'suspended') {
+    Sound.ctx.resume().catch(() => {});
+  }
+  if (!Sound.bgmTimer) {
+    Sound.startBgm(state.wave);
+  }
+  Sound.playSuccess();
+  isPaused = false;
+  startOverlay.classList.add('hidden');
+  setTimeout(() => { startOverlay.style.display = 'none'; }, 360);
+});
 
 updateUI();
 requestAnimationFrame(loop);
