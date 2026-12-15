@@ -682,11 +682,11 @@ addEventListener('wheel',e=>{if(gameOn&&!P.inCar&&!P.inTank)cycleWeapon(e.deltaY
 function hitUpgradeTarget(wx,wy){
   for(const h of houses[playerFaction]){
     if(h.hp<=0||!h.isHQ)continue;
-    if(Math.hypot(wx-h.x,wy-h.y)<h.r+45&&Math.hypot(P.x-h.x,P.y-h.y)<380)return {mode:'hq',h};
+    if(Math.abs(wx-h.x)<=h.bw*0.5+6&&Math.abs(wy-h.y)<=h.bh*0.5+6&&Math.hypot(P.x-h.x,P.y-h.y)<380)return {mode:'hq',h};
   }
   if(centerCamp&&centerCamp.owner===playerFaction){
-    const dist=Math.hypot(wx-centerCamp.x,wy-centerCamp.y);
-    if(dist<130&&Math.hypot(P.x-centerCamp.x,P.y-centerCamp.y)<300)return {mode:'core'};
+    const inBuilding=Math.abs(wx-centerCamp.x)<=centerCamp.bw*0.5&&Math.abs(wy-centerCamp.y)<=centerCamp.bh*0.5;
+    if(inBuilding&&Math.hypot(P.x-centerCamp.x,P.y-centerCamp.y)<300)return {mode:'core'};
   }
   return null;
 }
@@ -1696,14 +1696,14 @@ function updateOutposts(dt){
     if(op.turretState==='ready'){
       if(op.turretCd>0)op.turretCd-=dt;
       if(op.turretCd<=0){
-        let best=null,bd=370;
+        let best=null,bd=300;
         for(const u of units)if(u.faction!==op.owner&&Math.hypot(u.x-op.x,u.y-op.y)<bd){bd=Math.hypot(u.x-op.x,u.y-op.y);best=u;}
         for(const tk of tanks)if(tk.faction!==op.owner&&Math.hypot(tk.x-op.x,tk.y-op.y)<bd){bd=Math.hypot(tk.x-op.x,tk.y-op.y);best=tk;}
         if(playerFaction!==op.owner&&!P.inCar&&Math.hypot(P.x-op.x,P.y-op.y)<bd){bd=Math.hypot(P.x-op.x,P.y-op.y);best=P;}
         if(best){
-          op.turretCd=0.22;op.turretAng=Math.atan2(best.y-op.y,best.x-op.x);
+          op.turretCd=0.48;op.turretAng=Math.atan2(best.y-op.y,best.x-op.x);
           const col=op.owner==='guard'?'#fbbf24':'#4ade80';
-          bullets.push({x:op.x+Math.cos(op.turretAng)*14,y:op.y+Math.sin(op.turretAng)*14,vx:Math.cos(op.turretAng)*1300,vy:Math.sin(op.turretAng)*1300,dmg:65,life:.45,from:op.owner,color:col});
+          bullets.push({x:op.x+Math.cos(op.turretAng)*14,y:op.y+Math.sin(op.turretAng)*14,vx:Math.cos(op.turretAng)*1200,vy:Math.sin(op.turretAng)*1200,dmg:22,life:.42,from:op.owner,color:col});
           if(op.owner!==playerFaction)sfxShot('turret',op.x,op.y);
         }
       }
@@ -1978,8 +1978,8 @@ function update(dt){
   for(let i=bullets.length-1;i>=0;i--){
     const b=bullets[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
     let hit=false;
-    if(collidesSafe(b.x,b.y,3,true))hit=true;
-    if(!hit){
+    const inCenter=centerCamp&&Math.abs(b.x-centerCamp.x)<centerCamp.bw*0.5+2&&Math.abs(b.y-centerCamp.y)<centerCamp.bh*0.5+2;
+    if(inCenter||collidesSafe(b.x,b.y,3,true))hit=true;
       for(let ti=tanks.length-1;ti>=0;ti--){
         const tk=tanks[ti];
         if(tk.faction===b.from)continue;
@@ -2584,13 +2584,17 @@ function drawMinimap(){
   x.fillStyle='rgba(8,16,12,0.85)';x.fillRect(mx,my,mw,mh);
   x.strokeStyle='rgba(134,239,172,0.5)';x.lineWidth=1.5;x.strokeRect(mx,my,mw,mh);
   const sc=mw/MAP;
-  for(const op of outposts){x.fillStyle=op.owner==='guard'?'#b45309':op.owner==='raider'?'#16a34a':'#38bdf8';x.beginPath();x.arc(mx+op.x*sc,my+op.y*sc,3,0,6.28);x.fill();}
-  for(const side in houses)for(const h of houses[side]){if(h.hp<=0)continue;x.fillStyle=side===playerFaction?'#fbbf24':'#ef4444';x.fillRect(mx+h.x*sc-2,my+h.y*sc-2,4,4);}
-  for(const u of units){x.fillStyle=u.faction===playerFaction?'#b45309':'#16a34a';x.fillRect(mx+u.x*sc-1,my+u.y*sc-1,2,2);}
-  for(const tk of tanks){x.fillStyle='#f97316';x.beginPath();x.arc(mx+tk.x*sc,my+tk.y*sc,3,0,6.28);x.fill();}
-  for(const cr of cars){x.fillStyle='#38bdf8';x.beginPath();x.arc(mx+cr.x*sc,my+cr.y*sc,2.5,0,6.28);x.fill();}
-  for(const bk of bikes){x.fillStyle='#a855f7';x.beginPath();x.arc(mx+bk.x*sc,my+bk.y*sc,2,0,6.28);x.fill();}
-  for(const hl of helis){x.fillStyle='#ef4444';x.beginPath();x.arc(mx+hl.x*sc,my+hl.y*sc,3.5,0,6.28);x.fill();}
+  if(centerCamp){
+    x.fillStyle=centerCamp.owner==='guard'?'#d97706':centerCamp.owner==='raider'?'#22c55e':'#94a3b8';
+    x.fillRect(mx+centerCamp.x*sc-3,my+centerCamp.y*sc-3,6,6);
+  }
+  for(const op of outposts){x.fillStyle=op.owner==='guard'?'#d97706':op.owner==='raider'?'#22c55e':'#38bdf8';x.beginPath();x.arc(mx+op.x*sc,my+op.y*sc,3,0,6.28);x.fill();}
+  for(const side in houses)for(const h of houses[side]){if(h.hp<=0)continue;x.fillStyle=side==='guard'?'#f59e0b':'#22c55e';x.fillRect(mx+h.x*sc-2.5,my+h.y*sc-2.5,5,5);}
+  for(const u of units){x.fillStyle=u.faction==='guard'?'#d97706':'#4ade80';x.fillRect(mx+u.x*sc-1,my+u.y*sc-1,2,2);}
+  for(const tk of tanks){x.fillStyle=tk.faction==='guard'?'#f59e0b':'#4ade80';x.strokeStyle='#fff';x.lineWidth=1;x.beginPath();x.arc(mx+tk.x*sc,my+tk.y*sc,3,0,6.28);x.fill();x.stroke();}
+  for(const cr of cars){x.fillStyle=cr.faction==='guard'?'#d97706':'#22c55e';x.beginPath();x.arc(mx+cr.x*sc,my+cr.y*sc,2.5,0,6.28);x.fill();}
+  for(const bk of bikes){x.fillStyle=bk.faction==='guard'?'#b45309':'#16a34a';x.beginPath();x.arc(mx+bk.x*sc,my+bk.y*sc,2,0,6.28);x.fill();}
+  for(const hl of helis){x.fillStyle=hl.faction==='guard'?'#f59e0b':'#4ade80';x.strokeStyle='#ef4444';x.lineWidth=1.2;x.beginPath();x.arc(mx+hl.x*sc,my+hl.y*sc,3.5,0,6.28);x.fill();x.stroke();}
   x.fillStyle='#fff';x.beginPath();x.arc(mx+P.x*sc,my+P.y*sc,3,0,6.28);x.fill();
 }
 function drawHelis(){
