@@ -438,7 +438,7 @@ function spawnUnit(faction,house,waveNum=1){
   unitCounter++;
   const lvl=house.level||0;
   const fu=factionUpgrades[faction];
-  const opArmor=outposts.filter(o=>o.owner===faction&&o.type==='trench').length*2;
+  const opArmor=outposts.filter(o=>o.owner===faction&&o.type==='trench').length*0.3;
   const opDmg=outposts.filter(o=>o.owner===faction&&o.type==='arms').length*2;
   const hp=150+lvl*18+fu.hp*16+waveNum*4;
   const dmg=13+lvl*1.6+fu.dmg*2+opDmg+waveNum*0.4;
@@ -729,7 +729,7 @@ function openUpgrade(target){
 }
 function getSpawnInterval(house){return Math.max(2.4,5.2-(house.level||0)*0.24);}
 function houseTurretCd(h){return h.isHQ?Math.max(0.18,0.55-h.level*0.035):0.55;}
-function houseTurretDmg(h){return 18+h.level*3;}
+function houseTurretDmg(h){return 52+h.level*6;}
 function houseArmorFactor(h){return 1-(h.level*0.06);}
 
 function findNearestEnemyHouse(u){
@@ -791,7 +791,7 @@ function updateUnit(u,dt){
       if(Math.hypot(u.x-pk.x,u.y-pk.y)<u.r+16){
         if(pk.type==='rifle'){u.kind='rifle';u.ammo+=30;}
         else if(pk.type==='med'&&u.hp<u.mhp){u.hp=Math.min(u.mhp,u.hp+80);}
-        else if(pk.type==='armor'){u.armor+=3;}
+        else if(pk.type==='armor'){u.armor+=0.4;}
         pickups.splice(i,1);u.pickupCd=1.0;break;
       }
     }
@@ -820,11 +820,23 @@ function updateUnit(u,dt){
     for(const cr of cars){if(cr.faction===u.faction||cr.hp<=0)continue;const d=Math.hypot(cr.x-u.x,cr.y-u.y);if(d<bd){bd=d;best=cr;}}
     if(playerFaction!==u.faction&&!P.inCar&&P.inv<=1.5){const d=Math.hypot(P.x-u.x,P.y-u.y);if(d<bd){bd=d;best=P;}}
     if(!best){
-      const op=findNearestOutpost(u);
-      if(op&&Math.hypot(op.x-u.x,op.y-u.y)<900){const a=(u.id*1.7)%6.28;best={x:op.x+Math.cos(a)*70,y:op.y+Math.sin(a)*70,isPoint:true};}
-      else if(centerCamp&&centerCamp.owner!==u.faction){
-        const a=(u.id*1.7)%6.28;
-        best={x:centerCamp.x+Math.cos(a)*180,y:centerCamp.y+Math.sin(a)*180,isPoint:true,center:true};
+      const playerHoldsCenter=centerCamp&&centerCamp.owner===playerFaction;
+      // Если игрок держит центр, враги целенаправленно идут захватывать верх и низ карты
+      if(u.faction!==playerFaction&&playerHoldsCenter){
+        const flankOps=outposts.filter(o=>o.owner!==u.faction);
+        if(flankOps.length>0){
+          const targetOp=flankOps[u.id%flankOps.length];
+          const a=(u.id*1.7)%6.28;
+          best={x:targetOp.x+Math.cos(a)*65,y:targetOp.y+Math.sin(a)*65,isPoint:true};
+        }
+      }
+      if(!best){
+        const op=findNearestOutpost(u);
+        if(op&&Math.hypot(op.x-u.x,op.y-u.y)<1100){const a=(u.id*1.7)%6.28;best={x:op.x+Math.cos(a)*70,y:op.y+Math.sin(a)*70,isPoint:true};}
+        else if(centerCamp&&centerCamp.owner!==u.faction){
+          const a=(u.id*1.7)%6.28;
+          best={x:centerCamp.x+Math.cos(a)*180,y:centerCamp.y+Math.sin(a)*180,isPoint:true,center:true};
+        }
       }
     }
     if(!best){const eh=findNearestEnemyHouse(u);if(eh)best=eh;}
@@ -1160,7 +1172,7 @@ function updateOutposts(dt){
         if(best){
           op.turretCd=0.22;op.turretAng=Math.atan2(best.y-op.y,best.x-op.x);
           const col=op.owner==='guard'?'#fbbf24':'#4ade80';
-          bullets.push({x:op.x+Math.cos(op.turretAng)*14,y:op.y+Math.sin(op.turretAng)*14,vx:Math.cos(op.turretAng)*1300,vy:Math.sin(op.turretAng)*1300,dmg:24,life:.45,from:op.owner,color:col});
+          bullets.push({x:op.x+Math.cos(op.turretAng)*14,y:op.y+Math.sin(op.turretAng)*14,vx:Math.cos(op.turretAng)*1300,vy:Math.sin(op.turretAng)*1300,dmg:65,life:.45,from:op.owner,color:col});
           if(op.owner!==playerFaction)sfxShot('turret',op.x,op.y);
         }
       }
@@ -1315,7 +1327,7 @@ function update(dt){
       else if(pk.type==='pistol'){if(P.weapon==='spear')P.weapon='pistol';P.pistolAmmo=Math.min(60,P.pistolAmmo+18);ftext(P.x,P.y-25,'+Пистолет','#fde047',12);}
       else if(pk.type==='rpg'){P.weapon='rpg';P.rockets=Math.min(4,P.rockets+2);ftext(P.x,P.y-25,'+Ракетница (2)','#f97316',13);}
       else if(pk.type==='med'){P.heals=Math.min(6,P.heals+1);ftext(P.x,P.y-25,'+Аптечка','#4ade80',12);}
-      else if(pk.type==='armor'){P.armor+=2.5;ftext(P.x,P.y-25,'+2.5 Броня','#fbbf24',12);}
+      else if(pk.type==='armor'){P.armor=+(P.armor+0.35).toFixed(2);ftext(P.x,P.y-25,'+0.35 Броня','#fbbf24',12);}
       else if(pk.type==='grenade'){P.grenades=Math.min(8,P.grenades+2);ftext(P.x,P.y-25,'+2 Гранаты','#22c55e',12);}
       pickups.splice(i,1);sfxShot('pickup',P.x,P.y);
     }
@@ -1332,10 +1344,27 @@ function update(dt){
     for(const h of houses[side]){
       if(h.hp<=0)continue;
       if(h.underAttack>0)h.underAttack-=dt;
+      const enemySideRef=playerFaction==='guard'?'raider':'guard';
+      const playerHoldsCenter=centerCamp&&centerCamp.owner===playerFaction;
+      const enemyOpsCount=outposts.filter(o=>o.owner===enemySideRef).length;
+
       h.spawnTimer-=dt;
       if(h.spawnTimer<=0){
-        h.spawnTimer=getSpawnInterval(h);
-        const maxPop=(side!==playerFaction && kills<gameTime*0.35)?46:38;
+        let interval=getSpawnInterval(h);
+        let maxPop=38;
+        // 1. Игрок держит центр -> враг временно получает больше сил на фланги
+        if(side!==playerFaction && playerHoldsCenter){
+          interval*=0.72;
+          maxPop=48;
+        }else if(side!==playerFaction && kills<gameTime*0.35){
+          maxPop=45;
+        }
+        // 2. Враг захватил 6 аванпостов -> мы получаем мощное подкрепление для прорыва
+        if(side===playerFaction && enemyOpsCount>=6){
+          interval*=0.65;
+          maxPop=52;
+        }
+        h.spawnTimer=interval;
         if(sideCount<maxPop)spawnUnit(side,h,currentWave);
       }
 
@@ -1373,6 +1402,19 @@ function update(dt){
       }
     }
   }
+
+   const enemyOpsTotal=outposts.filter(o=>o.owner!==playerFaction).length;
+  if(enemyOpsTotal>=6){
+    update._allySurge=(update._allySurge||0)+dt;
+    if(update._allySurge>=18){
+      update._allySurge=0;
+      const myBases=houses[playerFaction].filter(h=>h.hp>0);
+      if(myBases.length>0){
+        for(let i=0;i<8;i++)spawnUnit(playerFaction,myBases[i%myBases.length],currentWave);
+        ftext(P.x,P.y-55,'ПОДКРЕПЛЕНИЕ! Враг занял все аванпосты!','#4ade80',15);
+      }
+    }
+  }else update._allySurge=0;
 
   if(centerCamp)updateCenterCamp(dt);
   updateOutposts(dt);
