@@ -3917,9 +3917,6 @@ function drawOffscreenMarkers() {
 if (inDungeon || insideHouse || !gameRunning) return;
 const targets = [];
 if (house) targets.push({ x: house.x, y: house.y, label: '🏠', color: '#38bdf8' });
-if (dragonEgg) targets.push({ x: dragonEgg.x, y: dragonEgg.y, label: '🥚', color: '#fb923c' });
-if (dungeonPortal) targets.push({ x: dungeonPortal.x, y: dungeonPortal.y, label: '🕳️', color: '#c084fc' });
-if (giantRabbit) targets.push({ x: giantRabbit.x, y: giantRabbit.y, label: '🐇', color: '#ef4444' });
 const isMob = (W <= 820 || ('ontouchstart' in window));
 const padX = isMob ? 28 : 38;
 const padTop = isMob ? 88 : 96;
