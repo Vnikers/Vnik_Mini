@@ -487,9 +487,6 @@ function startMusic(){
 function stopMusic(){
   if(musicTimer){clearTimeout(musicTimer);musicTimer=null;}
 }
-function stopMusic(){
-  if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
-}
 
 btnMusic.onclick=()=>{musicEnabled=!musicEnabled;btnMusic.classList.toggle('muted',!musicEnabled);if(musicEnabled)startMusic();else stopMusic();};
 btnSfx.onclick=()=>{sfxEnabled=!sfxEnabled;btnSfx.classList.toggle('muted',!sfxEnabled);};
@@ -2006,6 +2003,7 @@ function update(dt){
     let hit=false;
     const inCenter=centerCamp&&Math.abs(b.x-centerCamp.x)<centerCamp.bw*0.5+2&&Math.abs(b.y-centerCamp.y)<centerCamp.bh*0.5+2;
     if(inCenter||collidesSafe(b.x,b.y,3,true))hit=true;
+    if(!hit){
       for(let ti=tanks.length-1;ti>=0;ti--){
         const tk=tanks[ti];
         if(tk.faction===b.from)continue;
