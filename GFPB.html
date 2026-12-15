@@ -422,7 +422,8 @@ let musicTimer=null, musicStep=0;
 function startMusic(){
   if(!AC||AC.state!=='running'||!musicEnabled||musicTimer)return;
   const calmNotes=[130.81, 155.56, 174.61, 196.00, 174.61, 155.56, 146.83, 196.00];
-  const tenseNotes=[146.83, 155.56, 146.83, 174.61, 146.83, 155.56, 207.65, 196.00];
+  const tenseNotes=[293.66, 311.13, 293.66, 349.23, 329.63, 293.66, 415.30, 392.00];
+  const harmonyNotes=[220.00, 233.08, 220.00, 261.63, 246.94, 220.00, 311.13, 293.66];
   const bassNotes=[65.41, 65.41, 77.78, 77.78, 87.31, 87.31, 98.00, 73.42];
   const tick=()=>{
     const isHeli=helis.length>0;
@@ -431,25 +432,36 @@ function startMusic(){
         const t=AC.currentTime;
         const notes=isHeli?tenseNotes:calmNotes;
         const o=AC.createOscillator(),g=AC.createGain();
-        o.type=isHeli?'sawtooth':'triangle';
-        o.frequency.setValueAtTime(notes[musicStep%notes.length]*(isHeli?1.25:1),t);
+        o.type='triangle';
+        o.frequency.setValueAtTime(notes[musicStep%notes.length],t);
         g.gain.setValueAtTime(0.0001,t);
-        g.gain.linearRampToValueAtTime(isHeli?0.045:0.025,t+0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001,t+(isHeli?0.18:0.38));
-        o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+(isHeli?0.2:0.4));
+        g.gain.linearRampToValueAtTime(isHeli?0.022:0.025,t+0.025);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+(isHeli?0.24:0.38));
+        o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+(isHeli?0.26:0.4));
+
+        if(isHeli){
+          const h=AC.createOscillator(),hg=AC.createGain();
+          h.type='sine';
+          h.frequency.setValueAtTime(harmonyNotes[musicStep%harmonyNotes.length],t);
+          hg.gain.setValueAtTime(0.0001,t);
+          hg.gain.linearRampToValueAtTime(0.018,t+0.03);
+          hg.gain.exponentialRampToValueAtTime(0.0001,t+0.25);
+          h.connect(hg);hg.connect(masterGain);h.start(t);h.stop(t+0.27);
+        }
+
         if(isHeli||musicStep%2===0){
           const b=AC.createOscillator(),bg=AC.createGain();
-          b.type=isHeli?'triangle':'sine';
-          b.frequency.setValueAtTime(bassNotes[musicStep%bassNotes.length]*(isHeli?0.85:1),t);
+          b.type='sine';
+          b.frequency.setValueAtTime(bassNotes[musicStep%bassNotes.length]*(isHeli?0.9:1),t);
           bg.gain.setValueAtTime(0.0001,t);
-          bg.gain.linearRampToValueAtTime(isHeli?0.075:0.04,t+0.015);
-          bg.gain.exponentialRampToValueAtTime(0.0001,t+(isHeli?0.16:0.25));
-          b.connect(bg);bg.connect(masterGain);b.start(t);b.stop(t+(isHeli?0.18:0.26));
+          bg.gain.linearRampToValueAtTime(isHeli?0.036:0.04,t+0.02);
+          bg.gain.exponentialRampToValueAtTime(0.0001,t+(isHeli?0.2:0.25));
+          b.connect(bg);bg.connect(masterGain);b.start(t);b.stop(t+(isHeli?0.22:0.26));
         }
         musicStep++;
       }catch(e){}
     }
-    musicTimer=setTimeout(tick,isHeli?165:360);
+    musicTimer=setTimeout(tick,isHeli?215:360);
   };
   tick();
 }
@@ -1163,11 +1175,11 @@ function updateHelis(dt){
     const isFiring=hl.burstLeft>0 || (hl.salvoCd<=0.85 && target);
 
     // Кружит по карте вокруг зоны боя, перед залпом замедляется
-    hl.orbitAng+=dt*(isFiring?0.55:1.55);
+    hl.orbitAng+=dt*(isFiring?0.45:1.15);
     const orbitR=target?290:360;
     const tx=clamp(cx+Math.cos(hl.orbitAng)*orbitR,100,MAP-100);
     const ty=clamp(cy+Math.sin(hl.orbitAng)*orbitR,100,MAP-100);
-    const moveSpd=isFiring?115:335;
+    const moveSpd=isFiring?85:245;
     const mAng=Math.atan2(ty-hl.y,tx-hl.x);
     hl.x=clamp(hl.x+Math.cos(mAng)*moveSpd*dt,60,MAP-60);
     hl.y=clamp(hl.y+Math.sin(mAng)*moveSpd*dt,60,MAP-60);
@@ -1182,15 +1194,15 @@ function updateHelis(dt){
     if(hl.burstLeft>0){
       hl.burstTimer-=dt;
       if(hl.burstTimer<=0){
-        hl.burstTimer=0.11;
+        hl.burstTimer=0.12;
         const idx=8-hl.burstLeft;
         const spread=(idx-3.5)*0.19+rnd(-0.05,0.05);
         const rAng=hl.aimAng+spread;
-        const rSpd=rnd(720,880);
+        const rSpd=rnd(680,820);
         bullets.push({
           x:hl.x+Math.cos(hl.angle)*26,y:hl.y+Math.sin(hl.angle)*26,
           vx:Math.cos(rAng)*rSpd,vy:Math.sin(rAng)*rSpd,
-          dmg:155,isRocket:true,life:0.85,from:hl.faction,color:'#f97316'
+          dmg:95,isRocket:true,life:0.85,from:hl.faction,color:'#f97316'
         });
         sfxShot('rpg',hl.x,hl.y);
         hl.burstLeft--;
