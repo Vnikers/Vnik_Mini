@@ -163,7 +163,7 @@ addEventListener('resize',resize);resize();
 
 const MAP=5200,CELL=300,GC=Math.ceil(MAP/CELL);
 let grid=[],props=[],blood=[],pickups=[];
-let units=[],tanks=[],cars=[],bullets=[],grenades=[],parts=[],texts=[],lightning=[];
+let units=[],tanks=[],cars=[],bikes=[],bullets=[],grenades=[],parts=[],texts=[],lightning=[];
 let embers=[],fogBlobs=[];
 let houses=null,centerCamp=null,outposts=[];
 
@@ -274,7 +274,7 @@ function getUpgradeCost(up, lvl){
 const P={x:MAP*0.5,y:MAP*0.5+140,r:13,hp:170,mhp:170,angle:0,spd:270,inv:0,walk:0,slashT:0,
   rollT:0,rollCd:0,rollAng:0,fireT:0,muzzle:0,
   weapon:'spear', pistolAmmo:0, rifleAmmo:0, rockets:0, grenCd:0,medCd:0,heals:2, grenades:3,
-  reload:0,faction:'guard',armor:0,regen:0,inCar:null,inTank:null};
+  reload:0,faction:'guard',armor:0,regen:0,inCar:null,inTank:null,inBike:null};
 const cam={x:0,y:0};
 let score=0,kills=0,gameOn=false,shake=0,gameTime=0,playerFaction='guard';
 let currentWave=1,maxWaves=50,waveTimer=25;
@@ -397,6 +397,7 @@ function sfxShot(kind,wx,wy){
   else if(kind==='med'){toneAt(440,860,.2,.035,'sine',wx,wy);}
   else if(kind==='tankExplode'){brownNoise(.5,.12,200,wx,wy);toneAt(100,30,.6,.09,'sawtooth',wx,wy);}
   else if(kind==='engine'){brownNoise(.15,.02,120,wx,wy);}
+  else if(kind==='bike'){toneAt(135,175,.11,.022,'sawtooth',wx,wy);brownNoise(.08,.012,420,wx,wy);}
 }
 let musicTimer=null, musicStep=0;
 function startMusic(){
@@ -504,6 +505,17 @@ function interactCar(){
     const tk=P.inTank;
     P.x=tk.x+44;P.y=tk.y;P.inTank=null;tk.gunner=null;
     return;
+  }
+  if(P.inBike){
+    const bk=P.inBike;
+    P.x=bk.x+28;P.y=bk.y;P.inBike=null;bk.rider=null;
+    return;
+  }
+  for(const bk of bikes){
+    if(bk.faction!==playerFaction||bk.hp<=0||bk.rider)continue;
+    if(Math.hypot(P.x-bk.x,P.y-bk.y)<60){
+      bk.rider='player';P.inBike=bk;return;
+    }
   }
   for(const car of cars){
     if(car.faction!==playerFaction||car.hp<=0)continue;
@@ -621,7 +633,11 @@ addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false;});
 let tMove={id:null,sx:0,sy:0,dx:0,dy:0},tAim={id:null,sx:0,sy:0};
 c.addEventListener('touchstart',e=>{
   e.preventDefault();initAudio();
+  if(!gameOn)return;
   for(const t of e.changedTouches){
+    const wx=t.clientX+cam.x,wy=t.clientY+cam.y;
+    const tgt=hitUpgradeTarget(wx,wy);
+    if(tgt){openUpgrade(tgt);return;}
     if(t.clientX<W*.5&&tMove.id===null)tMove={id:t.identifier,sx:t.clientX,sy:t.clientY,dx:0,dy:0};
     else if(t.clientX>=W*.5&&tAim.id===null){tAim={id:t.identifier,sx:t.clientX,sy:t.clientY};mouse.x=t.clientX;mouse.y=t.clientY;mouse.down=true;}
   }
@@ -645,7 +661,14 @@ function endTouch(e){
   }
 }
 addEventListener('touchend',endTouch);addEventListener('touchcancel',endTouch);
-btnMed.onclick=useMed;btnRoll.onclick=doRoll;btnGren.onclick=throwGrenade;
+btnMed.onclick=()=>{
+  const nearVeh=P.inCar||P.inTank||P.inBike
+    ||bikes.some(b=>b.faction===playerFaction&&!b.rider&&Math.hypot(P.x-b.x,P.y-b.y)<65)
+    ||cars.some(c=>c.faction===playerFaction&&Math.hypot(P.x-c.x,P.y-c.y)<75)
+    ||tanks.some(t=>t.faction===playerFaction&&Math.hypot(P.x-t.x,P.y-t.y)<80);
+  if(nearVeh)interactCar();else useMed();
+};
+btnRoll.onclick=doRoll;btnGren.onclick=throwGrenade;
 document.getElementById('upgClose').onclick=()=>upgEl.classList.remove('active');
 document.getElementById('overClose').onclick=()=>overEl.classList.remove('active');
 upgEl.addEventListener('click',e=>{if(e.target===upgEl)upgEl.classList.remove('active');});
@@ -658,7 +681,10 @@ addEventListener('keydown',e=>{
   if(e.code==='Space')doRoll();
   if(e.code==='KeyQ')throwGrenade();
   if(e.code==='KeyF'){
-    const nearVeh=P.inCar||P.inTank||cars.some(c=>c.faction===playerFaction&&Math.hypot(P.x-c.x,P.y-c.y)<70)||tanks.some(t=>t.faction===playerFaction&&Math.hypot(P.x-t.x,P.y-t.y)<75);
+    const nearVeh=P.inCar||P.inTank||P.inBike
+      ||bikes.some(b=>b.faction===playerFaction&&!b.rider&&Math.hypot(P.x-b.x,P.y-b.y)<60)
+      ||cars.some(c=>c.faction===playerFaction&&Math.hypot(P.x-c.x,P.y-c.y)<70)
+      ||tanks.some(t=>t.faction===playerFaction&&Math.hypot(P.x-t.x,P.y-t.y)<75);
     if(nearVeh)interactCar();else useMed();
   }
   if(e.code==='KeyR')reload();
@@ -693,6 +719,49 @@ function openUpgrade(target){
         if(up.key==='armor')P.armor=+(fu.armor*0.5).toFixed(1);
         if(up.key==='regen')P.regen=+(fu.regen*0.5).toFixed(1);
         sfxShot('upgrade',centerCamp.x,centerCamp.y);openUpgrade({mode:'core'});scoreEl.textContent=Math.floor(score);
+      };
+      upgList.appendChild(row);
+    });
+
+    // Повторный заказ пикапа и танка
+    const techOrders=[
+      {
+        name:'Заказать пикап с пулемётом',
+        icon:'🚙',
+        cost:1200,
+        ready:centerCamp.carReady,
+        timer:Math.ceil(30-centerCamp.carTimer),
+        desc:'Выедет через 30 сек после заказа',
+        buy:()=>{centerCamp.carTimer=0;centerCamp.carReady=false;}
+      },
+      {
+        name:'Заказать танк центра',
+        icon:'🚜',
+        cost:2500,
+        ready:centerCamp.tankReady,
+        timer:Math.ceil(60-centerCamp.tankTimer),
+        desc:'Выедет через 60 сек после заказа',
+        buy:()=>{centerCamp.tankTimer=0;centerCamp.tankReady=false;}
+      }
+    ];
+    techOrders.forEach(item=>{
+      const canBuy=item.ready && score>=item.cost;
+      const row=document.createElement('div');
+      row.className='upg-item'+(canBuy?'':' disabled');
+      const statusText=!item.ready ? `Готовится (${item.timer}с)` : (item.cost+' оч.');
+      row.innerHTML=`
+        <div class="upg-icon">${item.icon}</div>
+        <div class="upg-info">
+          <div class="upg-name">${item.name}</div>
+          <div class="upg-desc">${item.desc}</div>
+        </div>
+        <div class="upg-cost ${canBuy?'affordable':'no'}">${statusText}</div>`;
+      if(canBuy)row.onclick=()=>{
+        score-=item.cost;
+        item.buy();
+        sfxShot('upgrade',centerCamp.x,centerCamp.y);
+        openUpgrade({mode:'core'});
+        scoreEl.textContent=Math.floor(score);
       };
       upgList.appendChild(row);
     });
@@ -849,7 +918,9 @@ function updateUnit(u,dt){
   }
   for(const o of units){
     if(o===u||o.faction!==u.faction)continue;
-    const dx=u.x-o.x,dy=u.y-o.y,d=Math.hypot(dx,dy);
+    const dx=u.x-o.x,dy=u.y-o.y;
+    if(Math.abs(dx)>48||Math.abs(dy)>48)continue;
+    const d=Math.hypot(dx,dy);
     if(d>0&&d<u.r+o.r+22){const push=(u.r+o.r+22-d)/d*6;resolve(u,u.x+dx*push*dt*5,u.y+dy*push*dt*5);}
   }
   const d=Math.hypot(tgt.x-u.x,tgt.y-u.y);
@@ -907,8 +978,10 @@ function damagePlayer(amt){
   for(let i=0;i<5;i++)part(P.x,P.y,'#ef4444',100,.3,2);
   if(P.hp<=0){
     if(P.inCar){P.inCar.driver=null;P.inCar=null;}
+    if(P.inBike){P.inBike.rider=null;P.inBike=null;}
+    if(P.inTank){P.inTank.gunner=null;P.inTank=null;}
     P.x=MAP*0.5;P.y=MAP*0.5+140;P.hp=P.mhp;P.inv=2.5;
-    P.weapon='spear';P.ammo=0;P.rockets=0;shake=.35;
+    P.weapon='spear';P.pistolAmmo=0;P.rifleAmmo=0;P.rockets=0;shake=.35;
     sfxShot('med',P.x,P.y);ftext(P.x,P.y-32,'ВОЗРОЖДЕНИЕ','#38bdf8',15);
     for(let i=0;i<24;i++)part(P.x,P.y,'#38bdf8',140,.6,3);
   }
@@ -948,6 +1021,21 @@ function spawnCar(side){
   sfxShot('pickup',cx,cy);
 }
 
+function spawnBikes(){
+  bikes=[];
+  for(const side of ['guard','raider']){
+    const bx=side==='guard'?MAP*0.045:MAP*0.955;
+    const ys=[MAP*0.32, MAP*0.50, MAP*0.68];
+    for(const by of ys){
+      let sx=bx,sy=by;
+      for(let r=0;r<=120;r+=20){
+        if(!collidesSafe(bx,by+r,14)){sy=by+r;break;}
+        if(!collidesSafe(bx,by-r,14)){sy=by-r;break;}
+      }
+      bikes.push({faction:side,x:sx,y:sy,r:13,hp:420,mhp:420,spd:410,angle:side==='guard'?0:Math.PI,rider:null});
+    }
+  }
+}
 
 function damageHouse(h,amt){
   if(h.hp<=0)return;
@@ -1085,6 +1173,51 @@ function updateCars(dt){
           bullets.push({x:car.x+Math.cos(a)*22,y:car.y+Math.sin(a)*22,vx:Math.cos(a)*1400,vy:Math.sin(a)*1400,dmg:28,life:.6,from:car.faction,color:'#fde047'});
         }
       }
+    }
+  }
+}
+
+function updateBikes(dt){
+  for(const side of ['guard','raider']){
+    const count=bikes.filter(b=>b.faction===side).length;
+    if(count<3){
+      updateBikes[side]=(updateBikes[side]||0)+dt;
+      if(updateBikes[side]>=60){
+        updateBikes[side]=0;
+        const bx=side==='guard'?MAP*0.045:MAP*0.955;
+        const ys=[MAP*0.32, MAP*0.50, MAP*0.68];
+        const by=ys[(Math.random()*ys.length)|0];
+        bikes.push({faction:side,x:bx,y:by,r:13,hp:420,mhp:420,spd:410,angle:side==='guard'?0:Math.PI,rider:null});
+      }
+    }else updateBikes[side]=0;
+  }
+  for(let i=bikes.length-1;i>=0;i--){
+    const bk=bikes[i];
+    if(bk.hp<=0){
+      for(let j=0;j<20;j++)part(bk.x,bk.y,'#f97316',180,.5,4);
+      if(bk.rider==='player'){P.inBike=null;P.x=bk.x+28;P.y=bk.y;}
+      bikes.splice(i,1);
+      sfxShot('tankExplode',bk.x,bk.y);
+      continue;
+    }
+    if(bk.rider==='player'){
+      let dx=0,dy=0;
+      if(keys['KeyW']||keys['ArrowUp'])dy-=1;
+      if(keys['KeyS']||keys['ArrowDown'])dy+=1;
+      if(keys['KeyA']||keys['ArrowLeft'])dx-=1;
+      if(keys['KeyD']||keys['ArrowRight'])dx+=1;
+      if(tMove.dx||tMove.dy){dx=tMove.dx;dy=tMove.dy;}
+      const len=Math.hypot(dx,dy);
+      if(len>0){
+        dx/=len;dy/=len;
+        const nx=bk.x+dx*bk.spd*dt,ny=bk.y+dy*bk.spd*dt;
+        if(!collidesSafe(nx,bk.y,bk.r))bk.x=nx;
+        if(!collidesSafe(bk.x,ny,bk.r))bk.y=ny;
+        bk.angle=Math.atan2(dy,dx);
+        if(Math.random()<0.18)sfxShot('bike',bk.x,bk.y);
+        if(Math.random()<0.35)part(bk.x-Math.cos(bk.angle)*14,bk.y-Math.sin(bk.angle)*14,'#94a3b8',35,.25,2);
+      }
+      P.x=bk.x;P.y=bk.y;
     }
   }
 }
@@ -1293,8 +1426,9 @@ function update(dt){
 
   let stepSfx=false;
   if(P.inCar){
-    // Управление машиной
     if(P.inCar.hp<=0){P.inCar=null;}
+  }else if(P.inBike){
+    if(P.inBike.hp<=0){P.inBike=null;}
   }else if(P.rollT>0){
     P.rollT=Math.max(0,P.rollT-dt);
     const rSpd=P.spd*1.2;
@@ -1436,6 +1570,7 @@ function update(dt){
   updateWaves(dt);
   updateTanks(dt);
   updateCars(dt);
+  updateBikes(dt);
   for(let i=units.length-1;i>=0;i--)updateUnit(units[i],dt);
   updateBloodGibs(dt);
   updateAtmosphere(dt);
@@ -1470,6 +1605,16 @@ function update(dt){
         if(car.faction===b.from)continue;
         if(Math.hypot(b.x-car.x,b.y-car.y)<car.r+4){
           car.hp-=b.dmg;hit=true;sfxShot('hit',car.x,car.y);
+          break;
+        }
+      }
+    }
+    if(!hit){
+      for(let bi=bikes.length-1;bi>=0;bi--){
+        const bk=bikes[bi];
+        if(bk.faction===b.from)continue;
+        if(Math.hypot(b.x-bk.x,b.y-bk.y)<bk.r+4){
+          bk.hp-=b.dmg;hit=true;sfxShot('hit',bk.x,bk.y);
           break;
         }
       }
@@ -1532,7 +1677,7 @@ function update(dt){
   else if(aliveAlly===0)endGame('ПОРАЖЕНИЕ... Все ваши базы разрушены.');
 
   hpEl.textContent=Math.ceil(P.hp);mhpEl.textContent=P.mhp;armorEl.textContent=P.armor.toFixed(1);
-  wepEl.textContent=P.inTank?'Танк (пулемёт)':P.inCar?'Пикап (пулемёт)':(P.weapon==='rpg'?'Ракетница ('+P.rockets+')':P.weapon==='rifle'?'Автомат ('+P.rifleAmmo+')':P.weapon==='pistol'?'Пистолет ('+P.pistolAmmo+')':'Штык-копьё');
+  wepEl.textContent=P.inBike?'Мотоцикл':P.inTank?'Танк (пулемёт)':P.inCar?'Пикап (пулемёт)':(P.weapon==='rpg'?'Ракетница ('+P.rockets+')':P.weapon==='rifle'?'Автомат ('+P.rifleAmmo+')':P.weapon==='pistol'?'Пистолет ('+P.pistolAmmo+')':'Штык-копьё');
   healsEl.textContent=P.heals;grensEl.textContent=P.grenades;
   if(P.grenCd>0){btnGren.classList.add('on-cd');cdGren.textContent=P.grenCd.toFixed(1)+'с';}else btnGren.classList.remove('on-cd');
   if(P.medCd>0){btnMed.classList.add('on-cd');cdMed.textContent=Math.ceil(P.medCd)+'с';}else btnMed.classList.remove('on-cd');
@@ -1547,12 +1692,8 @@ function drawGround(){
   const sx=Math.floor(cam.x/180)*180,sy=Math.floor(cam.y/180)*180;
   for(let gy=sy;gy<cam.y+H+180;gy+=180)for(let gx=sx;gx<cam.x+W+180;gx+=180){
     const b=getBiome(gx,gy),px=gx-cam.x,py=gy-cam.y;
-    const rad=x.createRadialGradient(px,py,15,px,py,145);
-    if(b==='swamp'){rad.addColorStop(0,'rgba(20,83,75,0.28)');rad.addColorStop(1,'rgba(20,83,75,0)');}
-    else if(b==='leafy'){rad.addColorStop(0,'rgba(146,64,14,0.22)');rad.addColorStop(1,'rgba(146,64,14,0)');}
-    else if(b==='twigs'){rad.addColorStop(0,'rgba(87,83,78,0.20)');rad.addColorStop(1,'rgba(87,83,78,0)');}
-    else{rad.addColorStop(0,'rgba(100,116,139,0.14)');rad.addColorStop(1,'rgba(100,116,139,0)');}
-    x.fillStyle=rad;x.beginPath();x.arc(px,py,145,0,6.28);x.fill();
+    x.fillStyle=b==='swamp'?'rgba(20,83,75,0.14)':b==='leafy'?'rgba(146,64,14,0.11)':b==='twigs'?'rgba(87,83,78,0.10)':'rgba(100,116,139,0.07)';
+    x.beginPath();x.arc(px,py,125,0,6.28);x.fill();
   }
   x.fillStyle='#0c4a6e';
   if(cam.x<20)x.fillRect(0,0,20-cam.x,H);
@@ -1781,6 +1922,50 @@ function drawTanks(){
   }
 }
 
+function drawBikes(){
+  for(const bk of bikes){
+    const px=bk.x-cam.x,py=bk.y-cam.y;
+    if(px<-50||px>W+50||py<-50||py>H+50)continue;
+    const f=FACCOL[bk.faction];
+    x.save();x.translate(px,py);x.rotate(bk.angle);
+    x.fillStyle='rgba(0,0,0,0.42)';
+    x.beginPath();x.ellipse(0,3,17,7,0,0,6.28);x.fill();
+    x.fillStyle='#0f172a';
+    x.beginPath();x.roundRect(-16,-3.2,9,6.4,2);x.fill();
+    x.beginPath();x.roundRect(8,-2.8,9,5.6,2);x.fill();
+    x.fillStyle='#94a3b8';
+    x.fillRect(-15,-5.2,11,1.6);
+    x.fillRect(-15,3.6,11,1.6);
+    x.fillStyle='#1e293b';
+    x.fillRect(-7,-4,14,8);
+    x.fillStyle=f.jacket;x.strokeStyle='#0f172a';x.lineWidth=1.4;
+    x.beginPath();x.roundRect(-6,-4.5,13,9,3.5);x.fill();x.stroke();
+    x.fillStyle='#111827';
+    x.beginPath();x.roundRect(-11,-3.5,7,7,2);x.fill();
+    x.strokeStyle='#cbd5e1';x.lineWidth=2;
+    x.beginPath();x.moveTo(6,-7);x.lineTo(6,7);x.stroke();
+    x.fillStyle='#334155';x.fillRect(5,-8,2.5,2.5);x.fillRect(5,5.5,2.5,2.5);
+    x.fillStyle='#fef08a';x.beginPath();x.arc(15,0,2,0,6.28);x.fill();
+    if(bk.rider){
+      const g=x.createRadialGradient(16,0,2,42,0,28);
+      g.addColorStop(0,'rgba(254,240,138,0.38)');
+      g.addColorStop(1,'rgba(254,240,138,0)');
+      x.fillStyle=g;x.beginPath();x.moveTo(15,-2);x.lineTo(58,-18);x.lineTo(58,18);x.lineTo(15,2);x.fill();
+      x.fillStyle=f.jacketDark;x.beginPath();x.roundRect(-8,-6,10,12,4);x.fill();
+      x.fillStyle=f.helmet;x.strokeStyle='#0f172a';x.lineWidth=1.2;
+      x.beginPath();x.arc(-1,0,5.2,0,6.28);x.fill();x.stroke();
+    }
+    x.restore();
+    const hpR=Math.max(0,bk.hp/bk.mhp);
+    x.fillStyle='rgba(0,0,0,0.65)';x.fillRect(px-14,py-16,28,3.5);
+    x.fillStyle='#38bdf8';x.fillRect(px-14,py-16,28*hpR,3.5);
+    if(bk.faction===playerFaction&&!bk.rider&&!P.inBike&&!P.inCar&&!P.inTank&&Math.hypot(P.x-bk.x,P.y-bk.y)<65){
+      x.fillStyle='#fbbf24';x.font='bold 10px Segoe UI';x.textAlign='center';
+      x.fillText('[F]',px,py-22);x.textAlign='left';
+    }
+  }
+}
+
 function drawCars(){
   for(const car of cars){
     const px=car.x-cam.x,py=car.y-cam.y;
@@ -1809,6 +1994,50 @@ function drawCars(){
     const hpR=Math.max(0,car.hp/car.mhp);
     x.fillStyle='rgba(0,0,0,0.65)';x.fillRect(px-18,py-22,36,4);
     x.fillStyle='#38bdf8';x.fillRect(px-18,py-22,36*hpR,4);
+  }
+}
+
+function drawBikes(){
+  for(const bk of bikes){
+    const px=bk.x-cam.x,py=bk.y-cam.y;
+    if(px<-50||px>W+50||py<-50||py>H+50)continue;
+    const f=FACCOL[bk.faction];
+    x.save();x.translate(px,py);x.rotate(bk.angle);
+    x.fillStyle='rgba(0,0,0,0.42)';
+    x.beginPath();x.ellipse(0,3,17,7,0,0,6.28);x.fill();
+    x.fillStyle='#0f172a';
+    x.beginPath();x.roundRect(-16,-3.2,9,6.4,2);x.fill();
+    x.beginPath();x.roundRect(8,-2.8,9,5.6,2);x.fill();
+    x.fillStyle='#94a3b8';
+    x.fillRect(-15,-5.2,11,1.6);
+    x.fillRect(-15,3.6,11,1.6);
+    x.fillStyle='#1e293b';
+    x.fillRect(-7,-4,14,8);
+    x.fillStyle=f.jacket;x.strokeStyle='#0f172a';x.lineWidth=1.4;
+    x.beginPath();x.roundRect(-6,-4.5,13,9,3.5);x.fill();x.stroke();
+    x.fillStyle='#111827';
+    x.beginPath();x.roundRect(-11,-3.5,7,7,2);x.fill();
+    x.strokeStyle='#cbd5e1';x.lineWidth=2;
+    x.beginPath();x.moveTo(6,-7);x.lineTo(6,7);x.stroke();
+    x.fillStyle='#334155';x.fillRect(5,-8,2.5,2.5);x.fillRect(5,5.5,2.5,2.5);
+    x.fillStyle='#fef08a';x.beginPath();x.arc(15,0,2,0,6.28);x.fill();
+    if(bk.rider){
+      const g=x.createRadialGradient(16,0,2,42,0,28);
+      g.addColorStop(0,'rgba(254,240,138,0.38)');
+      g.addColorStop(1,'rgba(254,240,138,0)');
+      x.fillStyle=g;x.beginPath();x.moveTo(15,-2);x.lineTo(58,-18);x.lineTo(58,18);x.lineTo(15,2);x.fill();
+      x.fillStyle=f.jacketDark;x.beginPath();x.roundRect(-8,-6,10,12,4);x.fill();
+      x.fillStyle=f.helmet;x.strokeStyle='#0f172a';x.lineWidth=1.2;
+      x.beginPath();x.arc(-1,0,5.2,0,6.28);x.fill();x.stroke();
+    }
+    x.restore();
+    const hpR=Math.max(0,bk.hp/bk.mhp);
+    x.fillStyle='rgba(0,0,0,0.65)';x.fillRect(px-14,py-16,28,3.5);
+    x.fillStyle='#38bdf8';x.fillRect(px-14,py-16,28*hpR,3.5);
+    if(bk.faction===playerFaction&&!bk.rider&&!P.inBike&&!P.inCar&&!P.inTank&&Math.hypot(P.x-bk.x,P.y-bk.y)<65){
+      x.fillStyle='#fbbf24';x.font='bold 10px Segoe UI';x.textAlign='center';
+      x.fillText('[F]',px,py-22);x.textAlign='left';
+    }
   }
 }
 function drawSoldier(px,py,u,f,angle,walk,hp,mhp){
@@ -1864,7 +2093,7 @@ function drawUnit(u){
   drawSoldier(px,py,u,FACCOL[u.faction],u.angle,u.walk,u.hp,u.mhp);
 }
 function drawPlayer(){
-  if(P.inCar)return;
+  if(P.inCar||P.inTank||P.inBike)return;
   const px=P.x-cam.x,py=P.y-cam.y;
   const pl={hitFlash:P.muzzle>0?1:0,slashT:P.slashT,rollT:P.rollT,kind:P.weapon,blink:gameTime*2.5,armor:P.armor};
   drawSoldier(px,py,pl,FACCOL[playerFaction],P.angle,P.walk,P.hp,P.mhp);
@@ -1971,7 +2200,8 @@ function drawAtmosphere(){
   }
 }
 function drawMinimap(){
-  const mw=140,mh=140,mx=W-mw-12,my=50;
+  const sz=W<768?100:140;
+  const mw=sz,mh=sz,mx=W-mw-10,my=52;
   x.fillStyle='rgba(8,16,12,0.85)';x.fillRect(mx,my,mw,mh);
   x.strokeStyle='rgba(134,239,172,0.5)';x.lineWidth=1.5;x.strokeRect(mx,my,mw,mh);
   const sc=mw/MAP;
@@ -1980,6 +2210,7 @@ function drawMinimap(){
   for(const u of units){x.fillStyle=u.faction===playerFaction?'#b45309':'#16a34a';x.fillRect(mx+u.x*sc-1,my+u.y*sc-1,2,2);}
   for(const tk of tanks){x.fillStyle='#f97316';x.beginPath();x.arc(mx+tk.x*sc,my+tk.y*sc,3,0,6.28);x.fill();}
   for(const cr of cars){x.fillStyle='#38bdf8';x.beginPath();x.arc(mx+cr.x*sc,my+cr.y*sc,2.5,0,6.28);x.fill();}
+  for(const bk of bikes){x.fillStyle='#a855f7';x.beginPath();x.arc(mx+bk.x*sc,my+bk.y*sc,2,0,6.28);x.fill();}
   x.fillStyle='#fff';x.beginPath();x.arc(mx+P.x*sc,my+P.y*sc,3,0,6.28);x.fill();
 }
 function render(){
@@ -2001,7 +2232,7 @@ function render(){
   }
   drawList.sort((a,b)=>a.y-b.y);
   for(const d of drawList)d.fn();
-  drawTanks();drawCars();drawBullets();drawGrenades();drawPickups();drawLightning();drawParts();drawAtmosphere();drawTexts();
+  drawTanks();drawCars();drawBikes();drawBullets();drawGrenades();drawPickups();drawLightning();drawParts();drawAtmosphere();drawTexts();
   x.strokeStyle='rgba(255,255,255,0.7)';x.lineWidth=1.5;
   x.beginPath();x.arc(mouse.x,mouse.y,10,0,6.28);x.stroke();
   x.beginPath();x.moveTo(mouse.x-14,mouse.y);x.lineTo(mouse.x-6,mouse.y);
@@ -2021,14 +2252,14 @@ function startGame(faction){
   playerFaction=faction;P.faction=faction;
   P.x=MAP*0.5;P.y=MAP*0.5+140;P.hp=170;P.mhp=170;P.spd=270;P.heals=2;P.grenades=3;
   P.inv=0;P.fireT=0;P.slashT=0;P.rollT=0;P.rollCd=0;P.grenCd=0;P.medCd=0;
-  P.weapon='spear';P.ammo=0;P.rockets=0;P.angle=0;P.walk=0;P.armor=0;P.regen=0;P.inCar=null;
+  P.weapon='spear';P.pistolAmmo=0;P.rifleAmmo=0;P.rockets=0;P.angle=0;P.walk=0;P.armor=0;P.regen=0;P.inCar=null;P.inTank=null;P.inBike=null;
   factionUpgrades.guard={dmg:0,hp:0,armor:0,regen:0,tank:0};
   factionUpgrades.raider={dmg:0,hp:0,armor:0,regen:0,tank:0};
 
   score=0;kills=0;gameTime=0;currentWave=1;waveTimer=32;
-  units=[];tanks=[];cars=[];bullets=[];grenades=[];parts=[];texts=[];lightning=[];pickups=[];blood=[];
+  units=[];tanks=[];cars=[];bikes=[];bullets=[];grenades=[];parts=[];texts=[];lightning=[];pickups=[];blood=[];
   for(let i=0;i<grid.length;i++)blood[i]=[];
-  genMap();houses=createHouses();centerCamp=createCenterCamp();outposts=createOutposts();
+  genMap();houses=createHouses();centerCamp=createCenterCamp();outposts=createOutposts();spawnBikes();
   for(const side of ['guard','raider'])houses[side].lostNotified=0;
   initAtmosphere();cam.x=P.x-W/2;cam.y=P.y-H/2;gameOn=true;
   menuEl.classList.remove('active');overEl.classList.remove('active');upgEl.classList.remove('active');
