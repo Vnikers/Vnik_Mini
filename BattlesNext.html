@@ -2599,7 +2599,7 @@ function drawBikes(){
     const hpR=Math.max(0,bk.hp/bk.mhp);
     x.fillStyle='rgba(0,0,0,0.65)';x.fillRect(px-14,py-16,28,3.5);
     x.fillStyle='#38bdf8';x.fillRect(px-14,py-16,28*hpR,3.5);
-    if(!bk.rider&&!P.inBike&&!P.inCar&&!P.inTank&&Math.hypot(P.x-bk.x,P.y-bk.y)<
+    if(!bk.rider&&!P.inBike&&!P.inCar&&!P.inTank&&Math.hypot(P.x-bk.x,P.y-bk.y)<65){
       x.fillStyle='#fbbf24';x.font='bold 10px Segoe UI';x.textAlign='center';
       x.fillText('[F]',px,py-22);x.textAlign='left';
     }
