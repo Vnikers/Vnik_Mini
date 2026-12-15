@@ -8,13 +8,13 @@
 <title>DragonDefFly</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #141926; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; color: #fff; overscroll-behavior: none; }
-  canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; touch-action: none; }
+  html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; background: #141926; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; color: #fff; overscroll-behavior: none; }
+  canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
 
   /* HUD */
-  .hud-top { position: fixed; top: 48px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; gap: 6px; }
+  .hud-top { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; gap: 6px; }
   @media (max-width: 820px), (pointer: coarse) {
-    .hud-top { top: max(48px, calc(env(safe-area-inset-top) + 42px)); left: 8px; right: 8px; }
+    .hud-top { top: max(10px, env(safe-area-inset-top)); left: 8px; right: 8px; }
     .circle-btn { width: 42px; height: 42px; font-size: 20px; }
     .top-btns { gap: 6px; }
   }
