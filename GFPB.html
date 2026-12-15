@@ -522,6 +522,7 @@ function doRoll(){
 function interactCar(){
   if(P.inCar){
     const car=P.inCar;
+    car.vx=0;car.vy=0;
     P.x=car.x+40;P.y=car.y;P.inCar=null;car.driver=null;
     return;
   }
@@ -532,6 +533,7 @@ function interactCar(){
   }
   if(P.inBike){
     const bk=P.inBike;
+    bk.vx=0;bk.vy=0;
     P.x=bk.x+28;P.y=bk.y;P.inBike=null;bk.rider=null;
     return;
   }
@@ -616,8 +618,11 @@ function shootCar(){
   if(!car||car.hp<=0)return;
   if(car.fireCd>0)return;
   car.fireCd=0.09;
-  const ang=P.angle+rnd(-.06,.06);
-  bullets.push({x:car.x+Math.cos(P.angle)*22,y:car.y+Math.sin(P.angle)*22,vx:Math.cos(ang)*1400,vy:Math.sin(ang)*1400,dmg:40,life:.7,from:playerFaction,color:'#fde047'});
+  const tAng=car.turretAng!==undefined?car.turretAng:P.angle;
+  const ang=tAng+rnd(-.06,.06);
+  const tx=car.x-Math.cos(car.angle)*8+Math.cos(tAng)*15;
+  const ty=car.y-Math.sin(car.angle)*8+Math.sin(tAng)*15;
+  bullets.push({x:tx,y:ty,vx:Math.cos(ang)*1400,vy:Math.sin(ang)*1400,dmg:40,life:.7,from:playerFaction,color:'#fde047'});
   sfxShot('rifle',car.x,car.y);
 }
 function cycleWeapon(dir=1){
@@ -1160,7 +1165,6 @@ function updateCars(dt){
     }
     if(car.fireCd>0)car.fireCd-=dt;
     if(car.driver==='player'){
-      // Управление игроком
       let dx=0,dy=0;
       if(keys['KeyW']||keys['ArrowUp'])dy-=1;
       if(keys['KeyS']||keys['ArrowDown'])dy+=1;
@@ -1168,16 +1172,29 @@ function updateCars(dt){
       if(keys['KeyD']||keys['ArrowRight'])dx+=1;
       if(tMove.dx||tMove.dy){dx=tMove.dx;dy=tMove.dy;}
       const len=Math.hypot(dx,dy);
-      if(len>0){
-        dx/=len;dy/=len;
-        car.x+=dx*car.spd*dt;
-        car.y+=dy*car.spd*dt;
-        car.angle=Math.atan2(dy,dx);
-        if(collidesSafe(car.x,car.y,car.r)){car.x-=dx*car.spd*dt;car.y-=dy*car.spd*dt;}
-        if(Math.random()<0.05)sfxShot('engine',car.x,car.y);
+      if(len>1){dx/=len;dy/=len;}
+      const maxSpd=155;
+      const accel=2.6;
+      car.vx=(car.vx||0)+(dx*maxSpd-(car.vx||0))*Math.min(1,dt*accel);
+      car.vy=(car.vy||0)+(dy*maxSpd-(car.vy||0))*Math.min(1,dt*accel);
+      const nx=car.x+car.vx*dt,ny=car.y+car.vy*dt;
+      if(!collidesSafe(nx,car.y,car.r))car.x=nx;else car.vx*=0.2;
+      if(!collidesSafe(car.x,ny,car.r))car.y=ny;else car.vy*=0.2;
+      const spd=Math.hypot(car.vx,car.vy);
+      if(spd>6){
+        const targetAng=Math.atan2(car.vy,car.vx);
+        let diff=targetAng-car.angle;
+        while(diff>Math.PI)diff-=Math.PI*2;
+        while(diff<-Math.PI)diff+=Math.PI*2;
+        car.angle+=diff*Math.min(1,dt*4.2);
+        if(Math.random()<0.04)sfxShot('engine',car.x,car.y);
       }
-      // Игрок стреляет мышью — обрабатывается в shootCar
       P.x=car.x;P.y=car.y;
+      if(car.turretAng===undefined)car.turretAng=car.angle;
+      let tDiff=P.angle-car.turretAng;
+      while(tDiff>Math.PI)tDiff-=Math.PI*2;
+      while(tDiff<-Math.PI)tDiff+=Math.PI*2;
+      car.turretAng+=tDiff*Math.min(1,dt*14);
     }else{
       // Автопилот к ближайшему аванпосту/базе
       let best=null,bd=1200;
@@ -1191,10 +1208,15 @@ function updateCars(dt){
         // Автоматическая стрельба
         let target=null,btd=460;
         for(const u of units){if(u.faction===car.faction||u.hp<=0)continue;const d=Math.hypot(u.x-car.x,u.y-car.y);if(d<btd){btd=d;target=u;}}
-        if(target&&car.fireCd<=0){
-          car.fireCd=0.12;
-          const a=Math.atan2(target.y-car.y,target.x-car.x)+rnd(-.06,.06);
-          bullets.push({x:car.x+Math.cos(a)*22,y:car.y+Math.sin(a)*22,vx:Math.cos(a)*1400,vy:Math.sin(a)*1400,dmg:28,life:.6,from:car.faction,color:'#fde047'});
+        if(target){
+          car.turretAng=Math.atan2(target.y-car.y,target.x-car.x);
+          if(car.fireCd<=0){
+            car.fireCd=0.12;
+            const a=car.turretAng+rnd(-.06,.06);
+            bullets.push({x:car.x+Math.cos(a)*22,y:car.y+Math.sin(a)*22,vx:Math.cos(a)*1400,vy:Math.sin(a)*1400,dmg:28,life:.6,from:car.faction,color:'#fde047'});
+          }
+        }else{
+          car.turretAng=car.angle;
         }
       }
     }
@@ -1232,14 +1254,23 @@ function updateBikes(dt){
       if(keys['KeyD']||keys['ArrowRight'])dx+=1;
       if(tMove.dx||tMove.dy){dx=tMove.dx;dy=tMove.dy;}
       const len=Math.hypot(dx,dy);
-      if(len>0){
-        dx/=len;dy/=len;
-        const nx=bk.x+dx*bk.spd*dt,ny=bk.y+dy*bk.spd*dt;
-        if(!collidesSafe(nx,bk.y,bk.r))bk.x=nx;
-        if(!collidesSafe(bk.x,ny,bk.r))bk.y=ny;
-        bk.angle=Math.atan2(dy,dx);
-        if(Math.random()<0.18)sfxShot('bike',bk.x,bk.y);
-        if(Math.random()<0.35)part(bk.x-Math.cos(bk.angle)*14,bk.y-Math.sin(bk.angle)*14,'#94a3b8',35,.25,2);
+      if(len>1){dx/=len;dy/=len;}
+      const maxSpd=195;
+      const accel=3.4;
+      bk.vx=(bk.vx||0)+(dx*maxSpd-(bk.vx||0))*Math.min(1,dt*accel);
+      bk.vy=(bk.vy||0)+(dy*maxSpd-(bk.vy||0))*Math.min(1,dt*accel);
+      const nx=bk.x+bk.vx*dt,ny=bk.y+bk.vy*dt;
+      if(!collidesSafe(nx,bk.y,bk.r))bk.x=nx;else bk.vx*=0.2;
+      if(!collidesSafe(bk.x,ny,bk.r))bk.y=ny;else bk.vy*=0.2;
+      const spd=Math.hypot(bk.vx,bk.vy);
+      if(spd>6){
+        const targetAng=Math.atan2(bk.vy,bk.vx);
+        let diff=targetAng-bk.angle;
+        while(diff>Math.PI)diff-=Math.PI*2;
+        while(diff<-Math.PI)diff+=Math.PI*2;
+        bk.angle+=diff*Math.min(1,dt*5.5);
+        if(Math.random()<0.14)sfxShot('bike',bk.x,bk.y);
+        if(Math.random()<0.3)part(bk.x-Math.cos(bk.angle)*14,bk.y-Math.sin(bk.angle)*14,'#94a3b8',35,.25,2);
       }
       P.x=bk.x;P.y=bk.y;
     }
@@ -1967,9 +1998,14 @@ function drawCars(){
     x.fillStyle='#38bdf8';x.fillRect(8,-7.5,3.5,15);
     // Фары
     x.fillStyle='#fef08a';x.fillRect(17,-8,2,3.5);x.fillRect(17,4.5,2,3.5);
-    // Турель в кузове
-    x.fillStyle='#475569';x.beginPath();x.arc(-8,0,4.5,0,6.28);x.fill();
-    x.fillStyle='#cbd5e1';x.fillRect(-8,-1.5,13,3);
+    x.restore();
+    // Вращающаяся турель в кузове
+    const tx=px-Math.cos(car.angle)*8,ty=py-Math.sin(car.angle)*8;
+    x.save();x.translate(tx,ty);x.rotate(car.turretAng!==undefined?car.turretAng:car.angle);
+    x.fillStyle='#475569';x.strokeStyle='#0f172a';x.lineWidth=1.2;
+    x.beginPath();x.arc(0,0,5,0,6.28);x.fill();x.stroke();
+    x.fillStyle='#cbd5e1';x.fillRect(0,-1.8,15,3.6);
+    x.fillStyle='#94a3b8';x.fillRect(12,-2.2,4,4.4);
     x.restore();
     const hpR=Math.max(0,car.hp/car.mhp);
     x.fillStyle='rgba(0,0,0,0.65)';x.fillRect(px-18,py-22,36,4);
