@@ -455,7 +455,8 @@ const Sound = {
 // Автозапуск звука сразу при загрузке и мгновенная разблокировка при первом касании
 function autoStartAudio() {
   Sound.init();
-  if (!Sound.bgmTimer) Sound.startBgm(state.wave);
+  const currentWave = (typeof state !== 'undefined' && state.wave) ? state.wave : 1;
+  if (!Sound.bgmTimer) Sound.startBgm(currentWave);
   if (Sound.enabled && Sound.ctx && Sound.ctx.state === 'suspended') {
     Sound.ctx.resume().catch(() => {});
   }
