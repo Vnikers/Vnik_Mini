@@ -2190,16 +2190,53 @@ function update(dt){
 }
 
 function drawGround(){
-  const g=x.createLinearGradient(0,0,W,0);
-  g.addColorStop(0,'#1e3a24');g.addColorStop(0.5,'#192f1f');g.addColorStop(1,'#162b1c');
+  const g=x.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'#213127');g.addColorStop(0.5,'#1c2b22');g.addColorStop(1,'#18251d');
   x.fillStyle=g;x.fillRect(0,0,W,H);
+
+  // Деликатная тактическая сетка без шахматного шума: крупные ромбы тонким пунктиром + мягкие крестики
+  const dw=240,dh=140;
+  const startCol=Math.floor(cam.x/dw)-1,endCol=Math.ceil((cam.x+W)/dw)+1;
+  const startRow=Math.floor(cam.y/(dh*0.5))-2,endRow=Math.ceil((cam.y+H)/(dh*0.5))+2;
+  x.strokeStyle='rgba(190,214,198,0.038)';
+  x.lineWidth=1;
+  x.setLineDash([4,10]);
+  x.beginPath();
+  for(let r=startRow;r<=endRow;r++){
+    const odd=Math.abs(r)%2===1;
+    const cy=r*(dh*0.5)-cam.y;
+    for(let c2=startCol;c2<=endCol;c2++){
+      const cx=c2*dw+(odd?dw*0.5:0)-cam.x;
+      x.moveTo(cx,cy-dh*0.5);
+      x.lineTo(cx+dw*0.5,cy);
+      x.lineTo(cx,cy+dh*0.5);
+    }
+  }
+  x.stroke();
+  x.setLineDash([]);
+
+  // Мягкие точечные крестики в узлах для ощущения движения камеры
+  x.fillStyle='rgba(212,228,216,0.09)';
+  for(let r=startRow;r<=endRow;r++){
+    const odd=Math.abs(r)%2===1;
+    const cy=r*(dh*0.5)-cam.y;
+    for(let c2=startCol;c2<=endCol;c2++){
+      const cx=c2*dw+(odd?dw*0.5:0)-cam.x;
+      x.fillRect(cx-3,cy-dh*0.5,6,1);
+      x.fillRect(cx,cy-dh*0.5-3,1,6);
+    }
+  }
+
+  // Приглушённые мягкие пятна биомов
   const sx=Math.floor(cam.x/180)*180,sy=Math.floor(cam.y/180)*180;
   for(let gy=sy;gy<cam.y+H+180;gy+=180)for(let gx=sx;gx<cam.x+W+180;gx+=180){
     const b=getBiome(gx,gy),px=gx-cam.x,py=gy-cam.y;
-    x.fillStyle=b==='swamp'?'rgba(20,83,75,0.14)':b==='leafy'?'rgba(146,64,14,0.11)':b==='twigs'?'rgba(87,83,78,0.10)':'rgba(100,116,139,0.07)';
+    x.fillStyle=b==='swamp'?'rgba(45,98,90,0.11)':b==='leafy'?'rgba(148,96,58,0.09)':b==='twigs'?'rgba(104,98,88,0.08)':'rgba(112,126,136,0.06)';
     x.beginPath();x.arc(px,py,125,0,6.28);x.fill();
   }
-  x.fillStyle='#0c4a6e';
+
+  // Спокойная приглушённая вода по краям карты
+  x.fillStyle='#234454';
   if(cam.x<20)x.fillRect(0,0,20-cam.x,H);
   if(cam.x+W>MAP-20)x.fillRect(MAP-20-cam.x,0,W,H);
   if(cam.y<20)x.fillRect(0,0,W,20-cam.y);
