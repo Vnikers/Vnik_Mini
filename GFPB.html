@@ -1395,7 +1395,7 @@ function updateHelis(dt){
         bullets.push({
           x:hl.x+Math.cos(hl.angle)*26,y:hl.y+Math.sin(hl.angle)*26,
           vx:Math.cos(rAng)*rSpd,vy:Math.sin(rAng)*rSpd,
-          dmg:95,isRocket:true,life:0.85,from:hl.faction,color:'#f97316'
+          dmg:95,isRocket:true,isElevated:true,life:0.85,from:hl.faction,color:'#f97316'
         });
         sfxShot('rpg',hl.x,hl.y);
         hl.burstLeft--;
@@ -1584,13 +1584,20 @@ function updateCars(dt){
           const stopDist=best.r?best.r*0.55:110;
           if(dist>stopDist){
             const rawAng=Math.atan2(best.y-car.y,best.x-car.x);
-            const ang=steerAround(car,rawAng,70,true);
-            let diff=ang-car.angle;
-            while(diff>Math.PI)diff-=Math.PI*2;
-            while(diff<-Math.PI)diff+=Math.PI*2;
-            car.angle+=diff*Math.min(1,dt*4.5);
-            const nx=car.x+Math.cos(car.angle)*car.spd*dt,ny=car.y+Math.sin(car.angle)*car.spd*dt;
-            if(!collidesSafe(nx,ny,car.r)){car.x=nx;car.y=ny;}
+            const ang=steerAround(car,rawAng,75,true);
+            let moved=false;
+            for(const off of [0,0.4,-0.4,0.85,-0.85,1.35,-1.35]){
+              const tryAng=ang+off;
+              const nx=car.x+Math.cos(tryAng)*car.spd*dt,ny=car.y+Math.sin(tryAng)*car.spd*dt;
+              if(!collidesSafe(nx,ny,car.r*0.85)){
+                let diff=tryAng-car.angle;
+                while(diff>Math.PI)diff-=Math.PI*2;
+                while(diff<-Math.PI)diff+=Math.PI*2;
+                car.angle+=diff*Math.min(1,dt*5.5);
+                car.x=nx;car.y=ny;moved=true;break;
+              }
+            }
+            if(!moved)car.angle+=1.5*dt;
             if(Math.random()<0.04)sfxShot('engine',car.x,car.y);
           }
         }
@@ -1844,7 +1851,9 @@ function updateCenterCamp(dt){
       const tx=cc.x+t.ox,ty=cc.y+t.oy;
       let target=null,bd=t.range;
       for(const u of units){if(u.faction===cc.owner||u.hp<=0)continue;const d=Math.hypot(u.x-tx,u.y-ty);if(d<bd){bd=d;target=u;}}
-      if(playerFaction!==cc.owner&&!P.inCar){const d=Math.hypot(P.x-tx,P.y-ty);if(d<bd){bd=d;target=P;}}
+      for(const tk of tanks){if(tk.faction===cc.owner||tk.hp<=0)continue;const d=Math.hypot(tk.x-tx,tk.y-ty);if(d<bd){bd=d;target=tk;}}
+      for(const cr of cars){if(cr.faction===cc.owner||cr.hp<=0)continue;const d=Math.hypot(cr.x-tx,cr.y-ty);if(d<bd){bd=d;target=cr;}}
+      if(playerFaction!==cc.owner&&!P.inCar&&!P.inTank){const d=Math.hypot(P.x-tx,P.y-ty);if(d<bd){bd=d;target=P;}}
       if(target){
         t.angle=Math.atan2(target.y-ty,target.x-tx);
         if(t.fireTimer<=0){
