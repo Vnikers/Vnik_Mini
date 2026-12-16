@@ -22,7 +22,6 @@
   #btn-veh{position:fixed;left:78px;bottom:14px;z-index:16;border-color:rgba(56,189,248,.65);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 14px rgba(14,165,233,.42),inset 0 1px 0 rgba(186,230,253,.25)}
   #btn-veh b{color:#38bdf8;font-size:17px}
   #btn-veh small{color:#7dd3fc}
-  #btn-roll{position:fixed;left:142px;bottom:14px;z-index:16}
   #btn-gren{position:fixed;right:14px;bottom:14px;z-index:16;border-color:rgba(255,59,92,.65);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 14px rgba(239,68,68,.45),inset 0 1px 0 rgba(254,202,202,.25)}
   #btn-gren b{color:#ff3b5c;font-size:18px;filter:drop-shadow(0 0 6px #ff1e42) drop-shadow(0 0 12px #ef4444)}
   #btn-gren small{color:#fda4af}
@@ -58,7 +57,7 @@
   .hq-dots{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
   .hq-dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.2);border:1px solid rgba(226,232,240,.6)}
   .hq-dot.on{background:#bae6fd;border-color:#ffffff;box-shadow:0 0 7px #e0f2fe}
-  #audio-ctrl{position:fixed;top:14px;right:12px;display:flex;gap:6px;z-index:20;pointer-events:auto}
+  #audio-ctrl{position:fixed;top:156px;right:12px;display:flex;gap:6px;z-index:20;pointer-events:auto}
   .audio-btn{width:34px;height:34px;border-radius:10px;background:rgba(16,10,26,.28);border:1px solid rgba(192,132,252,.38);color:#f3e8ff;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5),inset 0 1px 0 rgba(216,180,254,.18);transition:transform .1s,background .2s}
   .audio-btn:active{transform:scale(.92)}
   .audio-btn.muted{opacity:.4;border-color:#ef4444;color:#f87171}
@@ -97,12 +96,11 @@
     .act-btn b{font-size:17px}
     #btn-med{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:58px;height:58px}
     #btn-veh{left:calc(max(14px,env(safe-area-inset-left)) + 68px);bottom:max(14px,env(safe-area-inset-bottom));width:58px;height:58px}
-    #btn-roll{left:calc(max(14px,env(safe-area-inset-left)) + 136px);bottom:max(14px,env(safe-area-inset-bottom));width:58px;height:58px}
     #btn-gren{right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:58px;height:58px}
     .upg-icon{width:36px;height:36px;font-size:18px}
     .upg-name{font-size:11.5px}
     .close-x{width:38px;height:38px;font-size:19px}
-    #audio-ctrl{top:max(12px,calc(env(safe-area-inset-top) + 8px));right:max(8px,env(safe-area-inset-right))}
+    #audio-ctrl{top:calc(max(10px,env(safe-area-inset-top)) + 98px);right:max(10px,env(safe-area-inset-right))}
     .audio-btn{width:36px;height:36px;font-size:16px}
     #menu h1{font-size:20px}
     #menu .panel{padding:14px 11px}
@@ -130,7 +128,6 @@
 </div>
 <div class="act-btn" id="btn-med" title="Аптечка (E)"><span class="key-tag">E</span><b>+</b><small id="heals">2</small><div class="cd" id="cd-med"></div></div>
 <div class="act-btn" id="btn-veh" title="Сесть / Выйти (F)"><span class="key-tag">F</span><b>🚘</b><small id="vehTxt">Сесть</small></div>
-<div class="act-btn" id="btn-roll" title="Перекат (Space)"><span class="key-tag">SPACE</span><b>⚡</b><small>Рывок</small><div class="cd" id="cd-roll"></div></div>
 <div class="act-btn" id="btn-gren" title="Граната (Q)"><span class="key-tag">Q</span><b>💣</b><small id="grens">3</small><div class="cd" id="cd-gren"></div></div>
 <div id="bottom">
   <div class="act-btn" id="btn-auto" style="display:none" title="Автопилот (G)"><span class="key-tag">G</span><b>🤖</b><small id="autoState">ВЫКЛ</small></div>
@@ -166,7 +163,7 @@
           <p><b>Центр:</b> через 30 с даёт пикап с пулемётом, через 60 с — танк.</p>
           <p><b>Прокачка:</b> нажмите на свой Штаб или захваченный Центр.</p>
           <div class="menu-hints">
-            <b>WASD</b> ход · <b>Space</b> перекат · <b>F</b> аптечка/техника · <b>Q</b> граната<br>
+            <b>WASD</b> ход · <b>E</b> аптечка · <b>F</b> техника · <b>Q</b> граната<br>
             Смартфон: левый стик — движение, правый — прицел и огонь
           </div>
         </div>
@@ -191,8 +188,8 @@ const c=document.getElementById('c'),x=c.getContext('2d',{alpha:false});
 const armorEl=document.getElementById('armorEl'),waveEl=document.getElementById('waveEl');
 const scoreEl=document.getElementById('score'),killsEl=document.getElementById('kills'),wepEl=document.getElementById('wepEl'),wepPill=document.getElementById('wepPill');
 const healsEl=document.getElementById('heals'),grensEl=document.getElementById('grens');
-const btnMed=document.getElementById('btn-med'),btnVeh=document.getElementById('btn-veh')||document.createElement('div'),vehTxt=document.getElementById('vehTxt')||document.createElement('small'),btnRoll=document.getElementById('btn-roll'),btnGren=document.getElementById('btn-gren'),btnAuto=document.getElementById('btn-auto'),autoStateEl=document.getElementById('autoState');
-const cdMed=document.getElementById('cd-med'),cdRoll=document.getElementById('cd-roll'),cdGren=document.getElementById('cd-gren');
+const btnMed=document.getElementById('btn-med'),btnVeh=document.getElementById('btn-veh')||document.createElement('div'),vehTxt=document.getElementById('vehTxt')||document.createElement('small'),btnGren=document.getElementById('btn-gren'),btnAuto=document.getElementById('btn-auto'),autoStateEl=document.getElementById('autoState');
+const cdMed=document.getElementById('cd-med'),cdGren=document.getElementById('cd-gren');
 const upgEl=document.getElementById('upg'),upgTitle=document.getElementById('upgTitle'),upgList=document.getElementById('upgList'),upgPts=document.getElementById('upgPts');
 const overEl=document.getElementById('over'),overTitle=document.getElementById('overTitle'),overSub=document.getElementById('overSub'),restartBtn=document.getElementById('restart');
 const menuEl=document.getElementById('menu'),pickBrown=document.getElementById('pickBrown'),pickGreen=document.getElementById('pickGreen');
@@ -319,11 +316,11 @@ const factionUpgrades={
   raider:{dmg:0,hp:0,armor:0,regen:0,tank:0}
 };
 const FACTION_UPGRADES=[
-  {key:'dmg',   name:'+2 урон фракции',    icon:'🔱', base:350, mult:1.45, max:10, desc:'Урон всех бойцов и игрока +2 за уровень'},
-  {key:'hp',    name:'+16 HP фракции',     icon:'❤️', base:400, mult:1.43, max:10, desc:'Здоровье бойцов и игрока +16 за уровень'},
-  {key:'armor', name:'+0.5 броня',         icon:'🛡️', base:450, mult:1.41, max:10, desc:'Снижает входящий урон по всей армии'},
-  {key:'regen', name:'+0.5 реген HP/с',    icon:'✨', base:500, mult:1.39, max:10, desc:'Постоянная регенерация здоровья'},
-  {key:'tank',  name:'Мощь танка центра',  icon:'🚜', base:550, mult:1.38, max:10, desc:'+500 HP, +25 урон пушки и пулемёта танка'}
+  {key:'dmg',   name:'+5 урон фракции',    icon:'🔱', base:250, mult:1.32, max:10, desc:'Урон всех бойцов и игрока +5 за уровень'},
+  {key:'hp',    name:'+40 HP фракции',     icon:'❤️', base:280, mult:1.30, max:10, desc:'Здоровье бойцов и игрока +40 за уровень'},
+  {key:'armor', name:'+1.2 броня',         icon:'🛡️', base:300, mult:1.30, max:10, desc:'Мощно снижает входящий урон по всей армии'},
+  {key:'regen', name:'+1.5 реген HP/с',    icon:'✨', base:320, mult:1.28, max:10, desc:'Быстрая постоянная регенерация здоровья'},
+  {key:'tank',  name:'Мощь танка центра',  icon:'🚜', base:350, mult:1.28, max:10, desc:'+900 HP, +45 урон пушки и пулемёта танка'}
 ];
 function getUpgradeCost(up, lvl){
   return Math.round((up.base * Math.pow(up.mult, lvl)) / 50) * 50;
@@ -540,9 +537,9 @@ function spawnUnit(faction,house,waveNum=1){
   const fu=factionUpgrades[faction];
   const opArmor=outposts.filter(o=>o.owner===faction&&o.type==='trench').length*0.3;
   const opDmg=outposts.filter(o=>o.owner===faction&&o.type==='arms').length*2;
-  const hp=150+lvl*18+fu.hp*16+waveNum*4;
-  const dmg=13+lvl*1.6+fu.dmg*2+opDmg+waveNum*0.4;
-  const spd=130+lvl*4;
+  const hp=150+lvl*22+fu.hp*40+waveNum*4;
+  const dmg=13+lvl*2+fu.dmg*5+opDmg+waveNum*0.4;
+  const spd=135+lvl*5+fu.dmg*2;
   let sx=house.x+rnd(-55,55),sy=house.y+rnd(-55,55);
   for(let tries=0;tries<8&&collidesSafe(sx,sy,13);tries++){sx=house.x+rnd(-55,55);sy=house.y+rnd(-55,55);}
   const roll=Math.random();
@@ -552,7 +549,7 @@ function spawnUnit(faction,house,waveNum=1){
     r:13,hp,mhp:hp,spd,dmg,atkCd:1.05,atkTimer:rnd(0,.5),
     angle:Math.random()*6.28,hitFlash:0,slashT:0,walk:Math.random()*6.28,
     retarget:0,target:null,kind:startKind,ammo:startKind==='rifle'?25:(startKind==='pistol'?15:0),
-    armor:fu.armor*0.5+opArmor,regen:fu.regen*0.5,
+    armor:fu.armor*1.2+opArmor,regen:fu.regen*1.5,
     retreat:false,retreatTimer:0,blink:Math.random()*6.28,pickupCd:0,
     avoidTimer:0,avoidDir:Math.random()<0.5?1:-1,stuck:0
   });
@@ -580,30 +577,6 @@ function updateBloodGibs(dt){
   for(let i=lightning.length-1;i>=0;i--){lightning[i].life-=dt;if(lightning[i].life<=0)lightning.splice(i,1);}
 }
 
-function doRoll(){
-  if(P.inCar||P.inTank||P.inBike)return;
-  if(P.rollCd>0||P.rollT>0)return;
-  P.rollT=0.24;P.rollCd=1.5;P.inv=Math.max(P.inv,0.35);
-  let dx=0,dy=0;
-  if(keys['KeyW']||keys['ArrowUp'])dy-=1;
-  if(keys['KeyS']||keys['ArrowDown'])dy+=1;
-  if(keys['KeyA']||keys['ArrowLeft'])dx-=1;
-  if(keys['KeyD']||keys['ArrowRight'])dx+=1;
-  if(tMove.dx||tMove.dy){dx=tMove.dx;dy=tMove.dy;}
-  P.rollAng=(dx||dy)?Math.atan2(dy,dx):P.angle;
-  if(collidesSafe(P.x,P.y,P.r)){
-    for(let dist=8;dist<=64;dist+=8){
-      let freed=false;
-      for(const off of [0,0.6,-0.6,1.2,-1.2,2.0,-2.0,3.14]){
-        const nx=P.x+Math.cos(P.rollAng+off)*dist,ny=P.y+Math.sin(P.rollAng+off)*dist;
-        if(!collidesSafe(nx,ny,P.r)){P.x=nx;P.y=ny;freed=true;break;}
-      }
-      if(freed)break;
-    }
-  }
-  sfxShot('roll',P.x,P.y);
-  for(let i=0;i<8;i++)part(P.x,P.y,'#94a3b8',70,.25,2);
-}
 function placePlayerSafe(cx,cy,dist){
   for(let r=dist;r<=dist+50;r+=14){
     for(let i=0;i<16;i++){
@@ -684,7 +657,7 @@ function reload(){if(P.inCar)return;if(P.weapon==='spear'||P.ammo>=30||P.reload>
 function shoot(){
   if(P.inCar){shootCar();return;}
   if(P.reload>0)return;
-  const bonusDmg=factionUpgrades[playerFaction].dmg*2+outposts.filter(o=>o.owner===playerFaction&&o.type==='arms').length*3;
+  const bonusDmg=factionUpgrades[playerFaction].dmg*5+outposts.filter(o=>o.owner===playerFaction&&o.type==='arms').length*4;
   if(P.weapon==='spear'){
     if(P.fireT>0)return;
     P.fireT=.34;P.slashT=.22;P.muzzle=.08;
@@ -755,32 +728,24 @@ function hitUpgradeTarget(wx,wy){
   }
   return null;
 }
-function tryTriggerAirstrike(wx,wy){
-  if(!airstrikeAiming)return false;
+function launchInstantAirstrike(){
   const enemySide=playerFaction==='guard'?'raider':'guard';
-  for(const h of houses[enemySide]){
-    if(h.hp<=0)continue;
-    if(Math.hypot(wx-h.x,wy-h.y)<=h.r+28){
-      const cost=airstrikeCount===0?12020:24001;
-      if(score<cost){
-        airstrikeAiming=false;
-        ftext(P.x,P.y-40,'НЕДОСТАТОЧНО ОЧКОВ!','#f87171',14);
-        return true;
-      }
-      score-=cost;airstrikeCount++;airstrikeAiming=false;
-      scoreEl.textContent=Math.floor(score);
-      const sx=playerFaction==='guard'?-120:MAP+120;
-      const dir=playerFaction==='guard'?1:-1;
-      bombers.push({
-        faction:playerFaction,x:sx,y:h.y,vx:dir*620,
-        targetHouse:h,dropped:false,angle:dir>0?0:Math.PI
-      });
-      ftext(h.x,h.y-45,'АВИАНАЛЁТ ВЫЗВАН!','#fbbf24',16);
-      sfxShot('rpg',P.x,P.y);
-      return true;
-    }
+  const aliveEnemyBases=houses[enemySide].filter(h=>h.hp>0);
+  if(!aliveEnemyBases.length){
+    ftext(P.x,P.y-40,'НЕТ АКТИВНЫХ БАЗ ВРАГА!','#f87171',14);
+    return false;
   }
-  return false;
+  aliveEnemyBases.sort((a,b)=>b.hp-a.hp);
+  const targetHouse=aliveEnemyBases[0];
+  const sx=playerFaction==='guard'?-120:MAP+120;
+  const dir=playerFaction==='guard'?1:-1;
+  bombers.push({
+    faction:playerFaction,x:sx,y:targetHouse.y,vx:dir*680,
+    targetHouse,dropped:false,angle:dir>0?0:Math.PI
+  });
+  ftext(P.x,P.y-45,'САМОЛЁТ ВЫЛЕТЕЛ НА БАЗУ ВРАГА!','#fbbf24',16);
+  sfxShot('rpg',P.x,P.y);
+  return true;
 }
 function toggleCarAuto(){
   if(!P.inCar)return;
@@ -797,7 +762,6 @@ c.addEventListener('mousedown',e=>{
   if(!gameOn)return;
   const wx=e.clientX+cam.x,wy=e.clientY+cam.y;
   if(grenadeAiming){throwGrenadeAt(wx,wy);return;}
-  if(tryTriggerAirstrike(wx,wy))return;
   const tgt=hitUpgradeTarget(wx,wy);
   if(tgt){openUpgrade(tgt);return;}
   mouse.down=true;
@@ -810,7 +774,6 @@ c.addEventListener('touchstart',e=>{
   for(const t of e.changedTouches){
     const wx=t.clientX+cam.x,wy=t.clientY+cam.y;
     if(grenadeAiming){throwGrenadeAt(wx,wy);return;}
-    if(tryTriggerAirstrike(wx,wy))return;
     const tgt=hitUpgradeTarget(wx,wy);
     if(tgt){openUpgrade(tgt);return;}
     if(t.clientX<W*.5&&tMove.id===null)tMove={id:t.identifier,sx:t.clientX,sy:t.clientY,dx:0,dy:0};
@@ -838,7 +801,7 @@ function endTouch(e){
 addEventListener('touchend',endTouch);addEventListener('touchcancel',endTouch);
 btnMed.onclick=useMed;
 btnVeh.onclick=interactCar;
-btnRoll.onclick=doRoll;btnGren.onclick=toggleGrenadeAim;
+btnGren.onclick=toggleGrenadeAim;
 wepPill.onclick=()=>{if(gameOn&&!P.inCar&&!P.inTank&&!P.inBike)cycleWeapon(1);};
 document.getElementById('upgClose').onclick=()=>upgEl.classList.remove('active');
 document.getElementById('overClose').onclick=()=>overEl.classList.remove('active');
@@ -848,8 +811,7 @@ overEl.addEventListener('click',e=>{if(e.target===overEl)overEl.classList.remove
 addEventListener('keydown',e=>{
   if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
   keys[e.code]=true;initAudio();
-  if(['Space','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
-  if(e.code==='Space')doRoll();
+  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.code==='KeyQ')throwGrenade();
   if(e.code==='KeyE')useMed();
   if(e.code==='KeyF')interactCar();
@@ -867,7 +829,7 @@ function openUpgrade(target){
   upgPts.innerHTML='Очки: <span>'+Math.floor(score)+'</span>';
   if(target.mode==='core'){
     upgTitle.textContent='ЦЕНТР — ПРОКАЧКА ФРАКЦИИ';
-    const TANK_KILL_REQS=[100,200,400,620,735,900,1010,1400,1880,4000];
+    const TANK_KILL_REQS=[25,60,110,170,240,320,420,540,680,850];
     FACTION_UPGRADES.forEach(up=>{
       const lvl=fu[up.key];const maxed=lvl>=up.max;
       const cost=getUpgradeCost(up, lvl);
@@ -887,9 +849,9 @@ function openUpgrade(target){
       if(can)row.onclick=()=>{
         score-=cost;fu[up.key]++;
 
-        if(up.key==='hp'){P.mhp+=16;P.hp+=16;}
-        if(up.key==='armor')P.armor=+(fu.armor*0.5).toFixed(1);
-        if(up.key==='regen')P.regen=+(fu.regen*0.5).toFixed(1);
+        if(up.key==='hp'){P.mhp+=40;P.hp+=40;}
+        if(up.key==='armor')P.armor=+(fu.armor*1.2).toFixed(1);
+        if(up.key==='regen')P.regen=+(fu.regen*1.5).toFixed(1);
         sfxShot('upgrade',centerCamp.x,centerCamp.y);openUpgrade({mode:'core'});scoreEl.textContent=Math.floor(score);
       };
       upgList.appendChild(row);
@@ -938,23 +900,27 @@ function openUpgrade(target){
       upgList.appendChild(row);
     });
 
-    // Покупка Авианалёта (12020 -> 24001 оч., максимум 2 раза)
-    const airCost=airstrikeCount===0?12020:24001;
-    const airMaxed=airstrikeCount>=2;
-    const canAir=!airMaxed && score>=airCost;
+    // Бесконечный Авианалёт за 30 000 очков без отката
+    const airCost=30000;
+    const enemySideAir=playerFaction==='guard'?'raider':'guard';
+    const hasEnemyBase=houses[enemySideAir].some(h=>h.hp>0);
+    const canAir=score>=airCost && hasEnemyBase;
     const airRow=document.createElement('div');
     airRow.className='upg-item'+(canAir?'':' disabled');
     airRow.innerHTML=`
       <div class="upg-icon">✈️</div>
       <div class="upg-info">
-        <div class="upg-name">Авианалёт на штаб врага <span style="color:#bae6fd">(${airstrikeCount}/2)</span></div>
-        <div class="upg-desc">Бомбардировщик уничтожит 1 выбранный штаб соперника</div>
+        <div class="upg-name">Авиаудар по базе врага <span style="color:#bae6fd">(∞)</span></div>
+        <div class="upg-desc">Самолёт мгновенно вылетает и уничтожает базу врага</div>
       </div>
-      <div class="upg-cost ${canAir?'affordable':'no'}">${airMaxed?'МАКС':airCost+' оч.'}</div>`;
+      <div class="upg-cost ${canAir?'affordable':'no'}">${!hasEnemyBase?'НЕТ БАЗ':airCost+' оч.'}</div>`;
     if(canAir)airRow.onclick=()=>{
-      upgEl.classList.remove('active');
-      airstrikeAiming=true;
-      ftext(P.x,P.y-45,'НАЖМИТЕ НА ШТАБ ВРАГА ДЛЯ УДАРА!','#fbbf24',15);
+      if(launchInstantAirstrike()){
+        score-=airCost;
+        airstrikeCount++;
+        scoreEl.textContent=Math.floor(score);
+        upgEl.classList.remove('active');
+      }
     };
     upgList.appendChild(airRow);
   }else{
@@ -1207,7 +1173,7 @@ function damageUnit(u,amt,dirX,dirY){
   if(playerFaction!==u.faction)sfxShot('hit',u.x,u.y);
   if(u.hp<=0){
     spawnBlood(u.x,u.y,Math.random()*6.28,Math.random()*6.28,45);
-    if(playerFaction!==u.faction){kills++;score+=70;ftext(u.x,u.y-20,'+70','#4ade80');sfxShot('kill',u.x,u.y);}
+    if(playerFaction!==u.faction){const pts=(W<820||matchMedia('(pointer:coarse)').matches)?110:85;kills++;score+=pts;ftext(u.x,u.y-20,'+'+pts,'#4ade80');sfxShot('kill',u.x,u.y);}
     const idx=units.indexOf(u);if(idx!==-1)units.splice(idx,1);
     const dropRoll=Math.random();
     if(dropRoll<0.24)pickups.push({x:u.x,y:u.y,type:'rifle',bob:0});
@@ -1246,9 +1212,9 @@ function spawnTank(side){
     const nx=cc.x+Math.cos(ang+a)*110,ny=cc.y+Math.sin(ang+a)*110;
     if(!collidesSafe(nx,ny,26)){sx=nx;sy=ny;break;}
   }
-  const hp=1400+tLvl*500;
-  const dmg=35+tLvl*25;
-  tanks.push({faction:side,x:sx,y:sy,r:24,hp,mhp:hp,spd:78+tLvl*3,dmg,mgDmg:14+tLvl*4,angle:ang,fireCd:0,walk:0,goal:{x:tx,y:ty},turretCd:0,turretAng:ang});
+  const hp=1400+tLvl*900;
+  const dmg=40+tLvl*45;
+  tanks.push({faction:side,x:sx,y:sy,r:24,hp,mhp:hp,spd:84+tLvl*4,dmg,mgDmg:16+tLvl*7,angle:ang,fireCd:0,walk:0,goal:{x:tx,y:ty},turretCd:0,turretAng:ang});
   sfxShot('tankExplode',cc.x,cc.y);
 }
 function spawnCar(side){
@@ -1502,12 +1468,17 @@ function updateBombers(dt){
 
   for(let i=bombers.length-1;i>=0;i--){
     const bm=bombers[i];
+    if(!bm.dropped && (!bm.targetHouse || bm.targetHouse.hp<=0)){
+      const eSide=bm.faction==='guard'?'raider':'guard';
+      const nextBase=houses[eSide].find(h=>h.hp>0);
+      if(nextBase){bm.targetHouse=nextBase;bm.y=nextBase.y;}
+    }
     bm.x+=bm.vx*dt;
-    if(!bm.dropped && Math.abs(bm.x-bm.targetHouse.x)<35){
+    if(!bm.dropped && bm.targetHouse && Math.abs(bm.x-bm.targetHouse.x)<40){
       bm.dropped=true;
       bombs.push({
         x:bm.targetHouse.x,y:bm.targetHouse.y,
-        targetHouse:bm.targetHouse,from:bm.faction,t:0,dur:0.85
+        targetHouse:bm.targetHouse,from:bm.faction,t:0,dur:0.75
       });
     }
     if(bm.x<-260 || bm.x>MAP+260)bombers.splice(i,1);
@@ -1554,33 +1525,54 @@ function updateTanks(dt){
     if(tk.fireCd>0)tk.fireCd-=dt;
     if(tk.turretCd>0)tk.turretCd-=dt;
 
-    // 1. Всегда едет на ближайший вражеский штаб (или вражеский танк по пути)
-    let mainTarget=findNearestEnemyHouse(tk);
-    for(const o of tanks){if(o.faction!==tk.faction&&o.hp>0&&Math.hypot(o.x-tk.x,o.y-tk.y)<450){mainTarget=o;break;}}
+    let mainTarget=null,bdTank=520;
+    for(const o of tanks){if(o.faction!==tk.faction&&o.hp>0){const d=Math.hypot(o.x-tk.x,o.y-tk.y);if(d<bdTank){bdTank=d;mainTarget=o;}}}
+    if(!mainTarget)mainTarget=findNearestEnemyHouse(tk);
 
     if(mainTarget){
       const ang=Math.atan2(mainTarget.y-tk.y,mainTarget.x-tk.x);
       const d=Math.hypot(mainTarget.x-tk.x,mainTarget.y-tk.y);
-      if(d>210){
+      if(d>240){
         tk.walk+=dt*5;
-        const smartAng=steerAround(tk,ang,85,true);
+        const smartAng=steerAround(tk,ang,95,true);
         let moved=false;
-        const offsets=[0,0.35,-0.35,0.7,-0.7,1.1,-1.1,1.5,-1.5,2.0,-2.0,2.6,-2.6];
+        const offsets=[0,0.4,-0.4,0.8,-0.8,1.25,-1.25,1.7,-1.7,2.2,-2.2,2.8,-2.8];
         for(const off of offsets){
           const tryAng=smartAng+off;
           const nx=tk.x+Math.cos(tryAng)*tk.spd*dt,ny=tk.y+Math.sin(tryAng)*tk.spd*dt;
-          if(!collidesSafe(nx,ny,tk.r*0.82)){tk.x=nx;tk.y=ny;tk.angle=tryAng;moved=true;break;}
+          if(!collidesSafe(nx,ny,tk.r*0.85,false,true)){
+            let diff=tryAng-tk.angle;
+            while(diff>Math.PI)diff-=Math.PI*2;
+            while(diff<-Math.PI)diff+=Math.PI*2;
+            tk.angle+=diff*Math.min(1,dt*4.5);
+            tk.x=nx;tk.y=ny;moved=true;break;
+          }
         }
         if(!moved){
-          // Аварийный выход из застревания
-          const esc=tk.angle+Math.PI*0.5;
-          tk.x+=Math.cos(esc)*tk.spd*dt;tk.y+=Math.sin(esc)*tk.spd*dt;
-        }
-      }else tk.angle=ang;
+          tk.stuck=(tk.stuck||0)+dt;
+          tk.angle+=1.8*dt;
+          if(tk.stuck>0.6){
+            for(let r=20;r<=120;r+=20){
+              let freed=false;
+              for(let a=0;a<6.28;a+=0.5){
+                const fx=tk.x+Math.cos(a)*r,fy=tk.y+Math.sin(a)*r;
+                if(!collidesSafe(fx,fy,tk.r)){tk.x=fx;tk.y=fy;freed=true;break;}
+              }
+              if(freed)break;
+            }
+            tk.stuck=0;
+          }
+        }else tk.stuck=0;
+      }else{
+        let diff=ang-tk.angle;
+        while(diff>Math.PI)diff-=Math.PI*2;
+        while(diff<-Math.PI)diff+=Math.PI*2;
+        tk.angle+=diff*Math.min(1,dt*4.5);
+      }
 
-      if(d<=400&&tk.fireCd<=0){
-        tk.fireCd=1.6;
-        bullets.push({x:tk.x+Math.cos(tk.angle)*28,y:tk.y+Math.sin(tk.angle)*28,vx:Math.cos(tk.angle)*950,vy:Math.sin(tk.angle)*950,dmg:tk.dmg,life:.9,from:tk.faction,color:'#f97316',isTankShell:true});
+      if(d<=430&&tk.fireCd<=0){
+        tk.fireCd=1.55;
+        bullets.push({x:tk.x+Math.cos(tk.angle)*28,y:tk.y+Math.sin(tk.angle)*28,vx:Math.cos(tk.angle)*1000,vy:Math.sin(tk.angle)*1000,dmg:tk.dmg,life:.95,from:tk.faction,color:'#f97316',isTankShell:true});
         if(tk.faction!==playerFaction)sfxShot('rpg',tk.x,tk.y);
       }
     }
@@ -1684,6 +1676,27 @@ function updateCars(dt){
       car.turretAng+=tDiff*Math.min(1,dt*14);
     }else{
       car.vx=0;car.vy=0;car.autoPilot=false;
+      if(car.turretAng===undefined)car.turretAng=car.angle;
+      let target=null,bd=420;
+      for(const u of units){if(u.faction===car.faction||u.hp<=0)continue;const d=Math.hypot(u.x-car.x,u.y-car.y);if(d<bd){bd=d;target=u;}}
+      for(const tk of tanks){if(tk.faction===car.faction||tk.hp<=0)continue;const d=Math.hypot(tk.x-car.x,tk.y-car.y);if(d<bd){bd=d;target=tk;}}
+      for(const bk of bikes){if(bk.faction===car.faction||bk.hp<=0)continue;const d=Math.hypot(bk.x-car.x,bk.y-car.y);if(d<bd){bd=d;target=bk;}}
+      if(playerFaction!==car.faction&&!P.inCar&&!P.inTank){const d=Math.hypot(P.x-car.x,P.y-car.y);if(d<bd){bd=d;target=P;}}
+      if(target){
+        const wantAng=Math.atan2(target.y-car.y,target.x-car.x);
+        let tDiff=wantAng-car.turretAng;
+        while(tDiff>Math.PI)tDiff-=Math.PI*2;
+        while(tDiff<-Math.PI)tDiff+=Math.PI*2;
+        car.turretAng+=tDiff*Math.min(1,dt*10);
+        if(car.fireCd<=0){
+          car.fireCd=0.14;
+          const a=car.turretAng+rnd(-.07,.07);
+          const tx=car.x-Math.cos(car.angle)*8+Math.cos(car.turretAng)*15;
+          const ty=car.y-Math.sin(car.angle)*8+Math.sin(car.turretAng)*15;
+          bullets.push({x:tx,y:ty,vx:Math.cos(a)*1350,vy:Math.sin(a)*1350,dmg:32,life:.65,from:car.faction,color:'#fde047'});
+          sfxShot('turret',car.x,car.y);
+        }
+      }
     }
   }
 }
@@ -1938,7 +1951,6 @@ function update(dt){
   if(P.muzzle>0)P.muzzle-=dt;
   if(P.grenCd>0)P.grenCd-=dt;
   if(P.medCd>0)P.medCd-=dt;
-  if(P.rollCd>0)P.rollCd=Math.max(0,P.rollCd-dt);
   if(P.reload>0){P.reload-=dt;if(P.reload<=0)P.ammo=30;}
   if(shake>0)shake=Math.max(0,shake-dt*2);
   if(P.regen>0&&P.hp<P.mhp)P.hp=Math.min(P.mhp,P.hp+P.regen*dt);
@@ -1948,16 +1960,6 @@ function update(dt){
     if(P.inCar.hp<=0){P.inCar=null;}
   }else if(P.inBike){
     if(P.inBike.hp<=0){P.inBike=null;}
-  }else if(P.rollT>0){
-    P.rollT=Math.max(0,P.rollT-dt);
-    const rSpd=P.spd*1.45;
-    let moved=false;
-    for(const off of [0,0.55,-0.55,1.05,-1.05]){
-      const a=P.rollAng+off;
-      const nx=P.x+Math.cos(a)*rSpd*dt,ny=P.y+Math.sin(a)*rSpd*dt;
-      if(!collidesSafe(nx,ny,P.r*0.75)){P.x=nx;P.y=ny;moved=true;break;}
-    }
-    if(!moved)resolve(P,P.x+Math.cos(P.rollAng)*rSpd*dt,P.y+Math.sin(P.rollAng)*rSpd*dt);
   }else{
     let dx=0,dy=0;
     if(keys['KeyW']||keys['ArrowUp'])dy-=1;
@@ -1976,12 +1978,19 @@ function update(dt){
   }
   if(stepSfx)sfxShot('step',P.x,P.y);
   const wx=mouse.x+cam.x,wy=mouse.y+cam.y;
-  P.angle=Math.atan2(wy-P.y,wx-P.x);
-  if(mouse.down){if(P.inCar)shootCar();else if(P.rollT<=0)shoot();}
+  let aimAng=Math.atan2(wy-P.y,wx-P.x);
+  if((W<820||matchMedia('(pointer:coarse)').matches)&&mouse.down){
+    let nearEn=null,bd=460;
+    for(const u of units){if(u.faction===playerFaction||u.hp<=0)continue;const d=Math.hypot(u.x-P.x,u.y-P.y);if(d<bd){bd=d;nearEn=u;}}
+    for(const tk of tanks){if(tk.faction===playerFaction||tk.hp<=0)continue;const d=Math.hypot(tk.x-P.x,tk.y-P.y);if(d<bd){bd=d;nearEn=tk;}}
+    if(nearEn)aimAng=Math.atan2(nearEn.y-P.y,nearEn.x-P.x);
+  }
+  P.angle=aimAng;
+  if(mouse.down){if(P.inCar)shootCar();else shoot();}
 
   for(let i=pickups.length-1;i>=0;i--){
     const pk=pickups[i];pk.bob+=dt*3;
-    if(!P.inCar&&Math.hypot(P.x-pk.x,P.y-pk.y)<P.r+20){
+    if(!P.inCar&&Math.hypot(P.x-pk.x,P.y-pk.y)<P.r+36){
       if(pk.type==='rifle'){if(P.weapon!=='rpg')P.weapon='rifle';P.rifleAmmo=Math.min(90,P.rifleAmmo+30);ftext(P.x,P.y-25,'+Автомат','#38bdf8',12);}
       else if(pk.type==='pistol'){if(P.weapon==='spear')P.weapon='pistol';P.pistolAmmo=Math.min(60,P.pistolAmmo+18);ftext(P.x,P.y-25,'+Пистолет','#fde047',12);}
       else if(pk.type==='rpg'){P.weapon='rpg';P.rockets=Math.min(4,P.rockets+2);ftext(P.x,P.y-25,'+Ракетница (2)','#f97316',13);}
@@ -2225,7 +2234,6 @@ function update(dt){
   healsEl.textContent=P.heals;grensEl.textContent=P.grenades;
   if(P.grenCd>0){btnGren.classList.add('on-cd');cdGren.textContent=P.grenCd.toFixed(1)+'с';}else btnGren.classList.remove('on-cd');
   if(P.medCd>0){btnMed.classList.add('on-cd');cdMed.textContent=Math.ceil(P.medCd)+'с';}else btnMed.classList.remove('on-cd');
-  if(P.rollCd>0){btnRoll.classList.add('on-cd');cdRoll.textContent=P.rollCd.toFixed(1)+'с';}else btnRoll.classList.remove('on-cd');
   const inAnyVeh=P.inCar||P.inTank||P.inBike;
   const canBoard=inAnyVeh
     ||bikes.some(b=>b.hp>0&&!b.rider&&Math.hypot(P.x-b.x,P.y-b.y)<65)
@@ -2786,7 +2794,7 @@ function drawAtmosphere(){
 function drawMinimap(){
   const isMob=W<820||matchMedia('(pointer:coarse)').matches;
   const sz=isMob?90:136;
-  const mw=sz,mh=sz,mx=W-mw-10,my=isMob?54:56;
+  const mw=sz,mh=sz,mx=W-mw-12,my=12;
   x.fillStyle='rgba(8,16,12,0.85)';x.fillRect(mx,my,mw,mh);
   x.strokeStyle='rgba(134,239,172,0.5)';x.lineWidth=1.5;x.strokeRect(mx,my,mw,mh);
   const sc=mw/MAP;
@@ -2947,7 +2955,8 @@ function endGame(msg){
 }
 function startGame(faction){
   playerFaction=faction;P.faction=faction;
-  P.x=MAP*0.5;P.y=MAP*0.5+140;P.hp=170;P.mhp=170;P.spd=225;P.heals=2;P.grenades=3;
+  const isMobStart=W<820||matchMedia('(pointer:coarse)').matches;
+  P.x=MAP*0.5;P.y=MAP*0.5+140;P.hp=isMobStart?250:190;P.mhp=P.hp;P.spd=isMobStart?245:230;P.heals=isMobStart?4:3;P.grenades=isMobStart?5:3;
   P.inv=0;P.fireT=0;P.slashT=0;P.rollT=0;P.rollCd=0;P.grenCd=0;P.medCd=0;
   P.weapon='spear';P.pistolAmmo=0;P.rifleAmmo=0;P.rockets=0;P.angle=0;P.walk=0;P.armor=0;P.regen=0;P.inCar=null;P.inTank=null;P.inBike=null;
   factionUpgrades.guard={dmg:0,hp:0,armor:0,regen:0,tank:0};
