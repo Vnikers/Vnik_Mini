@@ -77,7 +77,12 @@
   .menu-block p:last-child{margin-bottom:0}
   .menu-block b{color:#e2b872;font-weight:700}
   .menu-hints{color:#9ca3af;font-size:10.5px;line-height:1.45;margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.07);text-align:center}
-  .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+  .diff-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 2px}
+  .diff-btn{padding:7px 4px;border-radius:10px;background:rgba(255,255,255,.05);border:1.5px solid rgba(217,179,108,.25);color:#cbd5e1;font-size:11px;font-weight:800;cursor:pointer;text-align:center;transition:all .12s}
+  .diff-btn.active{background:rgba(217,179,108,.22);border-color:#e2b872;color:#fef3c7;box-shadow:0 0 10px rgba(217,179,108,.28)}
+  .diff-btn.hard.active{background:rgba(234,88,12,.25);border-color:#fb923c;color:#ffedd5;box-shadow:0 0 10px rgba(249,115,22,.3)}
+  .diff-btn.insane.active{background:rgba(220,38,38,.28);border-color:#f87171;color:#fee2e2;box-shadow:0 0 12px rgba(239,68,68,.38)}
+  .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}
   .pick-btn{min-height:122px;padding:12px 10px;border-radius:14px;border:2px solid;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative;transition:transform .08s ease,box-shadow .08s ease,filter .15s}
   .pick-btn:hover{filter:brightness(1.08)}
   .pick-btn:active{transform:translateY(3px) scale(.97)}
@@ -168,6 +173,11 @@
           </div>
         </div>
       </div>
+    </div>
+    <div class="diff-row" id="diffRow">
+      <button type="button" class="diff-btn active" data-diff="normal">⚖️ НОРМА</button>
+      <button type="button" class="diff-btn hard" data-diff="hard">🔥 ХАРДКОР</button>
+      <button type="button" class="diff-btn insane" data-diff="insane">💀 БЕЗУМИЕ</button>
     </div>
     <div class="pick">
       <button class="pick-btn brown" id="pickBrown"></button>
@@ -302,10 +312,13 @@ const HOUSE_TRAITS=[
 ];
 function createHouses(){
   const h={guard:[],raider:[]};
+  const cfg=DIFF_CFG[difficulty];
   for(let i=0;i<HOUSES_PER_SIDE;i++){
     const y=HOUSE_Y_START+i*HOUSE_Y_STEP;
-    h.guard.push({x:MAP*0.08,y,hp:2600,mhp:2600,r:30,bw:68,bh:46,side:'guard',trait:i%HOUSE_TRAITS.length,level:1,isHQ:true,underAttack:0,spawnTimer:rnd(1,4),turretCd:0,turretAng:0,rocketCd:0,rocketAng:0});
-    h.raider.push({x:MAP*0.92,y,hp:2600,mhp:2600,r:30,bw:68,bh:46,side:'raider',trait:i%HOUSE_TRAITS.length,level:1,isHQ:true,underAttack:0,spawnTimer:rnd(1,4),turretCd:0,turretAng:Math.PI,rocketCd:0,rocketAng:Math.PI});
+    const gHp=Math.round(2600*(playerFaction==='guard'?1:cfg.hpMult));
+    const rHp=Math.round(2600*(playerFaction==='raider'?1:cfg.hpMult));
+    h.guard.push({x:MAP*0.08,y,hp:gHp,mhp:gHp,r:30,bw:68,bh:46,side:'guard',trait:i%HOUSE_TRAITS.length,level:1,isHQ:true,underAttack:0,spawnTimer:rnd(1,4),turretCd:0,turretAng:0,rocketCd:0,rocketAng:0});
+    h.raider.push({x:MAP*0.92,y,hp:rHp,mhp:rHp,r:30,bw:68,bh:46,side:'raider',trait:i%HOUSE_TRAITS.length,level:1,isHQ:true,underAttack:0,spawnTimer:rnd(1,4),turretCd:0,turretAng:Math.PI,rocketCd:0,rocketAng:Math.PI});
   }
   return h;
 }
@@ -332,7 +345,19 @@ const P={x:MAP*0.5,y:MAP*0.5+140,r:13,hp:170,mhp:170,angle:0,spd:225,inv:0,walk:
   weapon:'spear', pistolAmmo:0, rifleAmmo:0, rockets:0, grenCd:0,medCd:0,heals:2, grenades:3,
   reload:0,faction:'guard',armor:0,regen:0,inCar:null,inTank:null,inBike:null};
 const cam={x:0,y:0};
-let score=0,kills=0,gameOn=false,shake=0,gameTime=0,playerFaction='guard';
+let score=0,kills=0,gameOn=false,shake=0,gameTime=0,playerFaction='guard',difficulty='normal';
+const DIFF_CFG={
+  normal:{hpMult:1,   dmgMult:1,    spawnMult:1,    airCost:30000, scoreMult:1},
+  hard:  {hpMult:1.6, dmgMult:1.3,  spawnMult:0.82, airCost:45000, scoreMult:1.25},
+  insane:{hpMult:2.3, dmgMult:1.65, spawnMult:0.68, airCost:60000, scoreMult:1.5}
+};
+document.querySelectorAll('#diffRow .diff-btn').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('#diffRow .diff-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    difficulty=btn.dataset.diff;
+  };
+});
 let currentWave=1,maxWaves=50,waveTimer=25;
 let unitCounter=0,airstrikeCount=0,airstrikeAiming=false,grenadeAiming=false;
 
@@ -537,8 +562,10 @@ function spawnUnit(faction,house,waveNum=1){
   const fu=factionUpgrades[faction];
   const opArmor=outposts.filter(o=>o.owner===faction&&o.type==='trench').length*0.3;
   const opDmg=outposts.filter(o=>o.owner===faction&&o.type==='arms').length*2;
-  const hp=150+lvl*22+fu.hp*40+waveNum*4;
-  const dmg=13+lvl*2+fu.dmg*5+opDmg+waveNum*0.4;
+  const cfg=DIFF_CFG[difficulty];
+  const isEnemy=faction!==playerFaction;
+  const hp=Math.round((150+lvl*22+fu.hp*40+waveNum*4)*(isEnemy?cfg.hpMult:1));
+  const dmg=(13+lvl*2+fu.dmg*5+opDmg+waveNum*0.4)*(isEnemy?cfg.dmgMult:1);
   const spd=135+lvl*5+fu.dmg*2;
   let sx=house.x+rnd(-55,55),sy=house.y+rnd(-55,55);
   for(let tries=0;tries<8&&collidesSafe(sx,sy,13);tries++){sx=house.x+rnd(-55,55);sy=house.y+rnd(-55,55);}
@@ -900,8 +927,8 @@ function openUpgrade(target){
       upgList.appendChild(row);
     });
 
-    // Бесконечный Авианалёт за 30 000 очков без отката
-    const airCost=30000;
+    // Бесконечный Авианалёт без отката (цена зависит от сложности)
+    const airCost=DIFF_CFG[difficulty].airCost;
     const enemySideAir=playerFaction==='guard'?'raider':'guard';
     const hasEnemyBase=houses[enemySideAir].some(h=>h.hp>0);
     const canAir=score>=airCost && hasEnemyBase;
@@ -1173,7 +1200,7 @@ function damageUnit(u,amt,dirX,dirY){
   if(playerFaction!==u.faction)sfxShot('hit',u.x,u.y);
   if(u.hp<=0){
     spawnBlood(u.x,u.y,Math.random()*6.28,Math.random()*6.28,45);
-    if(playerFaction!==u.faction){const pts=(W<820||matchMedia('(pointer:coarse)').matches)?110:85;kills++;score+=pts;ftext(u.x,u.y-20,'+'+pts,'#4ade80');sfxShot('kill',u.x,u.y);}
+    if(playerFaction!==u.faction){const basePts=(W<820||matchMedia('(pointer:coarse)').matches)?110:85;const pts=Math.round(basePts*DIFF_CFG[difficulty].scoreMult);kills++;score+=pts;ftext(u.x,u.y-20,'+'+pts,'#4ade80');sfxShot('kill',u.x,u.y);}
     const idx=units.indexOf(u);if(idx!==-1)units.splice(idx,1);
     const dropRoll=Math.random();
     if(dropRoll<0.24)pickups.push({x:u.x,y:u.y,type:'rifle',bob:0});
@@ -2018,7 +2045,7 @@ function update(dt){
 
       h.spawnTimer-=dt;
       if(h.spawnTimer<=0){
-        let interval=getSpawnInterval(h);
+        let interval=getSpawnInterval(h)*(side!==playerFaction?DIFF_CFG[difficulty].spawnMult:1);
         let maxPop=38;
         // 1. Игрок держит центр -> враг временно получает больше сил на фланги
         if(side!==playerFaction && playerHoldsCenter){
