@@ -330,6 +330,19 @@
   </div>
 </div>
 
+<div class="overlay active" id="startScreen">
+  <div class="modal-panel">
+    <h1 style="color: #4ade80; font-size: 28px; margin-bottom: 6px; letter-spacing: 1px;">ANIMAL OUTBREAK</h1>
+    <h2>Выживайте в диком лесу, стройте убежище, сражайтесь с орками, зомби и боссами!</h2>
+    <div class="stats-row" style="flex-direction: column; gap: 6px; text-align: left; font-size: 12px; color: #cbd5e1;">
+      <div>🎮 <b>WASD / Стрелки</b> — движение (левый стик на телефоне)</div>
+      <div>🎯 <b>Мышь / Клик</b> — прицел и стрельба (правый стик на телефоне)</div>
+      <div>🔥 <b>1–7 / R</b> — выбор оружия, постройки и перезарядка</div>
+    </div>
+    <div class="menu-btn" id="startBtn">НАЧАТЬ ИГРУ</div>
+  </div>
+</div>
+
 <div class="overlay" id="upgradeModal">
   <div class="upg-panel">
     <div class="upg-header">
@@ -412,6 +425,8 @@ const upgPointsVal = document.getElementById('upgPointsVal');
 const upgHouseList = document.getElementById('upgHouseList');
 const upgPlayerList = document.getElementById('upgPlayerList');
 const closeUpgBtn = document.getElementById('closeUpgBtn');
+const startScreenEl = document.getElementById('startScreen');
+const startBtn = document.getElementById('startBtn');
 const gameoverEl = document.getElementById('gameover');
 const gameoverTitleEl = document.getElementById('gameoverTitle');
 const DEATH_QUOTES = [
@@ -1226,7 +1241,7 @@ function playTone(type, f1, f2, dur, vol, isMusic) {
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      const finalVol = Math.min(0.6, vol * 3.5);
+      const finalVol = Math.min(0.3, vol * 1.75);
 
       osc.type = type;
       osc.frequency.setValueAtTime(f1, now);
@@ -1273,7 +1288,7 @@ function playPistol() {
       filter.Q.value = 0.9;
 
       const noiseGain = audioCtx.createGain();
-      noiseGain.gain.setValueAtTime(0.32, now);
+      noiseGain.gain.setValueAtTime(0.16, now);
       noiseGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
       noise.connect(filter);
@@ -1288,7 +1303,7 @@ function playPistol() {
       punch.frequency.setValueAtTime(210, now);
       punch.frequency.exponentialRampToValueAtTime(42, now + 0.075);
 
-      punchGain.gain.setValueAtTime(0.28, now);
+      punchGain.gain.setValueAtTime(0.14, now);
       punchGain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
 
       punch.connect(punchGain);
@@ -1451,12 +1466,49 @@ if (Math.hypot(x - o.x, y - o.y) < r + o.r) return true;
 return false;
 }
 function resolveMovement(entity, nx, ny) {
-if (!isWaterAt(nx, entity.y, entity.r) && !collidesObstacle(nx, entity.y, entity.r)) {
-entity.x = nx;
-}
-if (!isWaterAt(entity.x, ny, entity.r) && !collidesObstacle(entity.x, ny, entity.r)) {
-entity.y = ny;
-}
+  let targetX = nx;
+  let targetY = ny;
+
+  // Если это моб (не игрок) и цель находится по другую сторону реки — ведём его к ближайшему мосту
+  if (entity !== player && entity.faction && entity.faction !== 'rabbit') {
+    const startSide = entity.y - RIVER_Y;
+    const destSide = ny - RIVER_Y;
+    if ((startSide < -RIVER_HALF_H && destSide > -RIVER_HALF_H - 25) ||
+        (startSide > RIVER_HALF_H && destSide  bestBridge.w * 0.35) {
+        const step = Math.hypot(nx - entity.x, ny - entity.y);
+        const dirToBridge = Math.sign(bestBridge.x - entity.x);
+        targetX = entity.x + dirToBridge * step;
+        targetY = entity.y;
+      }
+    }
+  }
+
+  const canX = !isWaterAt(targetX, entity.y, entity.r) && !collidesObstacle(targetX, entity.y, entity.r);
+  const canY = !isWaterAt(entity.x, targetY, entity.r) && !collidesObstacle(entity.x, targetY, entity.r);
+
+  if (canX) entity.x = targetX;
+  if (canY) entity.y = targetY;
+
+  // Обход деревьев и камней по касательной (чтобы мобы не упирались лбом в ствол)
+  if ((!canX || !canY) && entity !== player) {
+    const step = Math.hypot(nx - entity.x, ny - entity.y);
+    if (step > 0.01) {
+      const baseAng = Math.atan2(ny - entity.y, nx - entity.x);
+      const side = entity._avoidSide || (Math.random() < 0.5 ? 1 : -1);
+      entity._avoidSide = side;
+      const offsets = [0.65 * side, 1.15 * side, -0.65 * side, -1.15 * side];
+      for (let i = 0; i < offsets.length; i++) {
+        const testAng = baseAng + offsets[i];
+        const tx = entity.x + Math.cos(testAng) * step;
+        const ty = entity.y + Math.sin(testAng) * step;
+        if (!isWaterAt(tx, ty, entity.r) && !collidesObstacle(tx, ty, entity.r)) {
+          entity.x = tx;
+          entity.y = ty;
+          break;
+        }
+      }
+    }
+  }
 }
 function selectSlot(num) {
 if (!gameRunning) return;
@@ -5589,6 +5641,15 @@ if (gameRunning) update(dt);
 render();
 }
 resetGame();
+gameRunning = false;
+
+startBtn.addEventListener('click', function() {
+  initAudio();
+  startScreenEl.classList.remove('active');
+  gameRunning = true;
+  lastTime = performance.now();
+});
+
 requestAnimationFrame(gameLoop);
 });
 </script>
