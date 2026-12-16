@@ -225,7 +225,11 @@
         <div class="hud-item">Очки: <span class="hud-val" id="hScore">0</span></div>
         <div class="hud-item">Кузов: <span class="hud-val" id="hBody">100%</span></div>
         <div class="hud-item">Множ: <span class="hud-val" id="hMult">×1.0</span></div>
-        <button id="btnMute" style="pointer-events:auto;background:rgba(255,204,102,0.18);border:1px solid rgba(255,204,102,0.45);color:#ffcc66;border-radius:7px;padding:3px 8px;font-size:13px;cursor:pointer;">🔊</button>
+        <div style="display:flex;gap:5px;pointer-events:auto;">
+            <button onclick="openInRaceGarage()" style="background:rgba(255,204,102,0.18);border:1px solid rgba(255,204,102,0.45);color:#ffcc66;border-radius:7px;padding:3px 8px;font-size:12px;font-weight:700;cursor:pointer;">🚗 Гараж</button>
+            <button onclick="openInRaceUpgrade()" style="background:rgba(255,204,102,0.18);border:1px solid rgba(255,204,102,0.45);color:#ffcc66;border-radius:7px;padding:3px 8px;font-size:12px;font-weight:700;cursor:pointer;">⚙️ Тюнинг</button>
+            <button id="btnMute" style="background:rgba(255,204,102,0.18);border:1px solid rgba(255,204,102,0.45);color:#ffcc66;border-radius:7px;padding:3px 8px;font-size:13px;cursor:pointer;">🔊</button>
+        </div>
     </div>
     <div id="nitroBar"><div id="nitroFill"></div></div>
     <div id="touchControls">
@@ -660,11 +664,13 @@ function drawMountains() {
     });
     ctx.restore();
     const mistGrad = getGradient('mistGrad', () => {
-        const g = ctx.createLinearGradient(0, horizonY-25, 0, horizonY);
-        g.addColorStop(0, 'rgba(150,160,180,0)'); g.addColorStop(1, 'rgba(150,160,180,0.5)');
+        const g = ctx.createLinearGradient(0, horizonY - 35, 0, horizonY + 8);
+        g.addColorStop(0, 'rgba(12, 16, 26, 0)');
+        g.addColorStop(0.7, 'rgba(12, 16, 26, 0.35)');
+        g.addColorStop(1, 'rgba(10, 12, 18, 0.65)');
         return g;
     });
-    ctx.fillStyle = mistGrad; ctx.fillRect(0, horizonY-25, W, 25);
+    ctx.fillStyle = mistGrad; ctx.fillRect(0, horizonY - 35, W, 43);
 }
 
 function drawForest() {
@@ -1396,12 +1402,34 @@ function isCarOwned(i) {
     return owned.includes(i);
 }
 
+let pausedInRace = false;
+
+function openInRaceGarage() {
+    pausedInRace = true;
+    gameState = 'PAUSED';
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('nitroBar').style.display = 'none';
+    document.getElementById('touchControls').classList.remove('playing');
+    openGarage();
+}
+
+function openInRaceUpgrade() {
+    pausedInRace = true;
+    gameState = 'PAUSED';
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('nitroBar').style.display = 'none';
+    document.getElementById('touchControls').classList.remove('playing');
+    openUpgrade();
+}
+
 function openGarageFromGO() {
+    pausedInRace = false;
     document.getElementById('gameOverScreen').classList.add('hidden');
     openGarage();
 }
 
 function openUpgradeFromGO() {
+    pausedInRace = false;
     document.getElementById('gameOverScreen').classList.add('hidden');
     openUpgrade();
 }
@@ -1494,9 +1522,18 @@ function openTrack() {
 }
 
 function backToMenu() {
+    ['mainMenu','garageScreen','upgradeScreen','trackScreen','gameOverScreen','policeScreen'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    if (pausedInRace) {
+        pausedInRace = false;
+        gameState = 'PLAYING';
+        bodyHP = Math.min(getBodyMax(), bodyHP);
+        document.getElementById('hud').style.display = 'flex';
+        document.getElementById('nitroBar').style.display = 'block';
+        document.getElementById('touchControls').classList.add('playing');
+        return;
+    }
     gameState = 'MENU'; stopMusic();
     if (engineNodes) { engineNodes.lowGain.gain.value = 0; engineNodes.midGain.gain.value = 0; }
-    ['mainMenu','garageScreen','upgradeScreen','trackScreen','gameOverScreen','policeScreen'].forEach(id => document.getElementById(id).classList.add('hidden'));
     document.getElementById('mainMenu').classList.remove('hidden');
     document.getElementById('hud').style.display = 'none';
     document.getElementById('nitroBar').style.display = 'none';
