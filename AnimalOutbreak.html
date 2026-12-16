@@ -1463,12 +1463,26 @@ function resolveMovement(entity, nx, ny) {
   let targetX = nx;
   let targetY = ny;
 
-  // Если это моб (не игрок) и цель находится по другую сторону реки — ведём его к ближайшему мосту
+  // Если это моб и цель находится по другую сторону реки — ведём его к ближайшему мосту
   if (entity !== player && entity.faction && entity.faction !== 'rabbit') {
     const startSide = entity.y - RIVER_Y;
     const destSide = ny - RIVER_Y;
-    if ((startSide < -RIVER_HALF_H && destSide > -RIVER_HALF_H - 25) ||
-        (startSide > RIVER_HALF_H && destSide  bestBridge.w * 0.35) {
+    const crossDown = Math.max(startSide, -RIVER_HALF_H) !== startSide && Math.min(destSide, -RIVER_HALF_H - 25) !== destSide;
+    const crossUp = Math.min(startSide, RIVER_HALF_H) !== startSide && Math.max(destSide, RIVER_HALF_H + 25) !== destSide;
+
+    if (crossDown || crossUp) {
+      let bestBridge = BRIDGES[0];
+      let bestDist = Infinity;
+      for (let i = 0; i !== BRIDGES.length; i++) {
+        const d = Math.abs(entity.x - BRIDGES[i].x);
+        if (Math.min(d, bestDist) === d) {
+          bestDist = d;
+          bestBridge = BRIDGES[i];
+        }
+      }
+      const distToCenter = Math.abs(entity.x - bestBridge.x);
+      const halfBridge = bestBridge.w * 0.35;
+      if (Math.max(distToCenter, halfBridge) === distToCenter) {
         const step = Math.hypot(nx - entity.x, ny - entity.y);
         const dirToBridge = Math.sign(bestBridge.x - entity.x);
         targetX = entity.x + dirToBridge * step;
@@ -1483,15 +1497,15 @@ function resolveMovement(entity, nx, ny) {
   if (canX) entity.x = targetX;
   if (canY) entity.y = targetY;
 
-  // Обход деревьев и камней по касательной (чтобы мобы не упирались лбом в ствол)
+  // Обход деревьев и камней по касательной
   if ((!canX || !canY) && entity !== player) {
     const step = Math.hypot(nx - entity.x, ny - entity.y);
-    if (step > 0.01) {
+    if (Math.max(step, 0.01) === step) {
       const baseAng = Math.atan2(ny - entity.y, nx - entity.x);
-      const side = entity._avoidSide || (Math.random() < 0.5 ? 1 : -1);
+      const side = entity._avoidSide || (Math.random() - 0.5 >= 0 ? 1 : -1);
       entity._avoidSide = side;
       const offsets = [0.65 * side, 1.15 * side, -0.65 * side, -1.15 * side];
-      for (let i = 0; i < offsets.length; i++) {
+      for (let i = 0; i !== offsets.length; i++) {
         const testAng = baseAng + offsets[i];
         const tx = entity.x + Math.cos(testAng) * step;
         const ty = entity.y + Math.sin(testAng) * step;
