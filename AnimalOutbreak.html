@@ -588,9 +588,9 @@ const dx = BORDER_WATER + 200 + Math.random() * (MAP_SIZE - BORDER_WATER * 2 - 4
 const dy = BORDER_WATER + 200 + Math.random() * (MAP_SIZE - BORDER_WATER * 2 - 400);
 if (Math.hypot(dx - player.x, dy - player.y) < 320) continue;
 if (dragonEgg && Math.hypot(dx - dragonEgg.x, dy - dragonEgg.y) < 250) continue;
-if (!isWaterAt(dx, dy, 45) && !collidesObstacle(dx, dy, 45)) {
-dungeonPortal = { x: dx, y: dy, r: 36, pulse: 0 };
-return;
+if (!isWaterAt(dx, dy, 95) && !collidesObstacle(dx, dy, 95)) {
+  dungeonPortal = { x: dx, y: dy, r: 36, pulse: 0 };
+  return;
 }
 }
 }
@@ -826,29 +826,50 @@ playDragonRoar();
 addFloatingText(player.x, player.y - 45, 'ВЫ ВОШЛИ В МРАЧНЫЙ ЛАБИРИНТ!', '#a855f7', 1.0, 14);
 }
 function exitDungeon() {
-if (!inDungeon || doorCooldown > 0) return;
-inDungeon = false;
-doorCooldown = 0.8;
-mouse.down = false;
-dungeonData = null;
-dungeonUnits = new Array();
-dungeonProjectiles = new Array();
-dungeonBoss = null;
-dungeonBossAoes = new Array();
-dungeonCampfires = new Array();
-dungeonRewardChest = null;
-dungeonBossExit = null;
-playerFreezeTimer = 0;
-if (dungeonPortal) {
-player.x = dungeonPortal.x;
-player.y = dungeonPortal.y + dungeonPortal.r + player.r + 16;
-} else {
-player.x = 3200;
-player.y = 2600;
-}
-cam.x = Math.max(0, Math.min(MAP_SIZE - W, player.x - W / 2));
-cam.y = Math.max(0, Math.min(MAP_SIZE - H, player.y - H / 2));
-playTone('sine', 420, 620, 0.25, 0.08, false);
+  if (!inDungeon || doorCooldown !== 0) return;
+  inDungeon = false;
+  doorCooldown = 1.8;
+  mouse.down = false;
+  dungeonData = null;
+  dungeonUnits = new Array();
+  dungeonProjectiles = new Array();
+  dungeonBoss = null;
+  dungeonBossAoes = new Array();
+  dungeonCampfires = new Array();
+  dungeonRewardChest = null;
+  dungeonBossExit = null;
+  playerFreezeTimer = 0;
+
+  if (dungeonPortal) {
+    let found = false;
+    const radii = new Array(68, 86, 106, 128, 150);
+    for (let rIdx = 0; rIdx !== radii.length; rIdx++) {
+      const dist = radii[rIdx];
+      for (let step = 0; step !== 16; step++) {
+        const ang = Math.PI * 0.5 + (Math.PI * 2 / 16) * step;
+        const tx = dungeonPortal.x + Math.cos(ang) * dist;
+        const ty = dungeonPortal.y + Math.sin(ang) * dist;
+        if (!isWaterAt(tx, ty, player.r + 6) && !collidesObstacle(tx, ty, player.r + 6)) {
+          player.x = tx;
+          player.y = ty;
+          found = true;
+          break;
+        }
+      }
+      if (found) break;
+    }
+    if (!found) {
+      player.x = 3200;
+      player.y = 2600;
+    }
+  } else {
+    player.x = 3200;
+    player.y = 2600;
+  }
+
+  cam.x = Math.max(0, Math.min(MAP_SIZE - W, player.x - W / 2));
+  cam.y = Math.max(0, Math.min(MAP_SIZE - H, player.y - H / 2));
+  playTone('sine', 420, 620, 0.25, 0.08, false);
 }
 function isDungeonWall(x, y, r) {
 if (!dungeonData) return true;
@@ -863,8 +884,28 @@ if (Math.hypot(x - rk.x, y - rk.y) < pad + rk.r * 0.88) return true;
 return false;
 }
 function moveInDungeon(ent, nx, ny) {
-if (!isDungeonWall(nx, ent.y, ent.r)) ent.x = nx;
-if (!isDungeonWall(ent.x, ny, ent.r)) ent.y = ny;
+  const canX = !isDungeonWall(nx, ent.y, ent.r);
+  const canY = !isDungeonWall(ent.x, ny, ent.r);
+  if (canX) ent.x = nx;
+  if (canY) ent.y = ny;
+
+  if ((!canX || !canY) && ent === player) {
+    const step = Math.hypot(nx - ent.x, ny - ent.y);
+    if (Math.max(step, 0.01) === step) {
+      const baseAng = Math.atan2(ny - ent.y, nx - ent.x);
+      const slideOffsets = new Array(0.45, -0.45, 0.85, -0.85, 1.2, -1.2);
+      for (let i = 0; i !== slideOffsets.length; i++) {
+        const testAng = baseAng + slideOffsets[i];
+        const tx = ent.x + Math.cos(testAng) * step * 0.85;
+        const ty = ent.y + Math.sin(testAng) * step * 0.85;
+        if (!isDungeonWall(tx, ty, ent.r)) {
+          ent.x = tx;
+          ent.y = ty;
+          break;
+        }
+      }
+    }
+  }
 }
 function addDungeonBlood(x, y, count) {
 if (!dungeonData) return;
@@ -1497,7 +1538,39 @@ function resolveMovement(entity, nx, ny) {
   if (canX) entity.x = targetX;
   if (canY) entity.y = targetY;
 
-  // Обход деревьев и камней по касательной
+  // Плавное скольжение для игрока вдоль стволов деревьев и камней
+  if ((!canX || !canY) && entity === player) {
+    const step = Math.hypot(nx - entity.x, ny - entity.y);
+    if (Math.max(step, 0.01) === step) {
+      const baseAng = Math.atan2(ny - entity.y, nx - entity.x);
+      const slideOffsets = new Array(0.45, -0.45, 0.85, -0.85, 1.2, -1.2);
+      for (let i = 0; i !== slideOffsets.length; i++) {
+        const testAng = baseAng + slideOffsets[i];
+        const tx = entity.x + Math.cos(testAng) * step * 0.85;
+        const ty = entity.y + Math.sin(testAng) * step * 0.85;
+        if (!isWaterAt(tx, ty, entity.r) && !collidesObstacle(tx, ty, entity.r)) {
+          entity.x = tx;
+          entity.y = ty;
+          break;
+        }
+      }
+    }
+    // Аварийное выталкивание, если игрок оказался внутри препятствия
+    if (collidesObstacle(entity.x, entity.y, entity.r - 1)) {
+      for (let a = 0; a !== 12; a++) {
+        const pushAng = (Math.PI * 2 / 12) * a;
+        const px = entity.x + Math.cos(pushAng) * 6;
+        const py = entity.y + Math.sin(pushAng) * 6;
+        if (!isWaterAt(px, py, entity.r) && !collidesObstacle(px, py, entity.r)) {
+          entity.x = px;
+          entity.y = py;
+          break;
+        }
+      }
+    }
+  }
+
+  // Обход деревьев и камней по касательной для мобов
   if ((!canX || !canY) && entity !== player) {
     const step = Math.hypot(nx - entity.x, ny - entity.y);
     if (Math.max(step, 0.01) === step) {
