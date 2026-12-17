@@ -277,7 +277,6 @@ function startReload(){
   if((Player.reserveAmmo[w.id]||0)<=0)return;
   Player.reloading=w.reload;Player.reloadDuration=w.reload;Sound.reload();
 }
-}
 function screenToWorld(sx,sy){return{x:sx+World.camX,y:sy}}
 function addDamageToEnemy(en,dmg,knockX=0,hitStop=0,isBone=false){en.hp-=dmg;en.hitFlash=.12;if(knockX)en.vx+=knockX;if(hitStop)World.hitStop=Math.max(World.hitStop,hitStop);spawnFloat(en.x,en.y-en.h-8,Math.round(dmg),'#ffd166');if(isBone)Sound.hitBone();else Sound.hitFlesh();if(en.hp<=0)killEnemy(en)}
 function killEnemy(en){
