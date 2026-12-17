@@ -202,7 +202,9 @@ function bagTotal(){let n=0;for(const k in World.bag)n+=World.bag[k];return n}
 
 const Player={x:200,y:0,vx:0,vy:0,w:26,h:52,crouchH:32,facing:1,onGround:true,crouching:false,hp:100,maxHp:100,attack:{active:false,t:0,dur:.28,dir:1,kind:'punch',hitDone:false,air:false,weapon:null},pickupAnim:{active:false,t:0,dur:.34,targetY:0,done:false,cb:null},cooldown:0,anim:{walk:0,idle:0,ragdoll:0},slots:[null,null],slot:-1,ammo:{pistol:0},reserveAmmo:{pistol:0},reloading:0,reloadDuration:0,medkits:1,heldFood:null,phoneOn:false,meleeOwned:[],meleeWeapon:null,walkSpeed:260,crouchSpeed:120,jumpV:-460,gravity:1700};
 
-const Player={x:200,y:0,vx:0,vy:0,w:26,h:52,crouchH:32,facing:1,onGround:true,crouching:false,hp:100,maxHp:100,attack:{active:false,t:0,dur:.28,dir:1,kind:'punch',hitDone:false,air:false,weapon:null},pickupAnim:{active:false,t:0,dur:.34,targetY:0,done:false,cb:null},cooldown:0,anim:{walk:0,idle:0,ragdoll:0},slots:[null,null],slot:-1,ammo:{pistol:0},reserveAmmo:{pistol:0},reloading:0,reloadDuration:0,medkits:1,heldFood:null,phoneOn:false,meleeOwned:[],meleeWeapon:null,walkSpeed:260,crouchSpeed:120,jumpV:-460,gravity:1700};
+function resetPlayer(){
+  Player.x=160;Player.y=groundY();Player.vx=0;Player.vy=0;Player.hp=Player.maxHp;Player.slots=[null,null];Player.slot=-1;Player.ammo={pistol:0};Player.reserveAmmo={pistol:0};Player.reloading=0;Player.medkits=1;Player.heldFood=null;Player.attack.active=false;Player.pickupAnim.active=false;Player.cooldown=0;Player.phoneOn=false;Player.onGround=true;Player.meleeOwned=[];Player.meleeWeapon=null;
+}
 
 function loadLocation(){
   World.enemies.length=0;World.props.length=0;World.projectiles.length=0;World.bones.length=0;World.skullPickups.length=0;World.particles.length=0;World.floatTexts.length=0;
