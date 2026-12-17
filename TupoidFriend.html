@@ -21,10 +21,6 @@
   #btnThrow:hover{border-color:#ef476f;transform:translateY(-2px)}
   #btnThrow .th-icon{font-size:20px;line-height:1}
   #btnThrow .th-key{font-size:10px;font-weight:900;color:#ffb3c1;margin-top:2px}
-  #btnThrow{position:absolute;bottom:max(14px,calc(env(safe-area-inset-bottom) + 10px));left:14px;pointer-events:auto;width:54px;height:54px;background:rgba(10,14,26,.72);border:2px solid rgba(239,71,111,.45);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(4px);transition:transform .1s,border-color .15s}
-  #btnThrow:hover{border-color:#ef476f;transform:translateY(-2px)}
-  #btnThrow .th-icon{font-size:20px;line-height:1}
-  #btnThrow .th-key{font-size:10px;font-weight:900;color:#ffb3c1;margin-top:2px}
   .inv-slot{position:relative;width:58px;height:58px;background:rgba(10,14,26,.72);border:2px solid rgba(112,214,255,.35);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(4px);transition:border-color .12s,transform .08s,box-shadow .12s;cursor:pointer}
   .inv-slot.active{border-color:#ffd166;box-shadow:0 0 14px rgba(255,209,102,.45);transform:translateY(-3px)}
   .inv-slot.empty{opacity:.45}
@@ -204,6 +200,7 @@ const Player={x:200,y:0,vx:0,vy:0,w:26,h:52,crouchH:32,facing:1,onGround:true,cr
 
 function resetPlayer(){
   Player.x=160;Player.y=groundY();Player.vx=0;Player.vy=0;Player.hp=Player.maxHp;Player.slots=[null,null];Player.slot=-1;Player.ammo={pistol:0};Player.reserveAmmo={pistol:0};Player.reloading=0;Player.medkits=1;Player.heldFood=null;Player.attack.active=false;Player.pickupAnim.active=false;Player.cooldown=0;Player.phoneOn=false;Player.onGround=true;Player.meleeOwned=[];Player.meleeWeapon=null;
+  if(typeof camLookSmooth!=='undefined')camLookSmooth=0;
 }
 
 function loadLocation(){
@@ -675,7 +672,7 @@ function drawEnemy(en){
   ctx.restore();
   if(en.hitFlash>0){ctx.globalAlpha=clamp(en.hitFlash/.12,0,1)*.45;ctx.fillStyle='#ff0040';ctx.beginPath();ctx.ellipse(0,-24,18,26,0,0,TAU);ctx.fill();ctx.globalAlpha=1}
   ctx.restore();
-  if(en.hp<en.maxHp){const bw=30,bx=sx-bw/2,by=sy-en.h-14;ctx.fillStyle='rgba(14,17,26,.85)';ctx.fillRect(bx-1,by-1,bw+2,6);ctx.fillStyle='#ef476f';ctx.fillRect(bx,by,bw*clamp(en.hp/en.maxHp,0,1),4)}
+  if(en.hp<en.maxHp){const bw=30,bx=sx-bw/2,by=sy-60;ctx.fillStyle='rgba(14,17,26,.85)';ctx.fillRect(bx-1,by-1,bw+2,6);ctx.fillStyle='#ef476f';ctx.fillRect(bx,by,bw*clamp(en.hp/en.maxHp,0,1),4)}
 }
 
 // ============================================================
