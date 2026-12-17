@@ -16,7 +16,11 @@
   .hp-fill{height:100%;width:100%;background:linear-gradient(90deg,#ef476f,#06d6a0);transition:width .18s}
   .hp-text{font-size:10px;color:#b8c2e0;font-variant-numeric:tabular-nums}
   .gold-text{color:#ffd166;font-variant-numeric:tabular-nums}
-  #inventory{position:absolute;bottom:max(14px,calc(env(safe-area-inset-bottom) + 10px));right:12px;display:flex;gap:8px;pointer-events:auto}
+  #inventory{position:absolute;bottom:max(14px,calc(env(safe-area-inset-bottom) + 10px));left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}
+  #btnThrow{position:absolute;bottom:max(14px,calc(env(safe-area-inset-bottom) + 10px));left:14px;pointer-events:auto;width:54px;height:54px;background:rgba(10,14,26,.72);border:2px solid rgba(239,71,111,.45);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(4px);transition:transform .1s,border-color .15s}
+  #btnThrow:hover{border-color:#ef476f;transform:translateY(-2px)}
+  #btnThrow .th-icon{font-size:20px;line-height:1}
+  #btnThrow .th-key{font-size:10px;font-weight:900;color:#ffb3c1;margin-top:2px}
   .inv-slot{position:relative;width:58px;height:58px;background:rgba(10,14,26,.72);border:2px solid rgba(112,214,255,.35);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(4px);transition:border-color .12s,transform .08s,box-shadow .12s;cursor:pointer}
   .inv-slot.active{border-color:#ffd166;box-shadow:0 0 14px rgba(255,209,102,.45);transform:translateY(-3px)}
   .inv-slot.empty{opacity:.45}
@@ -64,6 +68,7 @@
       <div class="pill"><span id="uiLoc">Лесная тропа</span></div>
     </div>
   </div>
+  <button id="btnThrow" title="Бросить (Q)"><span class="th-icon">🗑️</span><span class="th-key">Q</span></button>
   <div id="inventory"></div>
   <button id="btnBag">🎒 <span>Сумка</span> <span class="bag-count" id="bagCount">0</span></button>
 </div>
@@ -91,7 +96,7 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const WEAPONS={
   fists:{id:'fists',name:'Кулаки',icon:'👊',type:'melee',dmg:12,range:46,cooldown:.42,hitStop:.05,knock:120,weight:1},
   knife:{id:'knife',name:'Нож',icon:'🔪',type:'melee',dmg:26,range:52,cooldown:.34,hitStop:.07,knock:160,weight:1},
-  pistol:{id:'pistol',name:'Пистолет',icon:'🔫',type:'ranged',dmg:22,range:520,cooldown:.32,reload:1.1,mag:8,spread:.02,spreadFar:.18,bulletSpeed:900,knock:90,hitStop:.04,weight:1}
+  pistol:{id:'pistol',name:'Пистолет',icon:'🔫',type:'ranged',dmg:22,range:1250,cooldown:.32,reload:1.1,mag:8,spread:.005,spreadFar:.025,bulletSpeed:1200,knock:90,hitStop:.04,weight:1}
 };
 const WEAPON_SLOTS=['pistol','melee'];
 const MELEE_IDS=['knife'];
@@ -147,7 +152,7 @@ resize();
 function groundY(){return H*.78}
 
 const Input={keys:new Set(),mouse:{x:0,y:0,down:false,justDown:false},init(){
-  window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d',' ','q','e','r','t','1','2','3','escape'].includes(k))e.preventDefault();if(!this.keys.has(k))this.keys.add(k);if(k==='r')bus.emit('input:reload');if(k==='e')bus.emit('input:use');if(k==='q')bus.emit('input:throw');if(k==='t')bus.emit('input:bag');if(k==='escape')bus.emit('input:escape');if(k==='1')bus.emit('input:slot',0);if(k==='2')bus.emit('input:slot',1);if(k==='3')bus.emit('input:slot',2)},{passive:false});
+  window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d',' ','q','e','r','t','1','2','3','escape'].includes(k))e.preventDefault();if(!this.keys.has(k))this.keys.add(k);if(k==='r')bus.emit('input:reload');if(k==='e')bus.emit('input:use');if(k==='q')bus.emit('input:throw');if(k==='t')bus.emit('input:bag');if(k==='escape')bus.emit('input:escape');if(k==='1')bus.emit('input:slot',0);if(k==='2')bus.emit('input:slot',1);if(k==='3')eatHeldFood();if(k==='4')useMedkit()},{passive:false});
   window.addEventListener('keyup',e=>this.keys.delete(e.key.toLowerCase()));
   window.addEventListener('blur',()=>this.keys.clear());
   const setP=(cx,cy)=>{const r=canvas.getBoundingClientRect();this.mouse.x=cx-r.left;this.mouse.y=cy-r.top};
@@ -176,10 +181,10 @@ function loadLocation(){
   document.getElementById('uiLoc').textContent=loc.name;
 }
 
-const Player={x:200,y:0,vx:0,vy:0,w:26,h:52,crouchH:32,facing:1,onGround:true,crouching:false,hp:100,maxHp:100,attack:{active:false,t:0,dur:.28,dir:1,kind:'punch',hitDone:false,air:false,weapon:null},cooldown:0,anim:{walk:0,idle:0},slots:[null,null],slot:-1,ammo:{pistol:0},reloading:0,reloadDuration:0,medkits:1,heldFood:null,phoneOn:false,meleeOwned:[],meleeWeapon:null,walkSpeed:260,crouchSpeed:120,jumpV:-460,gravity:1700};
+const Player={x:200,y:0,vx:0,vy:0,w:26,h:52,crouchH:32,facing:1,onGround:true,crouching:false,hp:100,maxHp:100,attack:{active:false,t:0,dur:.28,dir:1,kind:'punch',hitDone:false,air:false,weapon:null},cooldown:0,anim:{walk:0,idle:0},slots:[null,null],slot:-1,ammo:{pistol:0},reserveAmmo:{pistol:0},reloading:0,reloadDuration:0,medkits:1,heldFood:null,phoneOn:false,meleeOwned:[],meleeWeapon:null,walkSpeed:260,crouchSpeed:120,jumpV:-460,gravity:1700};
 
 function resetPlayer(){
-  Player.x=160;Player.y=groundY();Player.vx=0;Player.vy=0;Player.hp=Player.maxHp;Player.slots=[null,null];Player.slot=-1;Player.ammo={pistol:0};Player.reloading=0;Player.medkits=1;Player.heldFood=null;Player.attack.active=false;Player.cooldown=0;Player.phoneOn=false;Player.onGround=true;Player.meleeOwned=[];Player.meleeWeapon=null;
+  Player.x=160;Player.y=groundY();Player.vx=0;Player.vy=0;Player.hp=Player.maxHp;Player.slots=[null,null];Player.slot=-1;Player.ammo={pistol:0};Player.reserveAmmo={pistol:0};Player.reloading=0;Player.medkits=1;Player.heldFood=null;Player.attack.active=false;Player.cooldown=0;Player.phoneOn=false;Player.onGround=true;Player.meleeOwned=[];Player.meleeWeapon=null;
 }
 function getCurrentWeapon(){if(Player.slot>=0&&Player.slots[Player.slot]){const id=Player.slots[Player.slot];if(id==='melee')return WEAPONS[Player.meleeWeapon||'fists'];return WEAPONS[id]}return WEAPONS.fists}
 function selectSlot(i){if(i===Player.slot){Player.slot=-1;bus.emit('inventory:changed');return}if(Player.slots[i]){Player.slot=i;Player.reloading=0;if(Player.slots[i]==='melee'&&Player.meleeOwned.length>0)Player.meleeWeapon=Player.meleeOwned[Player.meleeOwned.length-1]}else Player.slot=-1;bus.emit('inventory:changed')}
@@ -187,7 +192,12 @@ function addWeapon(id){
   const slotIndex=WEAPON_SLOTS.indexOf(id==='knife'?'melee':id);
   if(slotIndex<0)return false;
   if(slotIndex===1){if(!Player.meleeOwned.includes(id))Player.meleeOwned.push(id);Player.slots[1]='melee';Player.meleeWeapon=id;selectSlot(1);bus.emit('inventory:changed');return true}
-  Player.slots[slotIndex]=id;Player.ammo[id]=Math.max(Player.ammo[id]||0,WEAPONS[id].mag);selectSlot(slotIndex);bus.emit('inventory:changed');return true;
+  const bonusAmmo=24;
+  Player.slots[slotIndex]=id;
+  if((Player.ammo[id]||0)===0)Player.ammo[id]=WEAPONS[id].mag;
+  Player.reserveAmmo[id]=(Player.reserveAmmo[id]||0)+bonusAmmo;
+  spawnFloat(Player.x,Player.y-Player.h-28,`+${WEAPONS[id].mag + bonusAmmo} патр.`,'#ffd166');
+  selectSlot(slotIndex);bus.emit('inventory:changed');return true;
 }
 function addFood(id){if(id==='medkit'){Player.medkits++;bus.emit('inventory:changed');return}Player.heldFood=id;bus.emit('inventory:changed')}
 function useMedkit(){if(Player.medkits<=0||Player.hp>=Player.maxHp)return;Player.medkits--;Player.hp=Math.min(Player.maxHp,Player.hp+ITEMS.medkit.heal);Sound.eat();spawnFloat(Player.x,Player.y-Player.h-20,'+45 ❤️','#06d6a0');bus.emit('inventory:changed');bus.emit('hp:changed')}
@@ -217,7 +227,14 @@ function fireRanged(weapon){
   World.projectiles.push({kind:'bullet',x:muzzleX,y:muzzleY,vx:Math.cos(ang)*weapon.bulletSpeed,vy:Math.sin(ang)*weapon.bulletSpeed,dmg:weapon.dmg,r:3,life:weapon.range/weapon.bulletSpeed+.1,knock:weapon.knock,hitStop:weapon.hitStop,hitEnemies:new Set()});
   Sound.shot();World.screenShake=Math.max(World.screenShake,.05);spawnMuzzle(muzzleX,muzzleY,ang);
 }
-function startReload(){const w=getCurrentWeapon();if(w.type!=='ranged'||w.mag===undefined)return;if(Player.reloading>0)return;if((Player.ammo[w.id]||0)>=w.mag)return;Player.reloading=w.reload;Player.reloadDuration=w.reload;Sound.reload()}
+function startReload(){
+  const w=getCurrentWeapon();
+  if(w.type!=='ranged'||w.mag===undefined)return;
+  if(Player.reloading>0)return;
+  if((Player.ammo[w.id]||0)>=w.mag)return;
+  if((Player.reserveAmmo[w.id]||0)<=0)return;
+  Player.reloading=w.reload;Player.reloadDuration=w.reload;Sound.reload();
+}
 function screenToWorld(sx,sy){return{x:sx+World.camX,y:sy}}
 function addDamageToEnemy(en,dmg,knockX=0,hitStop=0,isBone=false){en.hp-=dmg;en.hitFlash=.12;if(knockX)en.vx+=knockX;if(hitStop)World.hitStop=Math.max(World.hitStop,hitStop);spawnFloat(en.x,en.y-en.h-8,Math.round(dmg),'#ffd166');if(isBone)Sound.hitBone();else Sound.hitFlesh();if(en.hp<=0)killEnemy(en)}
 function killEnemy(en){
@@ -239,7 +256,7 @@ function updatePlayer(dt){
   const crouchKey=Input.keys.has('s')||Input.keys.has('arrowdown');
   Player.crouching=crouchKey&&Player.onGround;
   let move=0;if(left)move-=1;if(right)move+=1;
-  if(move!==0){Player.facing=move}
+  if(move!==0){Player.facing=move;interactTarget=null}
   const w=getCurrentWeapon();const weight=w.weight||1;const speedMult=weight>1.5?.8:1;
   const speed=(Player.crouching?Player.crouchSpeed:Player.walkSpeed)*speedMult;
   if(move!==0&&!Player.attack.active)Player.vx=lerp(Player.vx,move*speed,1-Math.pow(.0001,dt));
@@ -266,7 +283,19 @@ function updatePlayer(dt){
     }
     if(p>=1)Player.attack.active=false;
   }
-  if(Player.reloading>0){Player.reloading-=dt;if(Player.reloading<=0){const rw=getCurrentWeapon();if(rw.mag!==undefined)Player.ammo[rw.id]=rw.mag;Player.reloading=0;bus.emit('inventory:changed')}}
+  if(Player.reloading>0){
+    Player.reloading-=dt;
+    if(Player.reloading<=0){
+      const rw=getCurrentWeapon();
+      if(rw.mag!==undefined){
+        const need=rw.mag-(Player.ammo[rw.id]||0);
+        const take=Math.min(need,Player.reserveAmmo[rw.id]||0);
+        Player.ammo[rw.id]=(Player.ammo[rw.id]||0)+take;
+        Player.reserveAmmo[rw.id]=(Player.reserveAmmo[rw.id]||0)-take;
+      }
+      Player.reloading=0;bus.emit('inventory:changed');
+    }
+  }
   if(Player.onGround&&Math.abs(Player.vx)>20)Player.anim.walk+=dt*(Math.abs(Player.vx)/60);else Player.anim.walk*=Math.pow(.001,dt);
   Player.anim.idle+=dt;
 }
@@ -377,7 +406,7 @@ function drawSky(){
   const sky=ctx.createLinearGradient(0,0,0,gy);
   sky.addColorStop(0,pal.top);sky.addColorStop(.55,pal.mid);sky.addColorStop(1,pal.bot);
   ctx.fillStyle=sky;ctx.fillRect(0,0,W,gy);
-  const t=(World.time*.02)%1;const arcX=W*(.1+t*.8);const arcY=gy*.25;
+  const arcX=W*.78;const arcY=gy*.22;
   const g=ctx.createRadialGradient(arcX,arcY,6,arcX,arcY,180);
   g.addColorStop(0,'rgba(255,245,200,.7)');g.addColorStop(.3,'rgba(255,224,130,.25)');g.addColorStop(1,'rgba(255,190,90,0)');
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(arcX,arcY,180,0,TAU);ctx.fill();
@@ -595,12 +624,25 @@ function renderInventory(){
     const isActive=Player.slot===i;const div=document.createElement('div');
     div.className='inv-slot'+(isActive?' active':'')+(!w?' empty':'');
     let ammoStr='';
-    if(w&&w.mag!==undefined)ammoStr=`<div class="inv-ammo">${Player.ammo[w.id]||0}</div>`;
+    if(w&&w.mag!==undefined)ammoStr=`<div class="inv-ammo">${Player.ammo[w.id]||0}/${Player.reserveAmmo[w.id]||0}</div>`;
     div.innerHTML=`<div class="inv-key">${keys[i]}</div><div class="inv-icon">${w?w.icon:'·'}</div><div class="inv-name">${w?w.name:'—'}</div>${ammoStr}`;
     div.addEventListener('pointerdown',e=>{e.stopPropagation();selectSlot(i)});
     el.appendChild(div);
   }
+  const food=Player.heldFood?ITEMS[Player.heldFood]:null;
+  const fDiv=document.createElement('div');
+  fDiv.className='inv-slot'+(!food?' empty':'');
+  fDiv.innerHTML=`<div class="inv-key">3</div><div class="inv-icon">${food?food.icon:'·'}</div><div class="inv-name">${food?food.name:'Еда'}</div>`;
+  fDiv.addEventListener('pointerdown',e=>{e.stopPropagation();eatHeldFood()});
+  el.appendChild(fDiv);
+
+  const mDiv=document.createElement('div');
+  mDiv.className='inv-slot'+(Player.medkits<=0?' empty':'');
+  mDiv.innerHTML=`<div class="inv-key">4</div><div class="inv-icon">💊</div><div class="inv-name">Аптечка</div><div class="inv-ammo">${Player.medkits}</div>`;
+  mDiv.addEventListener('pointerdown',e=>{e.stopPropagation();useMedkit()});
+  el.appendChild(mDiv);
 }
+document.getElementById('btnThrow').addEventListener('pointerdown',e=>{e.stopPropagation();throwHeld()});
 bus.on('inventory:changed',renderInventory);
 bus.on('hp:changed',updateHUD);
 bus.on('phone:changed',()=>updateHUD());
@@ -633,6 +675,7 @@ function loop(now){
 // ============================================================
 function startGame(){
   Sound.init();Sound.resume();
+  Input.mouse.justDown=false;Input.mouse.down=false;interactTarget=null;
   document.getElementById('startOverlay').classList.add('hidden');
   World.started=true;World.gold=0;document.getElementById('uiGold').textContent='0';
   World.bag={};document.getElementById('bagCount').textContent='0';
