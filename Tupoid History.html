@@ -1059,16 +1059,7 @@ function renderShop(){
       grid.appendChild(el);
     }
   }
-}const SHOP_BUY=[
-  {id:'watch',kind:'watch',name:'Наручные часы',icon:'⌚',price:45,desc:'Показывают системное время сверху экрана.'},
-  {id:'jacket',kind:'outfit',name:'Куртка',icon:'🧥',price:80,desc:'+40 к макс. HP. В рюкзак → надеть.'},
-  {id:'hat',kind:'outfit',name:'Шапка',icon:'🧢',price:35,desc:'+15 к макс. HP. В рюкзак → надеть.'},
-  {id:'poker',kind:'weapon',name:'Кочерга',icon:'🪝',price:55,desc:'Слот 3. Быстрая, дальняя (урон 22)'},
-  {id:'bat',kind:'weapon',name:'Бита',icon:'🏏',price:70,desc:'Слот 3. Сильный удар (урон 30)'},
-  {id:'crowbar',kind:'weapon',name:'Монтировка',icon:'🪛',price:95,desc:'Слот 3. Очень сильный (урон 34)'},
-  {id:'rifle',kind:'weapon',name:'Автомат',icon:'🔫',price:140,desc:'Слот 1. 30 патронов, авто. 60 в запас.'}
-];
-let shopTab='buy';
+}
 function openShop(){closeBag();document.getElementById('shopOverlay').classList.add('open');World.paused=true;shopTab='buy';document.querySelectorAll('.shop-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab==='buy'));renderShop()}
 function closeShop(){const wasOpen=document.getElementById('shopOverlay').classList.contains('open');document.getElementById('shopOverlay').classList.remove('open');if(wasOpen&&!document.getElementById('bagOverlay').classList.contains('open'))World.paused=false}
 document.getElementById('shopClose').addEventListener('click',closeShop);
