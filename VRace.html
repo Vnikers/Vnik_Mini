@@ -377,49 +377,40 @@ document.addEventListener('visibilitychange', () => {
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 function initAudio() {
-    if (audioCtx) {
-        if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume();
-        return;
-    }
+    if (audioCtx) return;
     try {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AudioContextClass();
-        if (!isMuted && audioCtx.state === 'suspended') audioCtx.resume();
-
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0.65;
+        masterGain.gain.value = 0.3;
         masterGain.connect(audioCtx.destination);
 
-        // Частоты подняты (95 Гц и 190 Гц), чтобы их было слышно на динамиках телефонов и ноутбуков
-        const lowOsc = audioCtx.createOscillator(); lowOsc.type = 'sawtooth'; lowOsc.frequency.value = 95;
-        const midOsc = audioCtx.createOscillator(); midOsc.type = 'triangle'; midOsc.frequency.value = 190;
+        const lowOsc = audioCtx.createOscillator(); lowOsc.type = 'sine'; lowOsc.frequency.value = 55;
+        const midOsc = audioCtx.createOscillator(); midOsc.type = 'triangle'; midOsc.frequency.value = 110;
         const lowGain = audioCtx.createGain(); lowGain.gain.value = 0;
         const midGain = audioCtx.createGain(); midGain.gain.value = 0;
-        const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 650; filter.Q.value = 1.5;
+        const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 400; filter.Q.value = 2;
 
         lowOsc.connect(lowGain); midOsc.connect(midGain);
         lowGain.connect(filter); midGain.connect(filter); filter.connect(masterGain);
         lowOsc.start(); midOsc.start();
         engineNodes = { lowOsc, midOsc, lowGain, midGain, filter };
-    } catch (e) { console.log('Audio not supported', e); }
+    } catch (e) { console.log('Audio not supported'); }
 }
 
 function updateEngineSound() {
-    if (!engineNodes || !audioCtx || isMuted) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-
+    if (!engineNodes || !audioCtx) return;
     const ratio = Math.min(1.4, speed / baseMaxSpeed);
     const isAccelerating = isNitroActive || (!(keys['ArrowDown'] || keys['KeyS']) && speed < getMaxSpeed());
     const boostMult = isNitroActive ? 1.25 : (isAccelerating ? 1.12 : 1.0);
 
-    const freq = (85 + ratio * 110) * (isNitroActive ? 1.18 : 1.0);
-    const vol = (0.08 + Math.min(1, ratio) * 0.14) * boostMult;
+    const freq = (48 + ratio * 75) * (isNitroActive ? 1.15 : 1.0);
+    const vol = (0.035 + Math.min(1, ratio) * 0.07) * boostMult;
 
-    engineNodes.lowOsc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.1);
-    engineNodes.midOsc.frequency.setTargetAtTime(freq * 1.5, audioCtx.currentTime, 0.1);
-    engineNodes.lowGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.08);
-    engineNodes.midGain.gain.setTargetAtTime(vol * 0.5, audioCtx.currentTime, 0.08);
-    engineNodes.filter.frequency.setTargetAtTime(420 + ratio * 750 * boostMult, audioCtx.currentTime, 0.1);
+    engineNodes.lowOsc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.12);
+    engineNodes.midOsc.frequency.setTargetAtTime(freq * 1.5, audioCtx.currentTime, 0.12);
+    engineNodes.lowGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.1);
+    engineNodes.midGain.gain.setTargetAtTime(vol * 0.4, audioCtx.currentTime, 0.1);
+    engineNodes.filter.frequency.setTargetAtTime(260 + ratio * 480 * boostMult, audioCtx.currentTime, 0.12);
 }
 
 function playSteerSound() {
@@ -604,12 +595,7 @@ let trees = [], mountains = [], clouds = [], raindrops = [], enemies = [], parti
 const particlePool = [];
 
 const keys = {};
-window.addEventListener('pointerdown', () => {
-    if (audioCtx && !isMuted && audioCtx.state === 'suspended') audioCtx.resume();
-}, { passive: true });
-
 window.addEventListener('keydown', e => {
-    if (audioCtx && !isMuted && audioCtx.state === 'suspended') audioCtx.resume();
     keys[e.code] = true;
     if (e.code === 'KeyC' && gameState === 'PLAYING') toggleCamera();
     if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
