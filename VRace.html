@@ -26,11 +26,11 @@
     }
 
     #hud {
-        position: absolute; top: 12px; left: 12px; right: 12px;
-        display: none; justify-content: space-between; align-items: center; gap: 6px;
-        font-size: clamp(11px, 2vw, 14px);
-        background: rgba(10, 10, 16, 0.72); backdrop-filter: blur(10px);
-        padding: 8px 14px; border-radius: 12px;
+        position: absolute; top: 10px; left: 10px; right: 10px;
+        display: none; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px;
+        font-size: clamp(11px, 2.2vw, 14px);
+        background: rgba(10, 10, 16, 0.76); backdrop-filter: blur(10px);
+        padding: 8px 12px; border-radius: 12px;
         border: 1px solid rgba(255, 204, 102, 0.28);
         pointer-events: none; z-index: 4;
     }
@@ -212,6 +212,9 @@
         .upgrade-name { font-size: 12px; }
         .upgrade-level { font-size: 10px; }
         .upgrade-btn { padding: 5px 8px; font-size: 11px; min-width: 74px; }
+        #hud { padding: 6px 9px; gap: 4px 8px; font-size: 11px; }
+        #notifications { top: 82px; }
+        #nitroBar { width: 150px; bottom: 26px; height: 11px; }
     }
 </style>
 </head>
@@ -1338,7 +1341,8 @@ function drawEnemies() {
         const y = horizonY + (H-horizonY)*scale;
         const roadW = roadTopWidth + (roadBottomWidth-roadTopWidth)*scale;
         const ex = getRoadCenterAt(scale) + e.x*roadW*(firstPerson ? 0.48 : 0.42);
-        const carScale = (firstPerson ? 0.35 : 0.25) + scale*(firstPerson ? 1.55 : 1.25);
+        const mobileScale = Math.min(1, W / 680);
+        const carScale = ((firstPerson ? 0.32 : 0.22) + scale*(firstPerson ? 1.45 : 1.15)) * (0.62 + 0.38 * mobileScale);
         drawCar(ex, y, carScale, '#000', false, e.color, cars[e.carIndex], e.turnSignal);
     });
 }
@@ -1975,13 +1979,14 @@ function render() {
     const carDef = cars[save.selectedCar];
 
     if (!firstPerson) {
-        const playerScreenX = W/2 + (playerX * W * 0.35);
-        // Подвеска слегка приседает при резком рулении или разгоне с нитро
+        const playerScreenX = W/2 + (playerX * W * 0.38);
+        const mobileScale = Math.min(1, W / 680);
+        const playerScale = 1.35 * (0.62 + 0.38 * mobileScale);
         const squat = Math.abs(wheelAngle) * 4 + (isNitroActive ? 3 : 0);
         ctx.save();
-        ctx.translate(playerScreenX, H - 90 + bounce + squat);
+        ctx.translate(playerScreenX, H - (W < 600 ? 110 : 90) + bounce + squat);
         if (invulnerable > 0 && Math.floor(invulnerable/5) % 2 === 0) ctx.globalAlpha = 0.5;
-        drawCar(0, 0, 1.38, carDef.color, true, null, carDef);
+        drawCar(0, 0, playerScale, carDef.color, true, null, carDef);
         ctx.restore();
     }
     drawPolice();
