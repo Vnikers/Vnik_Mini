@@ -844,11 +844,14 @@ function drawCar(x, y, scale, color, isPlayer, enemyColor, carDef, turnSignal = 
     const def = carDef || cars[0];
     const bodyType = def.body;
 
-    // 1. Перспективный сдвиг (учитываем реальную позицию игрока на дороге)
-    const effectiveX = isPlayer ? (W / 2 + playerX * W * 0.35) : x;
-    const centerBias = (W / 2 - effectiveX) / (W * 0.5);
-    const turnBias = isPlayer ? (steerDir * 10) : (-turnSignal * 12);
-    const shiftX = Math.max(-24, Math.min(24, centerBias * (isPlayer ? 16 : 24) + turnBias));
+    // 1. Перспективный сдвиг (у игрока — строгая симметрия с лёгким доворотом в поворот)
+    let shiftX = 0;
+    if (isPlayer) {
+        shiftX = (wheelAngle * 11) - (playerX * 8);
+    } else {
+        const centerBias = (W / 2 - x) / (W * 0.5);
+        shiftX = Math.max(-26, Math.min(26, centerBias * 24 - turnSignal * 12));
+    }
     const depthY = -24; // глубина корпуса вдаль
     const fScale = 0.76; // сужение передней части в перспективе
 
@@ -1767,9 +1770,9 @@ function render() {
         const playerScreenX = W/2 + (playerX * W * 0.35);
         ctx.save();
         ctx.translate(playerScreenX, H - 90 + bounce);
-        ctx.rotate(carTilt * 0.45);
+        ctx.rotate(carTilt * 0.25);
         if (invulnerable > 0 && Math.floor(invulnerable/5) % 2 === 0) ctx.globalAlpha = 0.5;
-        drawCar(0, 0, 1.4, carDef.color, true, null, carDef);
+        drawCar(0, 0, 1.38, carDef.color, true, null, carDef);
         ctx.restore();
     }
 
