@@ -303,7 +303,29 @@
         <h2>🚔 ПАТРУЛЬ</h2>
         <p id="policeText" style="color:#ffaaaa; font-size:13px; margin:0 0 10px; text-align:center; max-width:480px;"></p>
         <div id="policeQuestions" style="width:100%; max-width:560px; display:flex; flex-direction:column; gap:10px;"></div>
-        <button class="btn btn-back" onclick="resolvePolice(false)" style="margin-top:14px;">СДАТЬСЯ</button>
+        <button id="btnPoliceSurrender" class="btn btn-back" onclick="resolvePolice(false)" style="margin-top:14px;">СДАТЬСЯ</button>
+    </div>
+
+    <div id="stopDialogScreen" class="menu-screen hidden">
+        <h2>🚔 ДОРОЖНЫЙ ПАТРУЛЬ</h2>
+        <p style="color:#ffcccc; font-size:14px; margin:6px 0 14px; text-align:center; max-width:460px; line-height:1.5;">
+            «Инспектор ДПС! Вы полностью остановились на скоростной трассе и создаёте аварийную ситуацию. Так замедлять движение запрещено!»
+        </p>
+        <div class="menu-actions" style="max-width:460px;">
+            <button class="btn" style="border-color:#66ff99; color:#7dffa0;" onclick="handleStopChoice(true)">🤝 Согласиться сотрудничать</button>
+            <button class="btn" style="border-color:#ff5544; color:#ff8877;" onclick="handleStopChoice(false)">🚫 Не вестись</button>
+        </div>
+    </div>
+
+    <div id="jailScreen" class="menu-screen hidden" style="background: rgba(12, 14, 22, 0.78); backdrop-filter: blur(16px);">
+        <h2 style="color:#ff6655;">⏳ ВЫ ОТБЫВАЕТЕ СРОК</h2>
+        <p style="color:#aaaacc; font-size:13px; margin:4px 0 12px; text-align:center; max-width:420px;">
+            За отказ сотрудничать с патрулём при остановке на трассе вам назначен административный арест.
+        </p>
+        <div style="font-size:clamp(36px, 7vw, 54px); font-weight:900; color:#ffcc66; font-variant-numeric:tabular-nums; margin:8px 0;">
+            <span id="jailTimer">60</span> сек.
+        </div>
+        <button id="btnJailContinue" class="btn btn-start hidden" style="max-width:260px;" onclick="finishJail()">ПРОДОЛЖИТЬ</button>
     </div>
 </div>
 
@@ -556,6 +578,8 @@ let lowSpeedTime = 0, lastDeltaTime = 0;
 let overtakeStreak = 0, overtakeStreakTimer = 0;
 let policeCooldown = 0;
 let policeDialogOpen = false;
+let fullStopTimer = 0;
+let jailInterval = null;
 let cameraShake = 0, carTilt = 0;
 let firstPerson = false, wheelAngle = 0;
 
@@ -1618,6 +1642,81 @@ function resolvePolice(success) {
     }
 }
 
+function triggerStopPolice() {
+    policeActive = true;
+    policeTimer = 35; // патруль сразу появляется сзади
+    policePhase = 1;
+    policeDialogOpen = true;
+    playSound('siren');
+
+    // Сбрасываем залипшие клавиши тормоза
+    keys['ArrowDown'] = false;
+    keys['KeyS'] = false;
+
+    setTimeout(() => {
+        if (gameState !== 'PLAYING') return;
+        gameState = 'POLICE';
+        document.getElementById('hud').style.display = 'none';
+        document.getElementById('nitroBar').style.display = 'none';
+        document.getElementById('touchControls').classList.remove('playing');
+        document.getElementById('stopDialogScreen').classList.remove('hidden');
+    }, 650);
+}
+
+function handleStopChoice(cooperate) {
+    document.getElementById('stopDialogScreen').classList.add('hidden');
+    policeDialogOpen = false;
+    policeActive = false;
+    policeTimer = 0;
+    policePhase = 0;
+    policeCooldown = 12;
+
+    if (cooperate) {
+        gameState = 'PLAYING';
+        document.getElementById('hud').style.display = 'flex';
+        document.getElementById('nitroBar').style.display = 'block';
+        document.getElementById('touchControls').classList.add('playing');
+        speed = 50;
+        showNotification('⚠️ Предупреждение: вы обошлись легко!', false, true);
+    } else {
+        startJailTime();
+    }
+}
+
+function startJailTime() {
+    gameState = 'JAIL';
+    let secondsLeft = 60;
+    const timerEl = document.getElementById('jailTimer');
+    const btnCont = document.getElementById('btnJailContinue');
+
+    timerEl.innerText = secondsLeft;
+    btnCont.classList.add('hidden');
+    document.getElementById('jailScreen').classList.remove('hidden');
+
+    if (jailInterval) clearInterval(jailInterval);
+    jailInterval = setInterval(() => {
+        secondsLeft--;
+        timerEl.innerText = Math.max(0, secondsLeft);
+        if (secondsLeft <= 0) {
+            clearInterval(jailInterval);
+            jailInterval = null;
+            btnCont.classList.remove('hidden');
+        }
+    }, 1000);
+}
+   
+function finishJail() {
+    if (jailInterval) { clearInterval(jailInterval); jailInterval = null; }
+    document.getElementById('jailScreen').classList.add('hidden');
+    gameState = 'PLAYING';
+    document.getElementById('hud').style.display = 'flex';
+    document.getElementById('nitroBar').style.display = 'block';
+    document.getElementById('touchControls').classList.add('playing');
+    speed = 50;
+    policeCooldown = 15;
+    showNotification('Срок отбыт. Можете продолжать движение', false, true);
+}
+
 function drawPolice() {
     if (!policeActive) return;
     const horizonY = H*0.33, roadBottomWidth = W*0.85, roadTopWidth = W*0.06, roadCenterX = W/2;
@@ -1676,14 +1775,26 @@ function update(dt) {
     }
 
     if (keys['ArrowDown'] || keys['KeyS']) {
-        speed -= 2 * dt * 60;
+        speed -= 2.4 * dt * 60;
         if (speed < 80) {
             lowSpeedTime += dt;
             if (lowSpeedTime >= 1) { lowSpeedTime = 0; score = Math.max(0, score - 50); multiplier = Math.max(1.0, multiplier - 0.2); }
         } else lowSpeedTime = 0;
+
+        // Если машина полностью остановилась при нажатом тормозе — считаем 1 секунду
+        if (speed <= 1 && !policeActive && !policeDialogOpen && policeCooldown <= 0) {
+            fullStopTimer += dt;
+            if (fullStopTimer >= 1.0) {
+                fullStopTimer = 0;
+                triggerStopPolice();
+            }
+        } else {
+            fullStopTimer = 0;
+        }
     } else if (!policeBrake) {
         speed += accel * dt * 60;
         lowSpeedTime = 0;
+        fullStopTimer = 0;
     }
 
     // Принудительное торможение полицией
@@ -1995,7 +2106,8 @@ function openTrack() {
 }
 
 function backToMenu() {
-    ['mainMenu','garageScreen','upgradeScreen','trackScreen','gameOverScreen','policeScreen'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    if (jailInterval) { clearInterval(jailInterval); jailInterval = null; }
+    ['mainMenu','garageScreen','upgradeScreen','trackScreen','gameOverScreen','policeScreen','stopDialogScreen','jailScreen'].forEach(id => document.getElementById(id).classList.add('hidden'));
     if (pausedInRace) {
         pausedInRace = false;
         gameState = 'PLAYING';
