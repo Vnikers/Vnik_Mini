@@ -167,11 +167,6 @@
 </div></div>
 <div id="letterOverlay"><div class="letter-paper" id="letterPaper"></div></div>
 <div id="traderDialog"><div class="td-name">Торговец</div><div id="traderDialogText"></div></div>
-<div id="bossClicker">
-  <div class="bc-key">ЛКМ</div>
-  <div class="bc-count">0</div>
-  <div class="bc-bar"><div class="bc-bar-fill" id="bossClickerBar"></div></div>
-</div>
 <div id="transitionOverlay"></div>
 <div id="transitionText"></div>
 <div id="startOverlay">
@@ -952,49 +947,8 @@ function updateProjectiles(dt){
   }
 }
 
-// ============================================================
-//  БОСС
-// ============================================================
-function updateBoss(dt){
-  const b=World.boss;if(!b||b.dead)return;
-  b.anim+=dt*2.2;
-  if(b.hitFlash>0)b.hitFlash-=dt;
-  if(Player.onBearHead)return;
-  if(b.state==='walk'){
-    b.x+=b.dir*b.speed*dt;
-    const leftLim=World.loc.width*0.3,rightLim=World.loc.width*0.85;
-    if(b.x<leftLim){b.x=leftLim;b.dir=1}
-    if(b.x>rightLim){b.x=rightLim;b.dir=-1}
-  }
-  // Активация кликера при приближении к дереву с верёвкой
-  if(World.rope&&!World.rope.used&&Math.abs(b.x-World.rope.x)<80&&Player.onRope){
-    // Подсказка
-  }
-}
-// Клик по объектам сцены в босс-локации
-function handleBossClick(){
-  const mw=screenToWorld(Input.mouse.x,Input.mouse.y);
-  const b=World.boss;
-  if(World.rope&&!World.rope.used){
-    const rx=World.rope.x,ry=World.rope.y;
-    if(Math.hypot(mw.x-rx,mw.y-ry)<40&&Math.abs(Player.x-rx)<140&&!Player.onRope&&!Player.onBearHead){
-      Player.onRope=true;Player.x=rx;Player.y=ry;Player.onGround=false;Player.vy=0;Player.vx=0;
-      spawnFloat(rx,ry-20,'На верёвке!','#ffd166');Sound.jump();return;
-    }
-  }
-  for(const p of World.props){
-    if(p.type==='rock'&&Math.hypot(mw.x-(p.x+p.w/2),mw.y-(p.y-p.h/2))<p.w*.6&&Math.abs(Player.x-(p.x+p.w/2))<80&&!Player.onRock){
-      Player.climbing=true;Player.climbT=0;Player.climbTarget={x:p.x+p.w/2,y:p.y-p.h};Player.climbStartX=Player.x;Player.climbStartY=Player.y;Player.vx=0;Player.vy=0;Sound.jump();return;
-    }
-  }
-  if(Player.onBearHead&&b&&!b.dead){
-    const headX=b.x+b.dir*b.w*.32,headY=b.y-95;
-    if(Math.hypot(mw.x-headX,mw.y-headY)<65)clickBoss();
-    return;
-  }
-  if(Player.slot>=0&&Player.slots[Player.slot])startAttack(!Player.onGround);
-}
-
+function updateBoss(dt){}
+function handleBossClick(){}
 function handleLeftClick(){
   if(document.getElementById('bagOverlay').classList.contains('open'))return;
   if(document.getElementById('letterOverlay').classList.contains('open'))return;
@@ -2083,7 +2037,6 @@ function startGame(){
   }
 }
 document.getElementById('btnStart').addEventListener('click',startGame);
-document.getElementById('bossClicker').addEventListener('pointerdown',e=>{e.stopPropagation();if(Player.onBearHead)clickBoss()});
 ['pointerdown','touchstart','keydown'].forEach(evt=>{window.addEventListener(evt,()=>{Sound.init();Sound.resume()},{passive:true,once:true})});
 </script>
 </body>
