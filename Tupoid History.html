@@ -647,31 +647,6 @@ function killEnemy(en){
   World.screenShake=Math.max(World.screenShake,.1);
   const idx=World.enemies.indexOf(en);if(idx>=0)World.enemies.splice(idx,1);
 }
-    const parts = [
-      {type:'rib', yOff:-32, vx:rand(-140,140), vy:rand(-240,-100), size:7},
-      {type:'rib', yOff:-27, vx:rand(-140,140), vy:rand(-220,-90), size:7},
-      {type:'pelvis', yOff:-18, vx:rand(-100,100), vy:rand(-180,-60), size:8},
-      {type:'limb', yOff:-30, vx:rand(-200,-60), vy:rand(-280,-120), size:9},
-      {type:'limb', yOff:-30, vx:rand(60,200), vy:rand(-280,-120), size:9},
-      {type:'limb', yOff:-10, vx:rand(-150,-40), vy:rand(-160,-40), size:8},
-      {type:'limb', yOff:-10, vx:rand(40,150), vy:rand(-160,-40), size:8}
-    ];
-    for(const pt of parts){
-      World.bones.push({
-        x:en.x+rand(-6,6), y:en.y+pt.yOff,
-        vx:pt.vx, vy:pt.vy, rot:rand(0,TAU), vr:rand(-14,14),
-        life:3.2, maxLife:3.2, size:pt.size, partType:pt.type
-      });
-    }
-  }
-  if(t.hasHead){
-    World.skullPickups.push({kind:'skull',x:en.x,y:en.y-en.h,vx:rand(-150,150),vy:-320,rot:0,vr:rand(-12,12),life:40,r:11,onGround:false});
-  }else if(en.typeId==='spider'){
-    World.skullPickups.push({kind:'venom_gland',x:en.x,y:en.y-14,vx:rand(-110,110),vy:-260,rot:0,vr:rand(-8,8),life:40,r:10,onGround:false});
-  }
-  World.screenShake=Math.max(World.screenShake,.1);
-  const idx=World.enemies.indexOf(en);if(idx>=0)World.enemies.splice(idx,1);
-}
 function spawnFloat(x,y,text,color){World.floatTexts.push({x,y,text:String(text),color,life:.9,maxLife:.9})}
 function spawnMuzzle(x,y,ang){for(let i=0;i<6;i++){const a=ang+(Math.random()-.5)*.9;World.particles.push({x,y,vx:Math.cos(a)*rand(60,220),vy:Math.sin(a)*rand(60,220),life:.14,maxLife:.14,color:'#ffd166',size:2.5})}}
 function spawnHit(x,y,color='#d90429'){for(let i=0;i<8;i++)World.particles.push({x,y,vx:rand(-180,180),vy:rand(-220,40),life:.35,maxLife:.35,color,size:3,gravity:true})}
@@ -841,24 +816,6 @@ function updateEnemy(en,dt){
           en.state='recover';en.stateT=0;
         }
       }
-      break;
-    case 'attack':
-      if(!t.ranged&&!en.hitDone&&en.stateT>=.06){
-        en.hitDone=true;
-        const curDist=Math.abs(Player.x-en.x);
-        const dyOk=Math.abs((Player.y-Player.h*.5)-(en.y-en.h*.5))<65;
-        if(curDist<=t.attackRange+6&&dyOk){
-          damagePlayer(t.dmg,en.x);
-          if(en.typeId==='zombie'){
-            for(let k=0;k<12;k++)World.particles.push({x:Player.x+rand(-12,12),y:Player.y-28+rand(-12,12),vx:rand(-120,120),vy:rand(-120,20),life:.6,maxLife:.6,color:'#80ed99',size:4});
-          }
-        }
-      }
-      if(en.stateT>=.16){en.state='recover';en.stateT=0}
-      break;
-    case 'recover':if(en.stateT>=t.attackCooldown-t.windup){en.state='walk';en.stateT=0}break;
-  }
-}
       break;
     case 'attack':
       if(!t.ranged&&!en.hitDone&&en.stateT>=.06){
@@ -1079,53 +1036,229 @@ document.getElementById('bagClose').addEventListener('click',closeBag);
 document.getElementById('bagOverlay').addEventListener('pointerdown',e=>{if(e.target===document.getElementById('bagOverlay'))closeBag()});
 document.getElementById('btnBag').addEventListener('pointerdown',e=>{e.stopPropagation();toggleBag()});
 document.getElementById('bagReset').addEventListener('click',()=>{if(!confirm('Начать заново? Сохранение будет удалено.'))return;clearSave();World.gold=0;World.bag={};resetPlayer();loadLocation('morning');bus.emit('inventory:changed');bus.emit('hp:changed');bus.emit('bag:changed');closeBag()});
-  const bodyTop = h-44+crouchShift*.3;
-  if(Player.outfit.jacket){
-    ctx.fillStyle='#6f3718';
-    ctx.beginPath();ctx.roundRect?ctx.roundRect(-13.5,bodyTop,27,28,6):ctx.rect(-13.5,bodyTop,27,28);ctx.fill();
-    ctx.strokeStyle='#3d1c0a';ctx.lineWidth=1.5;ctx.stroke();
-    ctx.fillStyle='#e9d8a6';
-    ctx.beginPath();ctx.moveTo(-9,bodyTop);ctx.lineTo(0,bodyTop+6);ctx.lineTo(9,bodyTop);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#ffd166';ctx.fillRect(-1,bodyTop+5,2,21);
-    ctx.fillStyle='#2b1708';ctx.fillRect(-13,bodyTop+21,26,3.5);
-    ctx.fillStyle='#c9a227';ctx.fillRect(2*s-2,bodyTop+20.5,4,4.5);
-  } else {
-    ctx.fillStyle='#3a3f5c';
-    ctx.beginPath();ctx.roundRect?ctx.roundRect(-13,bodyTop,26,28,6):ctx.rect(-13,bodyTop,26,28);ctx.fill();
-    ctx.fillStyle='#2a2f48';ctx.fillRect(-2,bodyTop+2,4,22);
+function equipOutfit(id){
+  const info=OUTFIT_ITEMS[id];if(!info)return;
+  if((World.bag[id]||0)<=0)return;
+  if(Player.outfit[info.slot]){
+    const prevId = typeof Player.outfit[info.slot]==='string' ? Player.outfit[info.slot] : (info.slot==='jacket'?'jacket':'hat');
+    addToBag(prevId,1);
   }
-  ctx.fillStyle='#1b1d28';ctx.fillRect(7*s-(s>0?0:6),h-34+crouchShift*.3,6,9);
-  ctx.fillStyle=Player.phoneOn?'#06d6a0':'#2a2d3a';ctx.fillRect(8*s-(s>0?0:6),h-33+crouchShift*.3,4,6);
-  const headY=h-52+crouchShift*.3+(Player.crouching?4:0);
-  ctx.save();ctx.translate(0,headY+8);ctx.rotate(-Player.anim.ragdoll*0.35+pickupRatio*s*0.18);
-  ctx.fillStyle='#e8b48a';ctx.fillRect(-3,-2,6,6);
-  ctx.fillStyle='#f0c39b';ctx.beginPath();ctx.arc(0,-6,9,0,TAU);ctx.fill();
+  removeFromBag(id,1);
+  Player.outfit[info.slot]=id;
+  recomputeMaxHp();
+  Sound.pickup();
+  spawnFloat(Player.x,Player.y-Player.h-20,'Надето: '+info.name,'#06d6a0');
+  bus.emit('inventory:changed');bus.emit('hp:changed');renderBag();
+}
+function unequipOutfit(slot){
+  if(!Player.outfit[slot])return;
+  const prevId = typeof Player.outfit[slot]==='string' ? Player.outfit[slot] : (slot==='jacket'?'jacket':'hat');
+  Player.outfit[slot]=false;
+  addToBag(prevId,1);
+  recomputeMaxHp();
+  Sound.pickup();
+  spawnFloat(Player.x,Player.y-Player.h-20,'Снято в рюкзак','#ffd166');
+  bus.emit('inventory:changed');bus.emit('hp:changed');renderBag();
+}
+function getBonusDamage(){
+  const headId = typeof Player.outfit.hat==='string' ? Player.outfit.hat : (Player.outfit.hat?'hat':null);
+  return (headId && OUTFIT_ITEMS[headId]) ? (OUTFIT_ITEMS[headId].bonusDmg||0) : 0;
+}
+function recomputeMaxHp(){
+  let bonus=0;
+  if(Player.outfit.jacket) bonus+=OUTFIT_ITEMS.jacket.bonusHp;
+  const headId = typeof Player.outfit.hat==='string' ? Player.outfit.hat : (Player.outfit.hat?'hat':null);
+  if(headId && OUTFIT_ITEMS[headId]) bonus+=OUTFIT_ITEMS[headId].bonusHp;
+  const oldMax=Player.maxHp;
+  Player.maxHp=Player.baseMaxHp+bonus;
+  if(Player.hp>Player.maxHp)Player.hp=Player.maxHp;
+  if(Player.maxHp>oldMax)Player.hp+=Player.maxHp-oldMax;
+  bus.emit('hp:changed');
+}
+function renderBag(){
+  const grid=document.getElementById('bagGrid');grid.innerHTML='';
+  document.getElementById('bagGold').textContent=String(World.gold);
+  const ids=Object.keys(World.bag).filter(id=>World.bag[id]>0);
+  if(ids.length===0){
+    grid.innerHTML='<div style="grid-column:1/-1; text-align:center; color:#b8a070; padding:20px; font-size:13px;">Сумка пуста.</div>';
+    document.getElementById('bagCount').textContent='0';
+  } else {
+    document.getElementById('bagCount').textContent=String(bagTotal());
+    for(const id of ids){
+      const info=BAG_ITEMS[id]||{name:id,icon:'?',sell:0};
+      const qty=World.bag[id];
+      const isOutfit=!!OUTFIT_ITEMS[id];
+      const isWeapon=!!info.isWeapon;
+      const el=document.createElement('div');el.className='bag-slot';
+      const subTag = isOutfit ? '<br>▸ надеть' : (isWeapon ? '<br>▸ в слот' : '');
+      el.innerHTML=`<div class="bs-qty">${qty}</div><div class="bs-icon">${info.icon}</div><div class="bs-name">${info.name}${subTag}</div>${info.sell>0?`<div class="bs-sell">${info.sell}🪙</div>`:''}`;
+      el.title=`${info.name}${info.sell>0?` — ${info.sell}🪙`:''}`;
+      if(id==='venom_gland' || isWeapon){
+        el.draggable=true;
+        el.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',id));
+      }
+      el.addEventListener('click',()=>{
+        if(isOutfit){equipOutfit(id);return}
+        if(isWeapon){
+          if(MELEE_IDS.includes(id)){
+            if(Player.meleeWeapon && Player.meleeWeapon!==id) addToBag(Player.meleeWeapon,1);
+            Player.meleeOwned=[id];
+            Player.meleeWeapon=id;
+            Player.slots[2]='melee';
+            removeFromBag(id,1);
+            selectSlot(2);
+          } else {
+            const targetIdx = id==='rifle'?0:1;
+            const prevW = Player.slots[targetIdx];
+            if(prevW && prevW!==id) addToBag(prevW,1);
+            removeFromBag(id,1);
+            addWeapon(id);
+          }
+          Sound.pickup();renderBag();return;
+        }
+        if(id==='letter'){openLetter(0);return}
+        if(id==='document'){openLetter(2);return}
+        if(ITEMS[id]){
+          if(Player.hp>=Player.maxHp){spawnFloat(Player.x,Player.y-Player.h-20,'Здоровье полное','#ffd166');return}
+          removeFromBag(id,1);Player.hp=Math.min(Player.maxHp,Player.hp+ITEMS[id].heal);Sound.eat();
+          spawnFloat(Player.x,Player.y-Player.h-20,`+${ITEMS[id].heal} ❤️`,'#06d6a0');bus.emit('hp:changed');renderBag();return;
+        }
+        if(id==='venom_gland'){
+          if(!Player.meleeOwned.includes('knife')){spawnFloat(Player.x,Player.y-Player.h-20,'Нужен нож в слоте 3','#ff9a9a');return}
+          if(Player.poisonedKnife){spawnFloat(Player.x,Player.y-Player.h-20,'Нож уже отравлен','#39ff14');return}
+          removeFromBag('venom_gland',1);Player.poisonedKnife=true;Sound.pickup();
+          spawnFloat(Player.x,Player.y-Player.h-20,'🧪 Нож промазан ядом!','#39ff14');bus.emit('inventory:changed');renderBag();return;
+        }
+        spawnFloat(Player.x,Player.y-Player.h-20,info.name,'#ffd166');
+      });
+      grid.appendChild(el);
+    }
+  }
+  const cs=document.getElementById('charSlots');cs.innerHTML='';
+  const jWorn=Player.outfit.jacket;
+  const hId=typeof Player.outfit.hat==='string'?Player.outfit.hat:(Player.outfit.hat?'hat':null);
+  const hInfo=hId?OUTFIT_ITEMS[hId]:null;
+  const slots=[
+    {key:'jacket',label:'Тело',icon:'🧥',name:'+50 HP',worn:!!jWorn},
+    {key:'hat',label:'Голова',icon:hInfo?hInfo.icon:'🧢',name:hInfo?(hInfo.bonusDmg?`+${hInfo.bonusHp}HP +${hInfo.bonusDmg}ATK`:`+${hInfo.bonusHp} HP`):'пусто',worn:!!hInfo}
+  ];
+  for(const it of slots){
+    const div=document.createElement('div');div.className='char-slot'+(it.worn?' filled':'');
+    div.innerHTML=`<div class="cs-label">${it.label}</div><div class="cs-icon">${it.worn?it.icon:'·'}</div><div class="cs-name">${it.worn?it.name:'пусто'}</div>`;
+    div.addEventListener('click',()=>{if(it.worn)unequipOutfit(it.key)});
+    cs.appendChild(div);
+  }
+}
+bus.on('bag:changed',()=>{document.getElementById('bagCount').textContent=String(bagTotal());if(document.getElementById('bagOverlay').classList.contains('open'))renderBag()});
 
-  const headEquip = typeof Player.outfit.hat==='string' ? Player.outfit.hat : (Player.outfit.hat?'hat':null);
-  if(headEquip==='helmet'){
-    ctx.fillStyle='#386641';
-    ctx.beginPath();ctx.arc(0,-9,11,Math.PI,0);ctx.fill();
-    ctx.fillRect(-11.5,-10,23,2.5);
-    ctx.strokeStyle='#6a994e';ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.arc(-2,-11,6,Math.PI*1.1,Math.PI*1.6);ctx.stroke();
-    ctx.strokeStyle='#2b1d0e';ctx.lineWidth=1.4;
-    ctx.beginPath();ctx.moveTo(-6,-8);ctx.lineTo(-4,2);ctx.lineTo(4,2);ctx.lineTo(6,-8);ctx.stroke();
-  } else if(headEquip==='hat'){
-    ctx.fillStyle='#d62828';
-    ctx.beginPath();ctx.arc(0,-9.5,9.6,Math.PI,0);ctx.fill();
-    ctx.fillStyle='#f77f00';
-    ctx.fillRect(-9.5,-10.5,19,2);
-    ctx.fillStyle='#9e1b1b';
-    ctx.beginPath();
-    ctx.moveTo(2*s,-9.5);
-    ctx.lineTo(16*s,-8);
-    ctx.lineTo(14*s,-6.5);
-    ctx.lineTo(2*s,-7.5);
-    ctx.closePath();
-    ctx.fill();
-  } else {
-    ctx.fillStyle='#3a2418';ctx.beginPath();ctx.arc(0,-10,9.5,Math.PI,0);ctx.fill();
-  }
+// ============================================================
+//  ПИСЬМА
+// ============================================================
+function openLetter(id){
+  const L=LETTERS[id%LETTERS.length];const paper=document.getElementById('letterPaper');
+  const sigHtml=L.sig?`<div class="sig">${L.sig}</div>`:'';const subHtml=L.sub?`<div class="sub">${L.sub}</div>`:'';
+  paper.innerHTML=`<h1>${L.title}</h1>${subHtml}<div class="body">${L.body}</div><div class="sign">${L.sign}</div>${sigHtml}
+    <div class="btn-row"><button class="btn" onclick="window.__closeLetter()">Закрыть</button><button class="btn trash" onclick="window.__trashLetter()">🗑 Выкинуть</button></div>`;
+  document.getElementById('letterOverlay').classList.add('open');
+}
+function closeLetter(){document.getElementById('letterOverlay').classList.remove('open')}
+function trashLetter(){if((World.bag.letter||0)>0){removeFromBag('letter',1);Sound.pickup();spawnFloat(Player.x,Player.y-Player.h-20,'Письмо выброшено','#ffd166');bus.emit('bag:changed')}closeLetter()}
+window.__closeLetter=closeLetter;window.__trashLetter=trashLetter;
+document.getElementById('letterOverlay').addEventListener('pointerdown',e=>{if(e.target===document.getElementById('letterOverlay'))closeLetter()});
+
+// ============================================================
+//  ЛАВКА
+// ============================================================
+const SHOP_BUY=[
+  {id:'jacket',kind:'outfit',name:'Куртка',icon:'🧥',price:75,desc:'+50 к макс. HP. В рюкзак → надеть.'},
+  {id:'hat',kind:'outfit',name:'Кепка',icon:'🧢',price:50,desc:'+25 к макс. HP. В рюкзак → надеть.'},
+  {id:'helmet',kind:'outfit',name:'Каска',icon:'🪖',price:200,desc:'+90 HP и +15 к атаке. В рюкзак → надеть.'},
+  {id:'poker',kind:'weapon',name:'Кочерга',icon:'🪝',price:55,desc:'В рюкзак. Дальний удар (урон 22)'},
+  {id:'bat',kind:'weapon',name:'Бита',icon:'🏏',price:70,desc:'В рюкзак. Сильный удар (урон 30)'},
+  {id:'crowbar',kind:'weapon',name:'Ломик',icon:'🪛',price:95,desc:'В рюкзак. Мощный удар (урон 34)'},
+  {id:'rifle',kind:'weapon',name:'Автомат',icon:'🔫',price:140,desc:'В рюкзак. 30 патр. + 60 в запас.'}
+];
+let shopTab='buy';
+function openShop(){closeBag();document.getElementById('shopOverlay').classList.add('open');World.paused=true;shopTab='buy';document.querySelectorAll('.shop-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab==='buy'));renderShop()}
+function closeShop(){const wasOpen=document.getElementById('shopOverlay').classList.contains('open');document.getElementById('shopOverlay').classList.remove('open');if(wasOpen&&!document.getElementById('bagOverlay').classList.contains('open'))World.paused=false}
+document.getElementById('shopClose').addEventListener('click',closeShop);
+document.getElementById('shopOverlay').addEventListener('pointerdown',e=>{if(e.target===document.getElementById('shopOverlay'))closeShop()});
+document.querySelectorAll('.shop-tab').forEach(t=>t.addEventListener('click',()=>{shopTab=t.dataset.tab;document.querySelectorAll('.shop-tab').forEach(x=>x.classList.toggle('active',x===t));renderShop()}));
+function renderShop(){
+  document.getElementById('shopGold').textContent=String(World.gold);
+  const grid=document.getElementById('shopGrid');grid.innerHTML='';
+  if(shopTab==='buy'){
+    for(const it of SHOP_BUY){
+      let owned=false;
+      if(it.kind==='outfit') owned = (Player.outfit[it.slot]===it.id) || (World.bag[it.id]>0);
+      else if(it.kind==='weapon') owned = (World.bag[it.id]>0) || Player.slots.includes(it.id) || Player.meleeOwned.includes(it.id);
+      const el=document.createElement('div');el.className='shop-item'+(owned?' owned':'');
+      el.innerHTML=`<div class="si-icon">${it.icon}</div><div class="si-name">${it.name}</div><div class="si-desc">${it.desc}</div><div class="si-price">${owned?'✓ в наличии':it.price+' 🪙'}</div>`;
+el.addEventListener('click',()=>{
+if(owned)return;
+if(World.gold<it.price){spawnFloat(Player.x,Player.y-Player.h-20,'Мало монет','#ef476f');return}
+World.gold-=it.price;
+addToBag(it.id,1);
+if(it.id==='rifle') Player.reserveAmmo.rifle=(Player.reserveAmmo.rifle||0)+60;
+spawnFloat(Player.x,Player.y-Player.h-20,'+ '+it.name+' (в рюкзак)','#06d6a0');
+Sound.buy();renderShop();renderBag();
+});
+grid.appendChild(el);
+}
+}else{
+const ids=Object.keys(World.bag).filter(id=>World.bag[id]>0&&BAG_ITEMS[id]&&BAG_ITEMS[id].sell>0);
+if(ids.length===0){grid.innerHTML='Нет предметов для продажи.';return}
+for(const id of ids){const info=BAG_ITEMS[id];const qty=World.bag[id];const el=document.createElement('div');el.className='shop-item';el.innerHTML=<div class="si-icon">${info.icon}</div><div class="si-name">${info.name} ×${qty}</div><div class="si-desc">Продать за ${info.sell} 🪙 / шт.</div><div class="si-price">Продать всё: ${info.sell*qty} 🪙</div>;el.addEventListener('click',()=>{World.gold+=info.sell*qty;delete World.bag[id];Sound.coin();spawnFloat(Player.x,Player.y-Player.h-20,+${info.sell*qty} 🪙,'#ffd166');bus.emit('bag:changed');renderShop();renderBag()});grid.appendChild(el)}
+}
+}
+// ============================================================
+//  HUD
+// ============================================================
+function updateHUD(){const pct=clamp(Player.hp/Player.maxHp,0,1);const fill=document.getElementById('uiHpFill');fill.style.width=(pct*100)+'%';fill.style.background=pct<.3?'#ef476f':pct<.6?'#ffd166':'linear-gradient(90deg,#ef476f,#06d6a0)';document.getElementById('uiHpText').textContent=${Math.max(0,Math.ceil(Player.hp))}/${Player.maxHp}}
+function renderInventory(){
+const el=document.getElementById('inventory');el.innerHTML='';
+const keys=['1','2','3','4'];
+for(let i=0;i<4;i++){
+const wid=Player.slots[i];let w=null;if(wid==='melee')w=WEAPONS[Player.meleeWeapon||'fists'];else if(wid)w=WEAPONS[wid];
+const isActive=Player.slot===i;const div=document.createElement('div');div.className='inv-slot'+(isActive?' active':'')+(!w?' empty':'');
+let ammoStr='';if(w&&w.mag!==undefined)ammoStr=<div class="inv-ammo">${Player.ammo[w.id]||0}/${Player.reserveAmmo[w.id]||0}</div>;else if(w&&w.type==='throwable')ammoStr=<div class="inv-ammo">${Player.ammo[w.id]||0}</div>;
+const isPoisonedSlot=(i===2&&w&&w.id==='knife'&&Player.poisonedKnife);
+if(isPoisonedSlot)div.style.borderColor='#39ff14';
+div.innerHTML=<div class="inv-key">${keys[i]}</div><div class="inv-icon">${w?w.icon:'·'}${isPoisonedSlot?'🧪':''}</div><div class="inv-name">${isPoisonedSlot?'Яд. нож':w?w.name:'—'}</div>${ammoStr};
+if(i===2){
+div.addEventListener('dragover',e=>e.preventDefault());
+div.addEventListener('drop',e=>{
+e.preventDefault();
+if(e.dataTransfer.getData('text/plain')==='venom_gland'&&Player.meleeOwned.includes('knife')&&!Player.poisonedKnife){
+removeFromBag('venom_gland',1);Player.poisonedKnife=true;Sound.pickup();
+spawnFloat(Player.x,Player.y-Player.h-20,'🧪 Нож промазан ядом!','#39ff14');bus.emit('inventory:changed');
+}
+});
+}
+div.addEventListener('pointerdown',e=>{e.stopPropagation();selectSlot(i)});el.appendChild(div);
+}
+const mDiv=document.createElement('div');mDiv.className='inv-slot small'+(Player.medkits<=0?' empty':'');mDiv.innerHTML=<div class="inv-key">E</div><div class="inv-icon">💊</div><div class="inv-ammo">${Player.medkits}</div>;mDiv.title='Аптечка (E)';mDiv.addEventListener('pointerdown',e=>{e.stopPropagation();useMedkit()});el.appendChild(mDiv);
+}
+bus.on('inventory:changed',renderInventory);
+bus.on('hp:changed',updateHUD);
+bus.on('player:died',()=>{
+if(!World.started)return;
+World.started=false;
+Sound.toggleMusic(false);
+spawnFloat(Player.x,Player.y-Player.h-30,'💀 Вы погибли — вещи сохранены','#ef476f');
+setTimeout(()=>{
+Player.x=160;Player.y=groundY();Player.vx=0;Player.vy=0;
+Player.onGround=true;Player.crouching=false;Player.grabbedBy=null;Player.grabClicks=0;
+Player.attack.active=false;Player.reloading=0;
+recomputeMaxHp();
+Player.hp=Player.maxHp;
+loadLocation(World.locId);
+World.started=true;
+bus.emit('inventory:changed');
+bus.emit('hp:changed');
+saveGame();
+},1200);
+});
 
 // ============================================================
 //  ОТРИСОВКА ФОНА
@@ -1763,9 +1896,6 @@ function startGame(){
   Sound.startAmbient();
   Input.mouse.justDown=false;
   Input.mouse.down=false;
-  const startOv = document.getElementById('startOverlay');
-  startOv.classList.add('hidden');
-  startOv.style.display = 'none';
   const startOv = document.getElementById('startOverlay');
   startOv.classList.add('hidden');
   startOv.style.display = 'none';
