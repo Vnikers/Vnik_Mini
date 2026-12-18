@@ -844,16 +844,18 @@ function drawCar(x, y, scale, color, isPlayer, enemyColor, carDef, turnSignal = 
     const def = carDef || cars[0];
     const bodyType = def.body;
 
-    // 1. Перспективный сдвиг (у игрока — строгая симметрия с лёгким доворотом в поворот)
+    // 1. Перспективный сдвиг: у игрока строгий центр + лёгкий доворот при рулении
     let shiftX = 0;
+    let depthY = -20;
+    let fScale = 0.82;
     if (isPlayer) {
-        shiftX = (wheelAngle * 11) - (playerX * 8);
+        shiftX = wheelAngle * 7;
+        depthY = -17;
+        fScale = 0.84;
     } else {
         const centerBias = (W / 2 - x) / (W * 0.5);
-        shiftX = Math.max(-26, Math.min(26, centerBias * 24 - turnSignal * 12));
+        shiftX = Math.max(-24, Math.min(24, centerBias * 22 - turnSignal * 10));
     }
-    const depthY = -24; // глубина корпуса вдаль
-    const fScale = 0.76; // сужение передней части в перспективе
 
     let w = 48, roofH = 18, topY = -24;
     if (bodyType === 'coupe')  { w = 47; roofH = 16; topY = -22; }
@@ -1303,90 +1305,148 @@ function drawEnemies() {
 function drawCockpit() {
     const carDef = cars[save.selectedCar];
     const isMobile = W < 700;
-    const dashH = isMobile ? H * 0.21 : H * 0.22;
+    const dashH = isMobile ? H * 0.19 : H * 0.21;
     const dashTop = H - dashH;
-    const steerShift = wheelAngle * 14;
+    const steerShift = wheelAngle * 10;
 
     ctx.save();
 
-    // 1. Низкий спортивный капот (эффект низкой посадки)
-    const hoodPeak = dashTop - H * 0.028;
+    // 1. Тонкий стеклянный блик на лобовом стекле (создаёт ощущение стекла без закрытия обзора)
+    const glassSheen = ctx.createLinearGradient(0, 0, W * 0.65, H * 0.7);
+    glassSheen.addColorStop(0, 'rgba(170, 215, 255, 0.06)');
+    glassSheen.addColorStop(0.35, 'rgba(255, 255, 255, 0.02)');
+    glassSheen.addColorStop(0.5, 'rgba(170, 215, 255, 0.05)');
+    glassSheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = glassSheen;
+    ctx.fillRect(0, 0, W, dashTop);
+
+    // Диагональная полоса-отблеск на стекле
     ctx.beginPath();
-    ctx.moveTo(W * 0.20 - steerShift * 0.5, dashTop + 14);
-    ctx.quadraticCurveTo(W * 0.32 - steerShift * 0.3, hoodPeak, W * 0.50 - steerShift * 0.25, hoodPeak - 3);
-    ctx.quadraticCurveTo(W * 0.68 - steerShift * 0.3, hoodPeak, W * 0.80 - steerShift * 0.5, dashTop + 14);
+    ctx.moveTo(W * 0.14, 0);
+    ctx.lineTo(W * 0.23, 0);
+    ctx.lineTo(W * 0.09, dashTop);
+    ctx.lineTo(W * 0.03, dashTop);
     ctx.closePath();
-    const hoodGrad = ctx.createLinearGradient(0, hoodPeak - 4, 0, dashTop + 14);
+    ctx.fillStyle = 'rgba(200, 230, 255, 0.045)';
+    ctx.fill();
+
+    // 2. Едва заметный, низкий спортивный капот (посадка прямо над асфальтом)
+    const hoodTop = dashTop - H * 0.018;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.24 - steerShift * 0.4, dashTop + 12);
+    ctx.quadraticCurveTo(W * 0.50 - steerShift * 0.2, hoodTop - 4, W * 0.76 - steerShift * 0.4, dashTop + 12);
+    ctx.closePath();
+    const hoodGrad = ctx.createLinearGradient(0, hoodTop - 4, 0, dashTop + 12);
     hoodGrad.addColorStop(0, carDef.color);
-    hoodGrad.addColorStop(1, '#09090d');
+    hoodGrad.addColorStop(1, '#08080c');
     ctx.fillStyle = hoodGrad;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.lineWidth = 1;
     ctx.stroke();
 
-    ctx.fillStyle = '#0b0b10';
+    // 3. Рабочие дворники во время дождя (или одиночный взмах при включении)
+    const weather = weathers[save.selectedWeather];
+    if (weather && weather.id === 'rain') {
+        const wiperCycle = (Date.now() * 0.0045) % (Math.PI * 2);
+        // Плавный взмах туда-обратно
+        const swing = Math.sin(wiperCycle);
+        const angle = -0.25 + swing * 0.85;
+        const wiperLen = Math.min(W * 0.26, H * 0.36);
+
+        [W * 0.34, W * 0.62].forEach(pivotX => {
+            const pivotY = dashTop + 6;
+            ctx.save();
+            ctx.translate(pivotX, pivotY);
+            ctx.rotate(angle);
+
+            // Поводок дворника
+            ctx.strokeStyle = '#15151a';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-wiperLen * 0.15, -wiperLen);
+            ctx.stroke();
+
+            // Резиновая щётка
+            ctx.strokeStyle = '#2a2a34';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-wiperLen * 0.28, -wiperLen * 0.68);
+            ctx.lineTo(-wiperLen * 0.05, -wiperLen * 1.05);
+            ctx.stroke();
+
+            ctx.restore();
+        });
+    }
+
+    // 4. Аккуратные, тонкие стойки по самым углам экрана (не перекрывают обзор!)
+    ctx.fillStyle = 'rgba(10, 10, 15, 0.88)';
     ctx.beginPath();
-    ctx.moveTo(0, 0); ctx.lineTo(W * 0.07, 0); ctx.lineTo(W * 0.02, H); ctx.lineTo(0, H);
+    ctx.moveTo(0, 0); ctx.lineTo(W * 0.025, 0); ctx.lineTo(0, H * 0.65);
     ctx.closePath(); ctx.fill();
 
     ctx.beginPath();
-    ctx.moveTo(W, 0); ctx.lineTo(W * 0.93, 0); ctx.lineTo(W * 0.98, H); ctx.lineTo(W, H);
+    ctx.moveTo(W, 0); ctx.lineTo(W * 0.975, 0); ctx.lineTo(W, H * 0.65);
     ctx.closePath(); ctx.fill();
 
-    const mw = isMobile ? 96 : 130, mh = isMobile ? 24 : 30;
-    ctx.fillStyle = '#14141c';
-    ctx.strokeStyle = '#333';
-    ctx.lineWidth = 2;
+    // 5. Салонное зеркало заднего вида (компактное, в самом верху)
+    const mw = isMobile ? 84 : 112, mh = isMobile ? 20 : 25;
+    ctx.fillStyle = '#12121a';
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(W/2 - mw/2, 10, mw, mh, 6);
-    else ctx.rect(W/2 - mw/2, 10, mw, mh);
+    if (ctx.roundRect) ctx.roundRect(W/2 - mw/2, 8, mw, mh, 6);
+    else ctx.rect(W/2 - mw/2, 8, mw, mh);
     ctx.fill(); ctx.stroke();
 
     if (policeActive) {
         const flash = Math.sin(Date.now() * 0.025) > 0;
-        ctx.fillStyle = flash ? 'rgba(255, 30, 30, 0.75)' : 'rgba(30, 100, 255, 0.75)';
-        ctx.fillRect(W/2 - mw/2 + 4, 14, mw - 8, mh - 8);
+        ctx.fillStyle = flash ? 'rgba(255, 30, 30, 0.85)' : 'rgba(30, 100, 255, 0.85)';
+        ctx.fillRect(W/2 - mw/2 + 3, 11, mw - 6, mh - 6);
     } else {
-        ctx.fillStyle = '#1f2636';
-        ctx.fillRect(W/2 - mw/2 + 4, 14, mw - 8, mh - 8);
+        ctx.fillStyle = '#1b2230';
+        ctx.fillRect(W/2 - mw/2 + 3, 11, mw - 6, mh - 6);
     }
 
+    // 6. Низкое спортивное торпедо
     ctx.beginPath();
-    ctx.moveTo(0, dashTop + 18);
-    ctx.quadraticCurveTo(W * 0.35, dashTop - 18, W * 0.72, dashTop + 6);
-    ctx.lineTo(W, dashTop + 20);
+    ctx.moveTo(0, dashTop + 16);
+    ctx.quadraticCurveTo(W * 0.38, dashTop - 12, W * 0.72, dashTop + 8);
+    ctx.lineTo(W, dashTop + 18);
     ctx.lineTo(W, H);
     ctx.lineTo(0, H);
     ctx.closePath();
-    const dashGrad = ctx.createLinearGradient(0, dashTop - 18, 0, H);
-    dashGrad.addColorStop(0, '#1e1e26');
-    dashGrad.addColorStop(0.25, '#121218');
-    dashGrad.addColorStop(1, '#07070a');
+    const dashGrad = ctx.createLinearGradient(0, dashTop - 12, 0, H);
+    dashGrad.addColorStop(0, '#1c1c24');
+    dashGrad.addColorStop(0.3, '#101016');
+    dashGrad.addColorStop(1, '#060609');
     ctx.fillStyle = dashGrad;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,204,102,0.22)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255,204,102,0.25)';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
 
+    // 7. Приборная панель и спортивный руль
     const wheelX = isMobile ? W * 0.5 : W * 0.36;
-    const wheelY = H - dashH * 0.32;
-    const gaugeY = dashTop + dashH * 0.26;
+    const wheelY = H - dashH * 0.25;
+    const gaugeY = dashTop + dashH * 0.24;
 
-    ctx.fillStyle = '#09090d';
+    ctx.fillStyle = '#08080c';
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(wheelX - 58, gaugeY - 18, 116, 36, 8);
-    else ctx.rect(wheelX - 58, gaugeY - 18, 116, 36);
+    if (ctx.roundRect) ctx.roundRect(wheelX - 52, gaugeY - 15, 104, 30, 7);
+    else ctx.rect(wheelX - 52, gaugeY - 15, 104, 30);
     ctx.fill();
     ctx.strokeStyle = isNitroActive ? '#ff6644' : 'rgba(255,204,102,0.45)';
     ctx.stroke();
 
     ctx.fillStyle = isNitroActive ? '#ff7755' : '#ffcc66';
-    ctx.font = 'bold 17px monospace';
+    ctx.font = 'bold 15px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(Math.floor(speed) + ' KM/H', wheelX, gaugeY + 6);
+    ctx.fillText(Math.floor(speed) + ' KM/H', wheelX, gaugeY + 5);
 
-    const wheelR = isMobile ? Math.min(W, H) * 0.14 : Math.min(W, H) * 0.145;
+    const wheelR = isMobile ? Math.min(W, H) * 0.13 : Math.min(W, H) * 0.135;
     ctx.save();
     ctx.translate(wheelX, wheelY);
     ctx.rotate(wheelAngle * 0.95);
@@ -1394,23 +1454,23 @@ function drawCockpit() {
     ctx.beginPath();
     ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
     ctx.strokeStyle = '#18181f';
-    ctx.lineWidth = isMobile ? 13 : 16;
+    ctx.lineWidth = isMobile ? 12 : 15;
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
     ctx.strokeStyle = '#2d2d38';
-    ctx.lineWidth = isMobile ? 9 : 11;
+    ctx.lineWidth = isMobile ? 8 : 10;
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(0, 0, wheelR, -Math.PI/2 - 0.12, -Math.PI/2 + 0.12);
     ctx.strokeStyle = carDef.color;
-    ctx.lineWidth = isMobile ? 10 : 12;
+    ctx.lineWidth = isMobile ? 9 : 11;
     ctx.stroke();
 
     ctx.strokeStyle = '#22222b';
-    ctx.lineWidth = isMobile ? 10 : 12;
+    ctx.lineWidth = isMobile ? 9 : 11;
     ctx.beginPath();
     ctx.moveTo(-wheelR + 5, 4); ctx.lineTo(wheelR - 5, 4);
     ctx.moveTo(0, 8); ctx.lineTo(0, wheelR - 5);
@@ -1425,9 +1485,9 @@ function drawCockpit() {
     ctx.stroke();
 
     ctx.fillStyle = '#ffcc66';
-    ctx.font = '900 13px sans-serif';
+    ctx.font = '900 12px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('V', 0, 9);
+    ctx.fillText('V', 0, 8);
 
     ctx.restore();
     ctx.restore();
