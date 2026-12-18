@@ -16,10 +16,8 @@
         height: 100dvh; width: 100vw; user-select: none;
     }
     #gameContainer {
-        position: relative; width: 100%; max-width: 1000px;
-        aspect-ratio: 1000 / 600; max-height: 100dvh;
-        box-shadow: 0 20px 60px rgba(0,0,0,0.9), 0 0 30px rgba(255,204,102,0.12);
-        border: 1px solid rgba(255,204,102,0.22); border-radius: 14px;
+        position: relative; width: 100vw; height: 100dvh;
+        max-width: 100vw; max-height: 100dvh;
         overflow: hidden; background: #000;
     }
     canvas {
@@ -28,12 +26,12 @@
     }
 
     #hud {
-        position: absolute; top: 48px; left: 10px; right: 10px;
-        display: none; justify-content: space-between; align-items: center; gap: 4px;
-        font-size: clamp(10px, 2.3vw, 14px);
-        background: rgba(10, 10, 16, 0.68); backdrop-filter: blur(10px);
-        padding: 7px 12px; border-radius: 12px;
-        border: 1px solid rgba(255, 204, 102, 0.25);
+        position: absolute; top: 12px; left: 12px; right: 12px;
+        display: none; justify-content: space-between; align-items: center; gap: 6px;
+        font-size: clamp(11px, 2vw, 14px);
+        background: rgba(10, 10, 16, 0.72); backdrop-filter: blur(10px);
+        padding: 8px 14px; border-radius: 12px;
+        border: 1px solid rgba(255, 204, 102, 0.28);
         pointer-events: none; z-index: 4;
     }
     .hud-item { margin: 0; color: #9a9aae; white-space: nowrap; font-weight: 500; }
@@ -760,7 +758,7 @@ function getRoadCenterAt(scale) {
 }
 
 function drawRoad() {
-    const horizonY = H*0.35, roadBottomWidth = W*(firstPerson ? 1.15 : 0.85), roadTopWidth = W*0.06;
+    const horizonY = H*0.33, roadBottomWidth = W*(firstPerson ? 1.25 : 0.94), roadTopWidth = W*0.07;
     const topCenter = getRoadCenterAt(0), botCenter = getRoadCenterAt(1);
 
     ctx.beginPath();
@@ -840,97 +838,156 @@ function drawTreesOnRoad() {
     });
 }
 
-function drawCar(x, y, scale, color, isPlayer, enemyColor, carDef) {
+function drawCar(x, y, scale, color, isPlayer, enemyColor, carDef, turnSignal = 0) {
     ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
     const carColor = isPlayer ? color : enemyColor;
     const def = carDef || cars[0];
+    const bodyType = def.body;
+
+    // Параметры габаритов под класс авто
+    let w = 48, roofH = 18, shoulderY = -12, topY = -28;
+    if (bodyType === 'coupe')  { w = 47; roofH = 16; shoulderY = -11; topY = -26; }
+    if (bodyType === 'muscle') { w = 52; roofH = 17; shoulderY = -13; topY = -29; }
+    if (bodyType === 'super')  { w = 53; roofH = 14; shoulderY = -10; topY = -23; }
+    if (bodyType === 'hyper')  { w = 56; roofH = 13; shoulderY = -9;  topY = -21; }
+
+    // 1. Тень под днищем и мягкий неон у игрока
+    ctx.beginPath(); ctx.ellipse(0, 16, w * 1.12, 8, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.52)'; ctx.fill();
 
     if (isPlayer) {
-        ctx.beginPath(); ctx.ellipse(0, 15, 58, 12, 0, 0, Math.PI*2);
-        ctx.fillStyle = 'rgba(255,180,50,0.18)'; ctx.fill();
-        ctx.beginPath(); ctx.ellipse(0, 15, 42, 7, 0, 0, Math.PI*2);
-        ctx.fillStyle = 'rgba(255,200,80,0.28)'; ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, 15, w * 1.18, 10, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 185, 60, 0.22)'; ctx.fill();
     }
 
-    ctx.beginPath(); ctx.ellipse(0, 18, 50, 6, 0, 0, Math.PI*2);
-    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fill();
-
-    ctx.fillStyle = '#111';
-    ctx.fillRect(-50, -5, 12, 20); ctx.fillRect(38, -5, 12, 20);
-    ctx.fillStyle = '#333';
-    ctx.fillRect(-48, -2, 8, 14); ctx.fillRect(40, -2, 8, 14);
-
-    const bodyType = def.body;
-    let width = 48, height = 30, frontY = -30;
-    if (bodyType === 'coupe') { width = 46; height = 28; }
-    else if (bodyType === 'muscle') { width = 52; height = 32; }
-    else if (bodyType === 'super') { width = 50; height = 26; }
-    else if (bodyType === 'hyper') { width = 54; height = 24; }
-
+    // 2. Широкие задние шины со скругленными краями
+    ctx.fillStyle = '#121216';
     ctx.beginPath();
-    ctx.moveTo(-width*0.88, 12);
-    ctx.lineTo(-width, -5);
-    ctx.lineTo(-width*0.73, frontY);
-    ctx.lineTo(width*0.73, frontY);
-    ctx.lineTo(width, -5);
-    ctx.lineTo(width*0.88, 12);
+    if (ctx.roundRect) {
+        ctx.roundRect(-w - 5, -3, 13, 21, 4);
+        ctx.roundRect(w - 8, -3, 13, 21, 4);
+    } else {
+        ctx.rect(-w - 5, -3, 13, 21);
+        ctx.rect(w - 8, -3, 13, 21);
+    }
+    ctx.fill();
+
+    // 3. Обтекаемый кузов (кривые Безье вместо острых углов)
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.85, 13);
+    ctx.quadraticCurveTo(-w * 1.06, 8, -w * 1.02, -4);   // Левое широкое крыло
+    ctx.quadraticCurveTo(-w * 0.92, shoulderY, -w * 0.72, topY); // Плавный переход к стойке
+    ctx.quadraticCurveTo(0, topY - 4, w * 0.72, topY);     // Изогнутая линия багажника/крыши
+    ctx.quadraticCurveTo(w * 0.92, shoulderY, w * 1.02, -4);
+    ctx.quadraticCurveTo(w * 1.06, 8, w * 0.85, 13);       // Правое широкое крыло
     ctx.closePath();
 
-    const bodyGrad = getGradient('car_' + carColor, () => {
-        const g = ctx.createLinearGradient(0, frontY, 0, 12);
-        g.addColorStop(0, carColor); g.addColorStop(1, '#000'); return g;
+    const bodyGrad = getGradient('car3d_' + carColor, () => {
+        const g = ctx.createLinearGradient(0, topY - 16, 0, 14);
+        g.addColorStop(0, carColor);
+        g.addColorStop(0.55, carColor);
+        g.addColorStop(1, '#09090d');
+        return g;
     });
     ctx.fillStyle = bodyGrad; ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1; ctx.stroke();
 
+    // 4. Обтекаемая кабина и заднее стекло
     ctx.beginPath();
-    ctx.moveTo(-width*0.6, frontY);
-    ctx.lineTo(-width*0.45, frontY - 18);
-    ctx.lineTo(width*0.45, frontY - 18);
-    ctx.lineTo(width*0.6, frontY);
+    ctx.moveTo(-w * 0.64, topY + 1);
+    ctx.quadraticCurveTo(-w * 0.52, topY - roofH, -w * 0.34, topY - roofH);
+    ctx.quadraticCurveTo(0, topY - roofH - 3, w * 0.34, topY - roofH);
+    ctx.quadraticCurveTo(w * 0.52, topY - roofH, w * 0.64, topY + 1);
     ctx.closePath();
-    ctx.fillStyle = '#1a2030'; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.stroke();
+    const glassGrad = ctx.createLinearGradient(0, topY - roofH, 0, topY);
+    glassGrad.addColorStop(0, '#101826');
+    glassGrad.addColorStop(1, '#22334d');
+    ctx.fillStyle = glassGrad; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1; ctx.stroke();
 
+    // Блик на стекле
     ctx.beginPath();
-    ctx.moveTo(-width*0.48, frontY + 2);
-    ctx.lineTo(-width*0.38, frontY - 15);
-    ctx.lineTo(0, frontY - 15);
-    ctx.lineTo(-width*0.12, frontY + 2);
+    ctx.moveTo(-w * 0.42, topY - 2);
+    ctx.lineTo(-w * 0.28, topY - roofH + 3);
+    ctx.lineTo(-w * 0.08, topY - roofH + 3);
+    ctx.lineTo(-w * 0.22, topY - 2);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(150,200,255,0.22)'; ctx.fill();
+    ctx.fillStyle = 'rgba(180, 225, 255, 0.22)'; ctx.fill();
 
-    if (isPlayer) {
-        ctx.fillStyle = 'rgba(255, 50, 50, 0.35)';
-        ctx.fillRect(-width*0.86, -4, 14, 9); ctx.fillRect(width*0.61, -4, 14, 9);
-        ctx.fillStyle = '#ff3333';
-        ctx.fillRect(-width*0.82, -2, 10, 5); ctx.fillRect(width*0.65, -2, 10, 5);
-    } else {
-        ctx.fillStyle = '#ffaa33';
-        ctx.fillRect(-width*0.82, -2, 10, 5); ctx.fillRect(width*0.65, -2, 10, 5);
-    }
+    // Боковые зеркала
+    ctx.fillStyle = carColor;
+    ctx.beginPath(); ctx.ellipse(-w * 0.72, topY - 4, 6, 3, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(w * 0.72, topY - 4, 6, 3, 0.2, 0, Math.PI * 2); ctx.fill();
 
-    if (def.spoiler) {
-        ctx.fillStyle = '#111';
-        ctx.fillRect(-width*0.8, frontY - 22, width*1.6, 3);
-        ctx.fillRect(-width*0.7, frontY - 20, 3, 10);
-        ctx.fillRect(width*0.65, frontY - 20, 3, 10);
-    }
+    // 5. Задний диффузор и выхлопные трубы
+    ctx.fillStyle = '#0d0d12';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-w * 0.62, 6, w * 1.24, 7, 3);
+    else ctx.rect(-w * 0.62, 6, w * 1.24, 7);
+    ctx.fill();
 
     const exhaustCount = def.exhaust || 1;
+    const spacing = 10;
+    const startEx = -((exhaustCount - 1) * spacing) / 2;
     for (let i = 0; i < exhaustCount; i++) {
-        ctx.fillStyle = '#888';
-        ctx.fillRect(-10 + i*8, 10, 5, 4);
+        ctx.fillStyle = '#99a';
+        ctx.beginPath(); ctx.arc(startEx + i * spacing, 9.5, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#222';
+        ctx.beginPath(); ctx.arc(startEx + i * spacing, 9.5, 1.4, 0, Math.PI * 2); ctx.fill();
     }
 
+    // 6. Современная LED-оптика (задние фонари + стоп-сигналы)
+    const isBraking = isPlayer && (keys['ArrowDown'] || keys['KeyS']);
+    const tailColor = isPlayer ? (isBraking ? '#ff1111' : '#ff3333') : '#ff4433';
+
+    // Мягкое свечение фар
+    ctx.fillStyle = isBraking ? 'rgba(255, 20, 20, 0.45)' : 'rgba(255, 50, 40, 0.28)';
+    ctx.fillRect(-w * 0.88, -6, w * 0.44, 8);
+    ctx.fillRect(w * 0.44, -6, w * 0.44, 8);
+
+    // Светодиодные полосы
+    ctx.fillStyle = tailColor;
+    if (bodyType === 'super' || bodyType === 'hyper') {
+        // Сплошная LED-монобровь как у современных спорткаров
+        ctx.fillRect(-w * 0.84, -3.5, w * 1.68, 3);
+    } else {
+        ctx.fillRect(-w * 0.84, -4, w * 0.36, 4);
+        ctx.fillRect(w * 0.48, -4, w * 0.36, 4);
+    }
+
+    // Поворотник у машин трафика при плавном перестроении!
+    if (!isPlayer && turnSignal !== 0 && Math.floor(Date.now() / 160) % 2 === 0) {
+        ctx.fillStyle = '#ffbb00';
+        const sigX = turnSignal < 0 ? -w * 0.86 : w * 0.66;
+        ctx.fillRect(sigX, -4, w * 0.2, 4.5);
+    }
+
+    // 7. Спойлер (изогнутое антикрыло)
+    if (def.spoiler) {
+        ctx.fillStyle = '#14141a';
+        ctx.fillRect(-w * 0.55, topY - 7, 3.5, 8);
+        ctx.fillRect(w * 0.55 - 3.5, topY - 7, 3.5, 8);
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.86, topY - 8);
+        ctx.quadraticCurveTo(0, topY - 12, w * 0.86, topY - 8);
+        ctx.lineTo(w * 0.82, topY - 5);
+        ctx.quadraticCurveTo(0, topY - 9, -w * 0.82, topY - 5);
+        ctx.closePath();
+        ctx.fillStyle = bodyType === 'hyper' ? carColor : '#181820';
+        ctx.fill();
+    }
+
+    // 8. Двойное пламя нитро
     if (isPlayer && isNitroActive) {
-        const flameLen = 35 + Math.random() * 18;
-        ctx.beginPath();
-        ctx.moveTo(-15, 12); ctx.lineTo(0, flameLen + 8); ctx.lineTo(15, 12);
-        ctx.fillStyle = 'rgba(255, 100, 30, 0.35)'; ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(-9, 12); ctx.lineTo(0, flameLen); ctx.lineTo(9, 12);
-        ctx.fillStyle = 'rgba(255, 220, 100, 0.9)'; ctx.fill();
+        const flameLen = 36 + Math.random() * 20;
+        [-11, 11].forEach(fx => {
+            ctx.beginPath();
+            ctx.moveTo(fx - 7, 11); ctx.lineTo(fx, 11 + flameLen + 6); ctx.lineTo(fx + 7, 11);
+            ctx.fillStyle = 'rgba(255, 90, 20, 0.38)'; ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(fx - 4, 11); ctx.lineTo(fx, 11 + flameLen); ctx.lineTo(fx + 4, 11);
+            ctx.fillStyle = 'rgba(140, 230, 255, 0.95)'; ctx.fill();
+        });
     }
 
     ctx.restore();
@@ -1020,41 +1077,88 @@ function getStability() { return 1 - save.upgrades.aero * 0.04; }
 function getGearSmoothness() { return 1 + save.upgrades.gearbox * 0.05; }
 
 // ============ ENEMIES ============
+const TRAFFIC_LANES = [-0.54, -0.18, 0.18, 0.54];
+
 function spawnEnemy() {
-    const maxEnemies = 4;
+    const speedRatio = Math.min(1.6, speed / 180);
+    const maxEnemies = speed > 260 ? 6 : (speed > 170 ? 5 : 4);
     if (enemies.length >= maxEnemies) return;
-    const speedFactor = speed / baseMaxSpeed;
-    const lanes = [-0.6, -0.3, 0, 0.3, 0.6];
-    let lane;
-    if (speedFactor > 0.7 && Math.random() < 0.3) {
-        const baseLane = Math.floor(Math.random()*3) - 1;
-        lane = lanes[baseLane + 1];
-    } else {
-        lane = lanes[Math.floor(Math.random()*lanes.length)];
-    }
-    const colors = ['#aa2222','#2244aa','#22aa44','#aa8822','#6622aa'];
-    // Больше дистанции спавна, чтобы было время увернуться
-    const spawnDist = 2200 + Math.random()*800 - speedFactor*400;
-    const enemySpeed = 50 + Math.random()*40 + trafficLevel*10;
+
+    const spawnDist = 2350 + Math.random() * 450;
+
+    // Ищем свободные полосы на горизонте, чтобы машины НЕ сбивались в кучу
+    const freeLanes = TRAFFIC_LANES.filter(lane => {
+        return !enemies.some(e => Math.abs(e.z - spawnDist) < 520 && Math.abs(e.targetLane - lane) < 0.22);
+    });
+
+    // Всегда оставляем минимум 2 свободных ряда в одном эшелоне для объезда
+    const carsInSameRow = enemies.filter(e => Math.abs(e.z - spawnDist) < 420);
+    if (freeLanes.length === 0 || carsInSameRow.length >= 2) return;
+
+    const lane = freeLanes[Math.floor(Math.random() * freeLanes.length)];
+    const colors = ['#b82929', '#2552b8', '#229954', '#c9931e', '#7630b8', '#248f9c', '#c45824'];
+    const enemySpeed = 55 + Math.random() * 45 + speedRatio * 25;
+
     enemies.push({
-        x: lane, z: spawnDist, speed: enemySpeed,
-        color: colors[Math.floor(Math.random()*colors.length)],
-        passed: false, carIndex: Math.floor(Math.random()*8),
-        nearMissed: false
+        x: lane,
+        targetLane: lane,
+        turnSignal: 0,
+        z: spawnDist,
+        speed: enemySpeed,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        passed: false,
+        carIndex: Math.floor(Math.random() * cars.length),
+        nearMissed: false,
+        changedLane: false
     });
 }
 
 function updateEnemies(dt) {
-    const speedFactor = speed / baseMaxSpeed;
+    const speedRatio = Math.min(1.8, speed / 180);
+
     for (let i = enemies.length - 1; i >= 0; i--) {
         const e = enemies[i];
-        const relativeSpeed = speed - e.speed;
-        e.z -= (relativeSpeed * 0.0001 * speed) * dt * 60;
+        const relativeSpeed = Math.max(25, speed - e.speed);
+        e.z -= (relativeSpeed * 0.00011 * Math.max(80, speed)) * dt * 60;
 
-        // Перестроение врага перед игроком
-        if (trafficLevel > 0 && e.z > 200 && e.z < 600 && Math.random() < 0.0004 * trafficLevel * dt * 60) {
-            e.x += (Math.random() - 0.5) * 0.25;
-            e.x = Math.max(-0.6, Math.min(0.6, e.x));
+        // Не даем машинам наезжать друг на друга сзади
+        for (let j = 0; j < enemies.length; j++) {
+            if (i === j) continue;
+            const other = enemies[j];
+            if (Math.abs(e.x - other.x) < 0.22 && e.z > other.z && e.z - other.z < 360) {
+                e.speed = Math.min(e.speed, other.speed);
+                e.z = other.z + 360;
+            }
+        }
+
+        // Плавное перестроение в соседний свободный ряд (чаще на высокой скорости!)
+        const laneChangeChance = (0.0012 + speedRatio * 0.0022) * (1 + trafficLevel * 0.25);
+        if (!e.changedLane && e.z > 420 && e.z < 1350 && Math.random() < laneChangeChance * dt * 60) {
+            const currentIdx = TRAFFIC_LANES.indexOf(e.targetLane);
+            const candidates = [];
+            if (currentIdx > 0) candidates.push(TRAFFIC_LANES[currentIdx - 1]);
+            if (currentIdx < TRAFFIC_LANES.length - 1) candidates.push(TRAFFIC_LANES[currentIdx + 1]);
+
+            const safeCandidate = candidates.find(cand => {
+                const blockedByCar = enemies.some(o => o !== e && Math.abs(o.targetLane - cand) < 0.2 && Math.abs(o.z - e.z) < 480);
+                const rowCount = enemies.filter(o => o !== e && Math.abs(o.z - e.z) < 380).length;
+                return !blockedByCar && rowCount < 2;
+            });
+
+            if (safeCandidate !== undefined) {
+                e.turnSignal = safeCandidate < e.x ? -1 : 1;
+                e.targetLane = safeCandidate;
+                e.changedLane = true;
+            }
+        }
+
+        // Плавное скольжение по полосе
+        const diff = e.targetLane - e.x;
+        if (Math.abs(diff) > 0.005) {
+            e.x += Math.sign(diff) * Math.min(Math.abs(diff), (0.38 + speedRatio * 0.15) * dt);
+        } else {
+            e.x = e.targetLane;
+            e.turnSignal = 0;
         }
 
         if (!e.passed && e.z < 80) {
@@ -1072,18 +1176,19 @@ function updateEnemies(dt) {
             }
         }
 
-        // Near miss — бонус за почти столкновение
-        if (!e.nearMissed && e.z < 140 && e.z > 30 && Math.abs(e.x - playerX) < 0.42 && Math.abs(e.x - playerX) > 0.27 && invulnerable <= 0) {
+        // Бонус за опасный объезд (Near miss)
+        if (!e.nearMissed && e.z < 140 && e.z > 30 && Math.abs(e.x - playerX) < 0.38 && Math.abs(e.x - playerX) > 0.23 && invulnerable <= 0) {
             e.nearMissed = true;
             const bonus = 150 * multiplier;
             score += bonus;
             cleanStreak += 50;
+            nitro = Math.min(getNitroMax(), nitro + 8);
             playSound('nearmiss');
-            showNotification('Почти! +' + Math.floor(bonus), false, true);
+            showNotification('Опасный объезд! +' + Math.floor(bonus), false, true);
         }
 
-        // Хитбокс
-        if (e.z < 115 && e.z > 30 && Math.abs(e.x - playerX) < 0.27 && invulnerable <= 0) {
+        // Честный хитбокс под ширину кузова (0.23 вместо 0.27 — удобнее объезжать!)
+        if (e.z < 110 && e.z > 35 && Math.abs(e.x - playerX) < 0.23 && invulnerable <= 0) {
             const damage = Math.max(5, 20 - getDamageReduction());
             bodyHP -= damage;
             invulnerable = 60;
@@ -1095,7 +1200,7 @@ function updateEnemies(dt) {
             playSound('crash');
             showNotification('Удар -' + damage + ' HP', true);
             for (let j = 0; j < 20; j++) {
-                spawnParticle(W/2 + playerX*W*0.35, H-100, (Math.random()-0.5)*10, (Math.random()-0.5)*10, 30, 2+Math.random()*3, '#ffaa33');
+                spawnParticle(W/2 + playerX*W*0.38, H-100, (Math.random()-0.5)*10, (Math.random()-0.5)*10, 30, 2+Math.random()*3, '#ffaa33');
             }
         }
 
@@ -1104,7 +1209,7 @@ function updateEnemies(dt) {
 }
 
 function drawEnemies() {
-    const horizonY = H*0.35, roadBottomWidth = W*(firstPerson ? 1.15 : 0.85), roadTopWidth = W*0.06;
+    const horizonY = H*0.35, roadBottomWidth = W*(firstPerson ? 1.25 : 0.94), roadTopWidth = W*0.07;
     const sorted = [...enemies].sort((a,b) => b.z - a.z);
     sorted.forEach(e => {
         const t = 1 - (e.z/2500);
@@ -1112,12 +1217,12 @@ function drawEnemies() {
         const scale = Math.pow(t,2);
         const y = horizonY + (H-horizonY)*scale;
         const roadW = roadTopWidth + (roadBottomWidth-roadTopWidth)*scale;
-        const ex = getRoadCenterAt(scale) + e.x*roadW*(firstPerson ? 0.48 : 0.4);
+        const ex = getRoadCenterAt(scale) + e.x*roadW*(firstPerson ? 0.48 : 0.42);
         const carScale = (firstPerson ? 0.35 : 0.25) + scale*(firstPerson ? 1.55 : 1.25);
-        drawCar(ex, y, carScale, '#000', false, e.color, cars[e.carIndex]);
+        drawCar(ex, y, carScale, '#000', false, e.color, cars[e.carIndex], e.turnSignal);
     });
 }
-
+   
 function drawCockpit() {
     const carDef = cars[save.selectedCar];
     const isMobile = W < 700;
@@ -1548,8 +1653,9 @@ function update(dt) {
     if (isNitroActive && Math.random() < 0.6) cameraShake = Math.max(cameraShake, 2.5);
     if (cameraShake > 0) cameraShake = Math.max(0, cameraShake - 45 * dt);
 
-    // Спавн врагов адаптируется под скорость и уровень трафика
-    const spawnRate = 0.007 + (speed / baseMaxSpeed) * 0.007 + trafficLevel * 0.0015;
+    // Чем выше скорость и дистанция — тем плотнее поток (но всегда с окнами для объезда)
+    const speedIntensity = Math.pow(speed / baseMaxSpeed, 1.35);
+    const spawnRate = 0.011 + speedIntensity * 0.024 + trafficLevel * 0.0025;
     if (Math.random() < spawnRate * dt * 60) spawnEnemy();
 
     updateEnemies(dt);
