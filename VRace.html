@@ -309,6 +309,9 @@
 </div>
 
 <script>
+window.onerror = function(msg, url, line, col) {
+    alert('Ошибка: ' + msg + '\nСтрока: ' + line + ':' + col);
+};
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d', { alpha: false });
 const gradientCache = {};
