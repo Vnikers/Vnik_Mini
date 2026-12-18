@@ -638,6 +638,8 @@ function killEnemy(en){
         life:3.2, maxLife:3.2, size:pt.size, partType:pt.type
       });
     }
+  }
+  if(t.hasHead){
     World.skullPickups.push({kind:'skull',x:en.x,y:en.y-en.h,vx:rand(-150,150),vy:-320,rot:0,vr:rand(-12,12),life:40,r:11,onGround:false});
   }else if(en.typeId==='spider'){
     World.skullPickups.push({kind:'venom_gland',x:en.x,y:en.y-14,vx:rand(-110,110),vy:-260,rot:0,vr:rand(-8,8),life:40,r:10,onGround:false});
