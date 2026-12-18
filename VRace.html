@@ -22,7 +22,10 @@
         border: 1px solid rgba(255,204,102,0.22); border-radius: 14px;
         overflow: hidden; background: #000;
     }
-    canvas { display: block; width: 100%; height: 100%; }
+    canvas {
+        display: block; width: 100%; height: 100%;
+        image-rendering: -webkit-optimize-contrast;
+    }
 
     #hud {
         position: absolute; top: 48px; left: 10px; right: 10px;
@@ -217,7 +220,7 @@
 <body>
 
 <div id="gameContainer">
-    <canvas id="gameCanvas" width="1000" height="600"></canvas>
+    <canvas id="gameCanvas"></canvas>
 
     <div id="hud">
         <div class="hud-item">Скорость: <span class="hud-val" id="hSpeed">0</span> км/ч</div>
@@ -307,8 +310,22 @@
 
 <script>
 const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-const W = canvas.width, H = canvas.height;
+const ctx = canvas.getContext('2d', { alpha: false });
+let W = 1000, H = 600;
+
+function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2); // Ограничиваем 2x для стабильных 60 FPS на телефонах
+    W = Math.round(rect.width);
+    H = Math.round(rect.height);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Сбрасываем кэш градиентов при изменении размера экрана
+    for (const k in gradientCache) delete gradientCache[k];
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
 
 // ============ AUDIO ============
 let audioCtx = null, musicInterval = null, engineNodes = null, masterGain = null;
@@ -516,17 +533,17 @@ const weathers = [
 ];
 
 const upgradeConfig = {
-    engine:     { name: 'Двигатель',   desc: 'Макс. скорость',           max: 15, baseCost: 180,  icon: '🔧' },
-    aero:       { name: 'Аэробаланс',  desc: 'Стабильность на скорости', max: 15, baseCost: 220,  icon: '💨' },
-    suspension: { name: 'Ходовка',     desc: 'Ускорение и разгон',       max: 15, baseCost: 200,  icon: '🛞' },
-    bodykit:    { name: 'Обвес',       desc: 'Защита кузова',            max: 15, baseCost: 280,  icon: '🛡️' },
-    interior:   { name: 'Салон',       desc: 'Регенерация кузова',       max: 15, baseCost: 320,  icon: '💺' },
-    steering:   { name: 'Рулевое',     desc: 'Скорость перестроения',    max: 15, baseCost: 160,  icon: '🎯' },
-    turbo:      { name: 'Турбо',       desc: 'Мощность нитро',           max: 15, baseCost: 260,  icon: '⚡' },
-    exhaust:    { name: 'Выхлопная',   desc: 'Восстановление нитро',     max: 15, baseCost: 240,  icon: '🔥' },
-    gearbox:    { name: 'Коробка',     desc: 'Плавность переключения',   max: 15, baseCost: 300,  icon: '⚙️' }
+    engine:     { name: 'Двигатель',   desc: 'Макс. скорость (+10 км/ч)', max: 15, baseCost: 150, icon: '🔧' },
+    aero:       { name: 'Аэробаланс',  desc: 'Стабильность на скорости',  max: 15, baseCost: 180, icon: '💨' },
+    suspension: { name: 'Ходовка',     desc: 'Ускорение и разгон',        max: 15, baseCost: 160, icon: '🛞' },
+    bodykit:    { name: 'Обвес',       desc: 'Защита и прочность кузова', max: 15, baseCost: 220, icon: '🛡️' },
+    interior:   { name: 'Салон',       desc: 'Авторемонт кузова в пути',  max: 15, baseCost: 250, icon: '💺' },
+    steering:   { name: 'Рулевое',     desc: 'Резкость перестроения',     max: 15, baseCost: 140, icon: '🎯' },
+    turbo:      { name: 'Турбо',       desc: 'Мощность и запас нитро',    max: 15, baseCost: 200, icon: '⚡' },
+    exhaust:    { name: 'Выхлопная',   desc: 'Скорость зарядки нитро',    max: 15, baseCost: 190, icon: '🔥' },
+    gearbox:    { name: 'Коробка',     desc: 'Отклик и динамика',         max: 15, baseCost: 210, icon: '⚙️' }
 };
-function getUpgradeCost(type) { return Math.floor(upgradeConfig[type].baseCost * Math.pow(1.75, save.upgrades[type])); }
+function getUpgradeCost(type) { return Math.floor(upgradeConfig[type].baseCost * Math.pow(1.42, save.upgrades[type])); }
 
 // ============ STATE ============
 let gameState = 'MENU';
@@ -538,6 +555,7 @@ let lowSpeedTime = 0, lastDeltaTime = 0;
 let overtakeStreak = 0, overtakeStreakTimer = 0;
 let policeCooldown = 0;
 let policeDialogOpen = false;
+let cameraShake = 0, carTilt = 0;
 
 let trees = [], mountains = [], clouds = [], raindrops = [], enemies = [], particles = [], stars = [];
 const particlePool = [];
@@ -796,9 +814,10 @@ function drawCar(x, y, scale, color, isPlayer, enemyColor, carDef) {
     const def = carDef || cars[0];
 
     if (isPlayer) {
-        ctx.beginPath(); ctx.ellipse(0, 15, 55, 10, 0, 0, Math.PI*2);
-        ctx.fillStyle = 'rgba(255,180,50,0.3)';
-        ctx.shadowColor = '#ffaa33'; ctx.shadowBlur = 20; ctx.fill(); ctx.shadowBlur = 0;
+        ctx.beginPath(); ctx.ellipse(0, 15, 58, 12, 0, 0, Math.PI*2);
+        ctx.fillStyle = 'rgba(255,180,50,0.18)'; ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, 15, 42, 7, 0, 0, Math.PI*2);
+        ctx.fillStyle = 'rgba(255,200,80,0.28)'; ctx.fill();
     }
 
     ctx.beginPath(); ctx.ellipse(0, 18, 50, 6, 0, 0, Math.PI*2);
@@ -849,15 +868,15 @@ function drawCar(x, y, scale, color, isPlayer, enemyColor, carDef) {
     ctx.closePath();
     ctx.fillStyle = 'rgba(150,200,255,0.22)'; ctx.fill();
 
-    ctx.shadowBlur = 10;
     if (isPlayer) {
-        ctx.fillStyle = '#ff3333'; ctx.shadowColor = '#ff3333';
+        ctx.fillStyle = 'rgba(255, 50, 50, 0.35)';
+        ctx.fillRect(-width*0.86, -4, 14, 9); ctx.fillRect(width*0.61, -4, 14, 9);
+        ctx.fillStyle = '#ff3333';
         ctx.fillRect(-width*0.82, -2, 10, 5); ctx.fillRect(width*0.65, -2, 10, 5);
     } else {
-        ctx.fillStyle = '#ffaa33'; ctx.shadowColor = '#ffaa33';
+        ctx.fillStyle = '#ffaa33';
         ctx.fillRect(-width*0.82, -2, 10, 5); ctx.fillRect(width*0.65, -2, 10, 5);
     }
-    ctx.shadowBlur = 0;
 
     if (def.spoiler) {
         ctx.fillStyle = '#111';
@@ -873,12 +892,13 @@ function drawCar(x, y, scale, color, isPlayer, enemyColor, carDef) {
     }
 
     if (isPlayer && isNitroActive) {
+        const flameLen = 35 + Math.random() * 18;
         ctx.beginPath();
-        ctx.moveTo(-12, 12);
-        ctx.lineTo(0, 35 + Math.random()*15);
-        ctx.lineTo(12, 12);
-        ctx.fillStyle = `rgba(255,150,50,${0.6+Math.random()*0.4})`;
-        ctx.shadowColor = '#ff6600'; ctx.shadowBlur = 18; ctx.fill(); ctx.shadowBlur = 0;
+        ctx.moveTo(-15, 12); ctx.lineTo(0, flameLen + 8); ctx.lineTo(15, 12);
+        ctx.fillStyle = 'rgba(255, 100, 30, 0.35)'; ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-9, 12); ctx.lineTo(0, flameLen); ctx.lineTo(9, 12);
+        ctx.fillStyle = 'rgba(255, 220, 100, 0.9)'; ctx.fill();
     }
 
     ctx.restore();
@@ -956,7 +976,7 @@ function drawParticles() {
 }
 
 // ============ HELPERS ============
-function getMaxSpeed() { return baseMaxSpeed + cars[save.selectedCar].speedBonus + save.upgrades.engine * 8; }
+function getMaxSpeed() { return baseMaxSpeed + cars[save.selectedCar].speedBonus + save.upgrades.engine * 10; }
 function getHandling() { return 0.03 + cars[save.selectedCar].handlingBonus + save.upgrades.steering * 0.003; }
 function getNitroMax() { return 100 + save.upgrades.turbo * 8; }
 function getBodyMax() { return 100 + cars[save.selectedCar].hpBonus + save.upgrades.bodykit * 5; }
@@ -1035,14 +1055,15 @@ function updateEnemies(dt) {
             const damage = Math.max(5, 20 - getDamageReduction());
             bodyHP -= damage;
             invulnerable = 60;
-            speed *= 0.5;
+            speed *= 0.55;
+            cameraShake = 18;
             cleanStreak = 0;
             multiplier = 1.0;
             overtakeStreak = 0;
             playSound('crash');
             showNotification('Удар -' + damage + ' HP', true);
             for (let j = 0; j < 20; j++) {
-                spawnParticle(W/2 + playerX*W*0.35, H-100, (Math.random()-0.5)*8, (Math.random()-0.5)*8, 30, 2+Math.random()*3, '#ffaa33');
+                spawnParticle(W/2 + playerX*W*0.35, H-100, (Math.random()-0.5)*10, (Math.random()-0.5)*10, 30, 2+Math.random()*3, '#ffaa33');
             }
         }
 
@@ -1353,8 +1374,17 @@ function update(dt) {
         }
     }
 
-    // Спавн врагов (стабильная частота)
-    const spawnRate = 0.006 + (speed / baseMaxSpeed) * 0.006;
+    // Динамическая сложность трафика (растет каждые 1.5 км, до 5 уровня)
+    trafficLevel = Math.min(5, Math.floor(distance / 1.5));
+
+    // Плавный крен машины при повороте и вибрация от нитро
+    const targetTilt = steerDir * 0.06 * Math.min(1, speed / 120);
+    carTilt += (targetTilt - carTilt) * 10 * dt;
+    if (isNitroActive && Math.random() < 0.6) cameraShake = Math.max(cameraShake, 2.5);
+    if (cameraShake > 0) cameraShake = Math.max(0, cameraShake - 45 * dt);
+
+    // Спавн врагов адаптируется под скорость и уровень трафика
+    const spawnRate = 0.007 + (speed / baseMaxSpeed) * 0.007 + trafficLevel * 0.0015;
     if (Math.random() < spawnRate * dt * 60) spawnEnemy();
 
     updateEnemies(dt);
@@ -1373,7 +1403,14 @@ function update(dt) {
 
 // ============ RENDER ============
 function render() {
-    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    if (cameraShake > 0.1) {
+        const sx = (Math.random() - 0.5) * cameraShake;
+        const sy = (Math.random() - 0.5) * cameraShake;
+        ctx.translate(sx, sy);
+    }
+
+    ctx.clearRect(-20, -20, W + 40, H + 40);
     drawSky(); drawMoon(); drawSun(); drawClouds(); drawMountains(); drawGround(); drawForest(); drawRoad(); drawTreesOnRoad(); drawEnemies();
 
     const playerScreenX = W/2 + (playerX * W * 0.35);
@@ -1381,15 +1418,28 @@ function render() {
     const bounce = Math.sin(Date.now()*0.015) * (speed*0.008) * stabilityFactor;
     const carDef = cars[save.selectedCar];
 
+    ctx.save();
+    ctx.translate(playerScreenX, H - 90 + bounce);
+    ctx.rotate(carTilt);
     if (invulnerable > 0 && Math.floor(invulnerable/5) % 2 === 0) ctx.globalAlpha = 0.5;
-    drawCar(playerScreenX, H - 90 + bounce, 1.4, carDef.color, true, null, carDef);
-    ctx.globalAlpha = 1;
+    drawCar(0, 0, 1.4, carDef.color, true, null, carDef);
+    ctx.restore();
 
     drawPolice();
     drawWeather();
     drawParticles();
-}
 
+    // Эффект скорости (туннельное зрение) при нитро
+    if (isNitroActive) {
+        const edgeGrad = ctx.createRadialGradient(W/2, H/2, W*0.32, W/2, H/2, W*0.65);
+        edgeGrad.addColorStop(0, 'rgba(255, 140, 40, 0)');
+        edgeGrad.addColorStop(1, 'rgba(255, 100, 20, 0.16)');
+        ctx.fillStyle = edgeGrad;
+        ctx.fillRect(0, 0, W, H);
+    }
+
+    ctx.restore();
+}
 // ============ GAME LOOP ============
 function gameLoop(now) {
     if (!lastDeltaTime) lastDeltaTime = now;
@@ -1517,6 +1567,23 @@ function renderUpgradePanel() {
         row.querySelector('button').onclick = () => { if (canBuy) { save.credits -= cost; save.upgrades[key]++; saveGame(); renderUpgradePanel(); } };
         panel.appendChild(row);
     });
+
+    // Блок страховки (сохраняет 100% очков при аварии вместо 50%)
+    const insRow = document.createElement('div');
+    insRow.className = 'upgrade-row';
+    const insCost = 1500;
+    const canBuyIns = !save.insurance && save.credits >= insCost;
+    insRow.innerHTML = `
+        <div class="upgrade-info">
+            <div class="upgrade-name">📜 Полная страховка</div>
+            <div class="upgrade-level">Сохраняет 100% очков при аварии (вместо 50%)</div>
+        </div>
+        <button class="upgrade-btn" ${!canBuyIns?'disabled':''}>${save.insurance ? 'АКТИВНА' : insCost + ' очк.'}</button>
+    `;
+    insRow.querySelector('button').onclick = () => {
+        if (canBuyIns) { save.credits -= insCost; save.insurance = true; saveGame(); renderUpgradePanel(); }
+    };
+    panel.appendChild(insRow);
 }
 
 function openTrack() {
