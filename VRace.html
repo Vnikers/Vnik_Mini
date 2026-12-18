@@ -867,39 +867,118 @@ function drawCar(x, y, scale, color, isPlayer, enemyColor, carDef, turnSignal = 
     ctx.translate(x, y);
     ctx.scale(scale, scale);
 
-    // Живая работа подвески: наклон всего кузова целиком в сторону движения/перестроения
-    const suspensionRoll = isPlayer ? (wheelAngle * 0.085) : (turnSignal * 0.065);
+    // Плавный крен подвески при рулении/перестроении
+    const suspensionRoll = isPlayer ? (wheelAngle * 0.075) : (turnSignal * 0.06);
     ctx.rotate(suspensionRoll);
 
     const carColor = isPlayer ? color : enemyColor;
     const def = carDef || cars[0];
     const bodyType = def.body;
 
-    let w = 48, roofH = 17, topY = -22;
-    if (bodyType === 'coupe')  { w = 47; roofH = 15; topY = -20; }
-    if (bodyType === 'muscle') { w = 52; roofH = 16; topY = -23; }
-    if (bodyType === 'super')  { w = 54; roofH = 13; topY = -18; }
-    if (bodyType === 'hyper')  { w = 56; roofH = 12; topY = -17; }
+    // 3D-глубина уходит строго вверх и чуть к центру трассы (без перекоса игрока!)
+    const realX = isPlayer ? (W / 2 + playerX * W * 0.35) : x;
+    const centerBias = (W / 2 - realX) / (W * 0.5);
+    const shiftX = isPlayer ? (wheelAngle * 4) : Math.max(-16, Math.min(16, centerBias * 14));
+    const depthY = -16; // глубина кузова вдаль
+    const fScale = 0.85; // перспективное сужение капота и передней части
 
-    // 1. Тень под днищем (остаётся на асфальте, смещаясь противоположно крену)
+    let w = 48, roofH = 17, topY = -21;
+    if (bodyType === 'coupe')  { w = 47; roofH = 15; topY = -19; }
+    if (bodyType === 'muscle') { w = 52; roofH = 16; topY = -22; }
+    if (bodyType === 'super')  { w = 54; roofH = 13; topY = -17; }
+    if (bodyType === 'hyper')  { w = 56; roofH = 12; topY = -16; }
+
+    const fw = w * fScale;
+
+    // 1. Объёмная тень под машиной (с учётом 3D-длины)
     ctx.save();
     ctx.rotate(-suspensionRoll);
     ctx.beginPath();
-    ctx.ellipse(0, 16, w * 1.14, 8, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+    ctx.ellipse(shiftX * 0.4, 8, w * 1.15, 16, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
     ctx.fill();
 
     if (isPlayer) {
         ctx.beginPath();
-        ctx.ellipse(0, 15, w * 1.2, 10, 0, 0, Math.PI * 2);
+        ctx.ellipse(shiftX * 0.3, 9, w * 1.2, 15, 0, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(255, 185, 60, 0.22)';
         ctx.fill();
     }
     ctx.restore();
 
-    // 2. Широкие колёса (слегка компенсируют крен подвески, оставаясь на дороге)
+    // 2. Передние колёса (чуть выступают в перспективе)
+    ctx.fillStyle = '#0c0c10';
+    ctx.beginPath();
+    if (ctx.roundRect) {
+        ctx.roundRect(-fw - 4 + shiftX, -2 + depthY, 10, 15, 3);
+        ctx.roundRect(fw - 6 + shiftX, -2 + depthY, 10, 15, 3);
+    } else {
+        ctx.rect(-fw - 4 + shiftX, -2 + depthY, 10, 15);
+        ctx.rect(fw - 6 + shiftX, -2 + depthY, 10, 15);
+    }
+    ctx.fill();
+
+    // 3. ЕДИНЫЙ 3D-КОРПУС (нижняя ванна кузова: боковины + капот слиты в одну форму)
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.96, 11);
+    ctx.lineTo(-fw * 0.96 + shiftX, 11 * fScale + depthY);
+    ctx.lineTo(-fw * 0.82 + shiftX, topY * fScale + depthY);
+    ctx.quadraticCurveTo(shiftX, (topY - 4) * fScale + depthY, fw * 0.82 + shiftX, topY * fScale + depthY);
+    ctx.lineTo(fw * 0.96 + shiftX, 11 * fScale + depthY);
+    ctx.lineTo(w * 0.96, 11);
+    ctx.closePath();
+
+    const shellGrad = getGradient('carShell_' + carColor, () => {
+        const g = ctx.createLinearGradient(0, topY + depthY, 0, 10);
+        g.addColorStop(0, carColor);
+        g.addColorStop(1, '#121218');
+        return g;
+    });
+    ctx.fillStyle = shellGrad;
+    ctx.fill();
+    // Подсветка верхней плоскости капота и крыльев
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.fill();
+
+    // 4. 3D-КАБИНА (крыша и стойки уходят вдаль, сливаясь с кузовом)
+    const rTopRearY = topY - roofH;
+    const rFrontBaseY = topY * fScale + depthY * 0.78;
+    const rTopFrontY = rFrontBaseY - roofH * 0.82;
+    const cShift = shiftX * 0.82;
+
+    // Боковые стёкла (левое и правое)
+    ctx.fillStyle = '#0e1624';
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.72, topY);
+    ctx.lineTo(-w * 0.42, rTopRearY);
+    ctx.lineTo(-fw * 0.42 + cShift, rTopFrontY);
+    ctx.lineTo(-fw * 0.72 + cShift, rFrontBaseY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(w * 0.72, topY);
+    ctx.lineTo(w * 0.42, rTopRearY);
+    ctx.lineTo(fw * 0.42 + cShift, rTopFrontY);
+    ctx.lineTo(fw * 0.72 + cShift, rFrontBaseY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Верхняя плоскость крыши в перспективе
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.42, rTopRearY);
+    ctx.quadraticCurveTo(0, rTopRearY - 3, w * 0.42, rTopRearY);
+    ctx.lineTo(fw * 0.42 + cShift, rTopFrontY);
+    ctx.quadraticCurveTo(cShift, rTopFrontY - 2, -fw * 0.42 + cShift, rTopFrontY);
+    ctx.closePath();
+    ctx.fillStyle = carColor;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.24)'; // блик крыши
+    ctx.fill();
+
+    // 5. Задние широкие шины (на переднем плане, с работой подвески)
     ctx.fillStyle = '#111115';
-    const wheelOffset = suspensionRoll * 18;
+    const wheelOffset = suspensionRoll * 16;
     ctx.beginPath();
     if (ctx.roundRect) {
         ctx.roundRect(-w - 5, -3 - wheelOffset, 13, 21, 4);
@@ -910,55 +989,51 @@ function drawCar(x, y, scale, color, isPlayer, enemyColor, carDef, turnSignal = 
     }
     ctx.fill();
 
-    // 3. Единый, цельный силуэт кузова и крыши (без разрыва пополам!)
+    // 6. Задний фасад кузова (цельно накрывает заднюю часть без разрыва)
     ctx.beginPath();
     ctx.moveTo(-w * 0.86, 13);
-    ctx.quadraticCurveTo(-w * 1.06, 8, -w * 1.01, -4);         // Левое крыло
-    ctx.quadraticCurveTo(-w * 0.92, topY + 6, -w * 0.72, topY); // Плечо кузова
-    ctx.quadraticCurveTo(-w * 0.56, topY - roofH, -w * 0.36, topY - roofH); // Левая стойка крыши
-    ctx.quadraticCurveTo(0, topY - roofH - 3, w * 0.36, topY - roofH);      // Крыша
-    ctx.quadraticCurveTo(w * 0.56, topY - roofH, w * 0.72, topY);           // Правая стойка крыши
-    ctx.quadraticCurveTo(w * 0.92, topY + 6, w * 1.01, -4);     // Плечо кузова
-    ctx.quadraticCurveTo(w * 1.06, 8, w * 0.86, 13);            // Правое крыло
+    ctx.quadraticCurveTo(-w * 1.05, 8, -w * 1.0, -4);
+    ctx.quadraticCurveTo(-w * 0.92, topY + 6, -w * 0.72, topY);
+    ctx.quadraticCurveTo(0, topY - 3, w * 0.72, topY);
+    ctx.quadraticCurveTo(w * 0.92, topY + 6, w * 1.0, -4);
+    ctx.quadraticCurveTo(w * 1.05, 8, w * 0.86, 13);
     ctx.closePath();
 
-    const bodyGrad = getGradient('carSolid_' + carColor, () => {
-        const g = ctx.createLinearGradient(0, topY - 18, 0, 14);
+    const rearGrad = getGradient('carRear_' + carColor, () => {
+        const g = ctx.createLinearGradient(0, topY, 0, 14);
         g.addColorStop(0, carColor);
         g.addColorStop(0.65, carColor);
         g.addColorStop(1, '#08080c');
         return g;
     });
-    ctx.fillStyle = bodyGrad;
+    ctx.fillStyle = rearGrad;
     ctx.fill();
-
-    // Лёгкий световой блик на крыше и плечах для объёма
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.lineWidth = 1;
     ctx.stroke();
 
-    // 4. Влитое в кузов панорамное заднее стекло
+    // 7. Заднее стекло (соединяет крышу с багажником)
     ctx.beginPath();
-    ctx.moveTo(-w * 0.64, topY + 1);
-    ctx.quadraticCurveTo(-w * 0.50, topY - roofH + 2, -w * 0.34, topY - roofH + 2);
-    ctx.quadraticCurveTo(0, topY - roofH, w * 0.34, topY - roofH + 2);
-    ctx.quadraticCurveTo(w * 0.50, topY - roofH + 2, w * 0.64, topY + 1);
+    ctx.moveTo(-w * 0.66, topY + 1);
+    ctx.quadraticCurveTo(-w * 0.52, rTopRearY + 1, -w * 0.40, rTopRearY + 1);
+    ctx.quadraticCurveTo(0, rTopRearY - 1, w * 0.40, rTopRearY + 1);
+    ctx.quadraticCurveTo(w * 0.52, rTopRearY + 1, w * 0.66, topY + 1);
     ctx.closePath();
-    const glassGrad = ctx.createLinearGradient(0, topY - roofH, 0, topY);
-    glassGrad.addColorStop(0, '#0f1726');
-    glassGrad.addColorStop(1, '#233654');
+    const glassGrad = ctx.createLinearGradient(0, rTopRearY, 0, topY);
+    glassGrad.addColorStop(0, '#101829');
+    glassGrad.addColorStop(1, '#253959');
     ctx.fillStyle = glassGrad;
     ctx.fill();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Блик на стекле
+    // Блик на заднем стекле
     ctx.beginPath();
     ctx.moveTo(-w * 0.40, topY - 1);
-    ctx.lineTo(-w * 0.25, topY - roofH + 4);
-    ctx.lineTo(-w * 0.08, topY - roofH + 4);
-    ctx.lineTo(-w * 0.23, topY - 1);
+    ctx.lineTo(-w * 0.26, rTopRearY + 3);
+    ctx.lineTo(-w * 0.10, rTopRearY + 3);
+    ctx.lineTo(-w * 0.24, topY - 1);
     ctx.closePath();
     ctx.fillStyle = 'rgba(180, 225, 255, 0.22)';
     ctx.fill();
@@ -968,7 +1043,7 @@ function drawCar(x, y, scale, color, isPlayer, enemyColor, carDef, turnSignal = 
     ctx.beginPath(); ctx.ellipse(-w * 0.76, topY - 2, 6, 3, -0.2, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(w * 0.76, topY - 2, 6, 3, 0.2, 0, Math.PI * 2); ctx.fill();
 
-    // 5. Задний диффузор и выхлопные трубы
+    // 8. Задний диффузор и выхлопные трубы
     ctx.fillStyle = '#0c0c10';
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(-w * 0.62, 6, w * 1.24, 7, 3);
@@ -985,7 +1060,7 @@ function drawCar(x, y, scale, color, isPlayer, enemyColor, carDef, turnSignal = 
         ctx.beginPath(); ctx.arc(startEx + i * spacing, 9.5, 1.4, 0, Math.PI * 2); ctx.fill();
     }
 
-    // 6. LED-оптика и поворотники
+    // 9. LED-оптика и поворотники
     const isBraking = isPlayer && (keys['ArrowDown'] || keys['KeyS']);
     const tailColor = isPlayer ? (isBraking ? '#ff1111' : '#ff3333') : '#ff4433';
 
@@ -1007,7 +1082,7 @@ function drawCar(x, y, scale, color, isPlayer, enemyColor, carDef, turnSignal = 
         ctx.fillRect(sigX, -4, w * 0.2, 4.5);
     }
 
-    // 7. Спойлер на стойках
+    // 10. Спойлер на стойках
     if (def.spoiler) {
         ctx.fillStyle = '#14141a';
         ctx.fillRect(-w * 0.55, topY - 6, 3.5, 7);
@@ -1022,7 +1097,7 @@ function drawCar(x, y, scale, color, isPlayer, enemyColor, carDef, turnSignal = 
         ctx.fill();
     }
 
-    // 8. Двойное пламя нитро
+    // 11. Двойное пламя нитро
     if (isPlayer && isNitroActive) {
         const flameLen = 36 + Math.random() * 20;
         [-11, 11].forEach(fx => {
