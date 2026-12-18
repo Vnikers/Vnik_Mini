@@ -624,7 +624,7 @@ function drawSky() {
         return g;
     });
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H*0.35);
+    ctx.fillRect(0, 0, W, H*0.33);
     if (track.bg === 'forest' || track.bg === 'mist' || track.bg === 'night') {
         stars.forEach(star => {
             const alpha = 0.3 + Math.sin(Date.now()*0.001 + star.twinkle)*0.3;
@@ -671,7 +671,7 @@ function drawClouds() {
 }
 
 function drawMountains() {
-    const horizonY = H*0.35;
+    const horizonY = H*0.33;
     ctx.save(); ctx.beginPath(); ctx.rect(0,0,W,horizonY); ctx.clip();
     mountains.forEach((m,i) => { if (i%2 !== 0) return;
         ctx.beginPath(); ctx.moveTo(m.x-40, horizonY);
@@ -696,7 +696,7 @@ function drawMountains() {
 }
 
 function drawGround() {
-    const horizonY = H * 0.35;
+    const horizonY = H * 0.33;
     const bg = tracks[save.selectedTrack].bg;
     const groundGrad = getGradient('ground_' + bg, () => {
         const g = ctx.createLinearGradient(0, horizonY, 0, H);
@@ -720,7 +720,7 @@ function drawGround() {
 }
 
 function drawForest() {
-    const horizonY = H*0.35;
+    const horizonY = H*0.33;
     ctx.save(); ctx.beginPath(); ctx.rect(0,0,W,horizonY); ctx.clip();
     for (let i = 0; i < 60; i++) {
         const x = (i*18 + roadOffset*0.01) % (W+30) - 15;
@@ -820,7 +820,7 @@ function drawRoad() {
 }
 
 function drawTreesOnRoad() {
-    const horizonY = H*0.35, roadBottomWidth = W*(firstPerson ? 1.15 : 0.85), roadTopWidth = W*0.06;
+    const horizonY = H*0.33, roadBottomWidth = W*(firstPerson ? 1.15 : 0.85), roadTopWidth = W*0.06;
     trees.forEach(tree => {
         tree.z -= speed*0.3; if (tree.z < 0) tree.z += 1000;
         const t = 1 - (tree.z/1000); if (t < 0.05) return;
@@ -1209,7 +1209,7 @@ function updateEnemies(dt) {
 }
 
 function drawEnemies() {
-    const horizonY = H*0.35, roadBottomWidth = W*(firstPerson ? 1.25 : 0.94), roadTopWidth = W*0.07;
+    const horizonY = H*0.33, roadBottomWidth = W*(firstPerson ? 1.25 : 0.94), roadTopWidth = W*0.07;
     const sorted = [...enemies].sort((a,b) => b.z - a.z);
     sorted.forEach(e => {
         const t = 1 - (e.z/2500);
@@ -1520,7 +1520,7 @@ function resolvePolice(success) {
 
 function drawPolice() {
     if (!policeActive) return;
-    const horizonY = H*0.35, roadBottomWidth = W*0.85, roadTopWidth = W*0.06, roadCenterX = W/2;
+    const horizonY = H*0.33, roadBottomWidth = W*0.85, roadTopWidth = W*0.06, roadCenterX = W/2;
     // Полиция догоняет сзади: z от 60 (далеко) до 20 (близко)
     const policeZ = 60 - Math.min(40, policeTimer * 0.5);
     const t = 1 - (policeZ/2500);
