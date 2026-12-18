@@ -263,11 +263,8 @@ const LOCATIONS={
     palette:{top:'#1d4e89',mid:'#4ea8de',bot:'#ade8f4',ground:'#5a8f3a',groundDark:'#3a2a1a',tree1:'#2b5a3c',tree2:'#1f4a30',trunk:'#3a2618'},
     shopAt:null,hasFood:true,cloudsCount:12,cloudSpeed:8,noSpawnWave:false,next:'evening',prev:'morning',nextTriggerX:6360,prevTriggerX:40},
   evening:{id:'evening',name:'Лесная тропа — Вечер',width:6400,enemyCount:16,enemyTypes:['skeleton','archer','spider','zombie','zombie'],seed:37,dark:true,timeOfDay:'evening',
-    palette:{top:'#3a2a5a',mid:'#8a4a6a',bot:'#d87a4a',ground:'#3a5a2a',groundDark:'#1a1a0f',tree1:'#2a3a22',tree2:'#1f2a18',trunk:'#2a1a0a'},
-    shopAt:.5,hasHunter:true,hasToxicMushrooms:true,cloudsCount:14,cloudSpeed:7,noSpawnWave:false,next:'bear',prev:'day',nextTriggerX:6360,prevTriggerX:40},
-  bear:{id:'bear',name:'Логово Мишки',width:1600,enemyCount:0,enemyTypes:[],seed:41,dark:true,timeOfDay:'night',
-    palette:{top:'#050a1f',mid:'#1a1a35',bot:'#2a2540',ground:'#3a2a1a',groundDark:'#0a0805',tree1:'#1a2a12',tree2:'#0f1a0a',trunk:'#1a1008'},
-    shopAt:null,hasBoss:true,cloudsCount:6,cloudSpeed:4,noSpawnWave:true,next:null,prev:'evening',nextTriggerX:null,prevTriggerX:40}
+    palette:{top:'#2b1e4a',mid:'#9e3b5a',bot:'#f77f00',ground:'#3a5a2a',groundDark:'#1a1a0f',tree1:'#24331d',tree2:'#192414',trunk:'#2a1a0a'},
+    shopAt:.5,hasHunter:false,hasToxicMushrooms:true,cloudsCount:14,cloudSpeed:7,noSpawnWave:false,next:null,prev:'day',nextTriggerX:null,prevTriggerX:40}
 };
 
 // ============================================================
@@ -436,13 +433,23 @@ function resetPlayer(){
 // ============================================================
 //  ЛОКАЦИИ
 // ============================================================
-function loadLocation(locId){
+function loadLocation(locId, spawnSide='left'){
   World.locId=locId||World.locId||'morning';
   World.loc=LOCATIONS[World.locId]||LOCATIONS.morning;
   World.enemies=[];World.props=[];World.projectiles=[];World.bones=[];World.skullPickups=[];World.particles=[];World.floatTexts=[];
   World.idleTimer=0;World.totalIdle=0;World.spawnWaveTimer=0;World.boss=null;World.bossDefeated=false;World.rope=null;World.climbed=false;
   World.smoking=0;
-  Player.x=160;Player.vx=0;Player.vy=0;Player.onGround=true;Player.y=groundY();World.camX=0;
+  const loc=World.loc;
+  if(spawnSide==='right'){
+    Player.x=loc.width-140;
+    Player.facing=-1;
+    World.camX=Math.max(0,loc.width-W);
+  } else {
+    Player.x=140;
+    Player.facing=1;
+    World.camX=0;
+  }
+  Player.vx=0;Player.vy=0;Player.onGround=true;Player.y=groundY();
   Player.climbing=false;Player.onRope=false;Player.onBearHead=false;Player.onRock=false;
   const loc=World.loc;
   const shopX=loc.shopAt?Math.floor(loc.width*loc.shopAt):null;
@@ -482,12 +489,7 @@ function loadLocation(locId){
         World.props.push({type:'toxic_mushroom',x:mx,y:groundY(),w:28,h:22,cd:0});
       }
     }
-    if(loc.hasHunter){
-      const endX=loc.width-180;
-      World.props.push({type:'npc_laying',x:endX,y:groundY(),w:80,h:24,interactX:endX+40,isHunter:true});
-      World.props.push({type:'letter_pickup',x:endX+80,y:groundY(),w:22,h:16,letterId:3,taken:false,docStyle:true});
-      World.props.push({type:'loot',x:endX-32,y:groundY(),w:24,h:14,itemId:'bunny_socks',taken:false});
-    }
+    // Конец вечерней тропы свободен
   }
   if(loc.id==='bear'){
     // Камень (можно залезть), дерево с верёвкой, медведь
@@ -514,9 +516,9 @@ function loadLocation(locId){
 // ============================================================
 //  ПЕРЕХОДЫ
 // ============================================================
-function startTransition(toLocId,label){
+function startTransition(toLocId,spawnSide='left',label){
   if(World.transition.active)return;
-  World.transition={active:true,t:0,to:toLocId};
+  World.transition={active:true,t:0,to:toLocId,side:spawnSide};
   const ov=document.getElementById('transitionOverlay');const tx=document.getElementById('transitionText');
   tx.textContent=label||LOCATIONS[toLocId]?.name||'';
   ov.classList.add('on');tx.classList.add('on');
@@ -525,7 +527,8 @@ function updateTransition(dt){
   if(!World.transition.active)return;
   World.transition.t+=dt;
   if(World.transition.t>=0.55&&World.transition.to){
-    const to=World.transition.to;World.transition.to=null;loadLocation(to);
+    const to=World.transition.to;const side=World.transition.side||'left';
+    World.transition.to=null;loadLocation(to,side);
   }
   if(World.transition.t>=1.4){
     document.getElementById('transitionOverlay').classList.remove('on');
@@ -536,8 +539,8 @@ function updateTransition(dt){
 function updateLocationTriggers(){
   if(World.transition.active)return;
   const loc=World.loc;
-  if(loc.next&&Player.x>=loc.nextTriggerX-30)startTransition(loc.next);
-  else if(loc.prev&&Player.x<=loc.prevTriggerX+30)startTransition(loc.prev);
+  if(loc.next&&Player.x>=loc.nextTriggerX-30)startTransition(loc.next,'left');
+  else if(loc.prev&&Player.x<=loc.prevTriggerX+30)startTransition(loc.prev,'right');
 }
 
 // ============================================================
@@ -573,12 +576,22 @@ function throwHeld(){
 function startPickupAnim(cb){Player.pickupAnim={active:true,t:0,dur:.14,done:false,cb}}
 function startAttack(air=false){
   if(Player.cooldown>0||Player.attack.active)return;
-  const w=getCurrentWeapon();const mw=screenToWorld(Input.mouse.x,Input.mouse.y);Player.facing=mw.x>=Player.x?1:-1;
+  const w=getCurrentWeapon();
+  if((Player.slot===0||Player.slot===1)&&w.type!=='ranged')return;
+  const mw=screenToWorld(Input.mouse.x,Input.mouse.y);Player.facing=mw.x>=Player.x?1:-1;
   Player.attack.active=true;Player.attack.t=0;
+  if(w.type==='ranged'){
+    Player.attack.dur=Math.min(w.cooldown*.65,.14);
+    Player.attack.kind='shoot';
+    Player.attack.hitDone=true;
+    Player.cooldown=w.cooldown;
+    fireRanged(w);
+    return;
+  }
   const isJumpKick = air && w.type==='melee' && (Player.vy<80 || Player.vy>200);
   Player.attack.dur=isJumpKick?Math.min(w.cooldown*.55,.18):w.cooldown*.72;
   Player.attack.dir=Player.facing;
-  Player.attack.kind=isJumpKick?'airkick':(Player.crouching?'crouchpunch':(w.type==='melee'?'slash':(w.type==='throwable'?'throw':'shoot')));
+  Player.attack.kind=isJumpKick?'airkick':(Player.crouching?'crouchpunch':(w.type==='melee'?'slash':'throw'));
   Player.attack.air=air;Player.attack.hitDone=false;Player.attack.weapon=w;Player.cooldown=w.cooldown;
   if(w.type==='melee'){if(w.id==='knife')Sound.swing();else Sound.punch()}
 }
@@ -794,6 +807,49 @@ function updateEnemy(en,dt){
   en.vy+=Player.gravity*dt;en.y+=en.vy*dt;if(en.y>groundY()){en.y=groundY();en.vy=0}
   en.x+=en.vx*dt;en.vx*=Math.pow(.001,dt);en.x=clamp(en.x,40,World.loc.width-40);
   if(t.jumper&&en.state==='walk'){en.jumpCd-=dt;if(en.jumpCd<=0&&dist<200&&dist>60&&en.y>=groundY()){en.vy=-420;en.vx=dirToPlayer*180;en.jumpCd=1.2}}
+  // Особый ИИ для толстяка: рев -> рывок 5м -> спотыкание -> долгое вставание
+  if(en.typeId==='zombie'){
+    switch(en.state){
+      case 'idle':
+        en.facing=dirToPlayer;
+        if(dist<380){en.state='roar';en.stateT=0;Sound.roar();spawnFloat(en.x,en.y-en.h-14,'Р-Р-РААА!','#aacc00');World.screenShake=Math.max(World.screenShake,.1)}
+        break;
+      case 'roar':
+        en.facing=dirToPlayer;
+        if(en.stateT>=0.55){en.state='charge';en.stateT=0;en.chargeDist=0;en.hitDone=false}
+        break;
+      case 'charge':
+        const step=155*dt;
+        en.x+=en.facing*step;
+        en.chargeDist=(en.chargeDist||0)+step;
+        if(!en.hitDone && Math.abs(Player.x-en.x)<36 && Math.abs(Player.y-en.y)<55){
+          en.hitDone=true;
+          damagePlayer(t.dmg,en.x);
+          Player.vx=en.facing*280;
+          for(let k=0;k<14;k++)World.particles.push({x:Player.x+rand(-12,12),y:Player.y-28+rand(-12,12),vx:rand(-140,140),vy:rand(-140,20),life:.6,maxLife:.6,color:'#80ed99',size:4});
+        }
+        if(en.chargeDist>=300){
+          en.state='trip';en.stateT=0;Sound.land();World.screenShake=Math.max(World.screenShake,.12);
+          spawnFloat(en.x,en.y-30,'*БУМ!*','#ffd166');
+          for(let k=0;k<10;k++)World.particles.push({x:en.x+rand(-15,15),y:groundY()-2,vx:rand(-90,90),vy:rand(-140,-30),life:.45,maxLife:.45,color:'#4a3520',size:3,gravity:true});
+        }
+        break;
+      case 'trip':
+        // Лежит на земле, пытаясь подняться
+        if(en.stateT>=2.4){en.state='getup';en.stateT=0}
+        break;
+      case 'getup':
+        if(en.stateT>=0.9){en.state='walk';en.stateT=0}
+        break;
+      case 'walk':
+        en.facing=dirToPlayer;
+        en.x+=en.facing*t.speed*dt;
+        if(dist<320 && en.stateT>1.6){en.state='roar';en.stateT=0;Sound.roar();spawnFloat(en.x,en.y-en.h-14,'Р-Р-РААА!','#aacc00')}
+        break;
+    }
+    return;
+  }
+
   switch(en.state){
     case 'idle':en.facing=dirToPlayer;if(dist<420){en.state='walk';en.stateT=0}break;
     case 'walk':
@@ -824,12 +880,7 @@ function updateEnemy(en,dt){
         en.hitDone=true;
         const curDist=Math.abs(Player.x-en.x);
         const dyOk=Math.abs((Player.y-Player.h*.5)-(en.y-en.h*.5))<65;
-        if(curDist<=t.attackRange+6&&dyOk){
-          damagePlayer(t.dmg,en.x);
-          if(en.typeId==='zombie'){
-            for(let k=0;k<12;k++)World.particles.push({x:Player.x+rand(-12,12),y:Player.y-28+rand(-12,12),vx:rand(-120,120),vy:rand(-120,20),life:.6,maxLife:.6,color:'#80ed99',size:4});
-          }
-        }
+        if(curDist<=t.attackRange+6&&dyOk) damagePlayer(t.dmg,en.x);
       }
       if(en.stateT>=.16){en.state='recover';en.stateT=0}
       break;
@@ -1291,12 +1342,21 @@ function shadeColor(hex,percent){const num=parseInt(hex.replace('#',''),16);let 
 function drawSky(){
   const gy=groundY();const pal=World.loc.palette;
   const sky=ctx.createLinearGradient(0,0,0,gy);sky.addColorStop(0,pal.top);sky.addColorStop(.55,pal.mid);sky.addColorStop(1,pal.bot);ctx.fillStyle=sky;ctx.fillRect(0,0,W,gy);
-  const arcX=W*.78;const arcY=World.loc.dark?gy*.34:gy*.22;
-  ctx.save();ctx.translate(arcX,arcY);ctx.globalAlpha=World.loc.dark?.04:.07;
-  for(let i=0;i<12;i++){const a=World.sunAngle+i*(TAU/12);const len=140+((i*37)%60);ctx.save();ctx.rotate(a);const g=ctx.createLinearGradient(20,0,len,0);g.addColorStop(0,'rgba(255,240,180,.9)');g.addColorStop(1,'rgba(255,240,180,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(20,-6);ctx.lineTo(len,0);ctx.lineTo(20,6);ctx.closePath();ctx.fill();ctx.restore()}
+  const isSunset = (World.loc.timeOfDay === 'evening');
+  const arcX = isSunset ? W * .72 : W * .78;
+  const arcY = isSunset ? gy * .94 : (World.loc.dark ? gy * .34 : gy * .22);
+  ctx.save();ctx.translate(arcX,arcY);ctx.globalAlpha = isSunset ? .11 : (World.loc.dark ? .04 : .07);
+  for(let i=0;i<12;i++){const a=World.sunAngle+i*(TAU/12);const len=(isSunset?220:140)+((i*37)%60);ctx.save();ctx.rotate(a);const g=ctx.createLinearGradient(20,0,len,0);g.addColorStop(0,isSunset?'rgba(255,130,60,.95)':'rgba(255,240,180,.9)');g.addColorStop(1,'rgba(255,180,90,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(20,-8);ctx.lineTo(len,0);ctx.lineTo(20,8);ctx.closePath();ctx.fill();ctx.restore()}
   ctx.restore();
-  const g=ctx.createRadialGradient(arcX,arcY,6,arcX,arcY,World.loc.dark?150:180);g.addColorStop(0,World.loc.dark?'rgba(255,235,180,.45)':'rgba(255,245,200,.7)');g.addColorStop(.3,'rgba(255,224,130,.25)');g.addColorStop(1,'rgba(255,190,90,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(arcX,arcY,World.loc.dark?150:180,0,TAU);ctx.fill();
-  ctx.fillStyle=World.loc.dark?'#ffe8b0':'#fff8d0';ctx.beginPath();ctx.arc(arcX,arcY,World.loc.dark?16:20,0,TAU);ctx.fill();
+  const sunR = isSunset ? 34 : (World.loc.dark ? 16 : 20);
+  const glowR = isSunset ? 260 : (World.loc.dark ? 150 : 180);
+  const g=ctx.createRadialGradient(arcX,arcY,6,arcX,arcY,glowR);
+  g.addColorStop(0,isSunset?'rgba(255,110,50,.65)':(World.loc.dark?'rgba(255,235,180,.45)':'rgba(255,245,200,.7)'));
+  g.addColorStop(.35,isSunset?'rgba(255,140,70,.28)':'rgba(255,224,130,.25)');
+  g.addColorStop(1,'rgba(255,100,40,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(arcX,arcY,glowR,0,TAU);ctx.fill();
+  ctx.fillStyle=isSunset?'#ff6b35':(World.loc.dark?'#ffe8b0':'#fff8d0');
+  ctx.beginPath();ctx.arc(arcX,arcY,sunR,0,TAU);ctx.fill();
   drawClouds();
 }
 function drawClouds(){const cam=World.camX;ctx.save();for(const c of World.clouds){const sx=((c.x-cam*.25)%(World.loc.width*1.3)+World.loc.width*1.3)%(World.loc.width*1.3);if(sx<-300||sx>W+300)continue;ctx.globalAlpha=World.loc.dark?.78:.92;ctx.fillStyle=World.loc.dark?'#3b3554':'#ffffff';ctx.beginPath();ctx.arc(sx,c.y,28*c.s,0,TAU);ctx.arc(sx+26*c.s,c.y+4*c.s,22*c.s,0,TAU);ctx.arc(sx-24*c.s,c.y+6*c.s,20*c.s,0,TAU);ctx.arc(sx+8*c.s,c.y-10*c.s,24*c.s,0,TAU);ctx.fill()}ctx.restore()}
@@ -1554,8 +1614,19 @@ function drawPlayer(){
   const shoulderY=h-38+crouchShift*.3;let armAngle=Math.sin(Player.anim.idle*2)*0.05-Player.anim.ragdoll*0.6;
   let armStretch=16;
   if(Player.pickupAnim.active){armAngle=lerp(0.2,1.15,pickupRatio);armStretch=lerp(16,25,pickupRatio)}
-  else if(Player.attack.active){const p=clamp(Player.attack.t/Player.attack.dur,0,1);if(p<.35)armAngle=lerp(0,-1.2,p/.35);else if(p<.55)armAngle=lerp(-1.2,1.4,(p-.35)/.2);else armAngle=lerp(1.4,0,(p-.55)/.45)}
-  else if(w.id==='pistol'||w.id==='rifle')armAngle=-.15;
+  else if(Player.attack.active){
+    const p=clamp(Player.attack.t/Player.attack.dur,0,1);
+    if(Player.attack.kind==='shoot'){
+      const recoil=Math.sin(p*Math.PI);
+      armAngle=-0.12-recoil*0.22;
+      armStretch=16-recoil*3.5;
+    } else {
+      if(p<.35)armAngle=lerp(0,-1.2,p/.35);
+      else if(p<.55)armAngle=lerp(-1.2,1.4,(p-.35)/.2);
+      else armAngle=lerp(1.4,0,(p-.55)/.45);
+    }
+  }
+  else if(w.id==='pistol'||w.id==='rifle')armAngle=-.12;
   ctx.save();ctx.translate(0,shoulderY);ctx.scale(s,1);ctx.rotate(armAngle);
   ctx.strokeStyle=Player.outfit.jacket?'#6b3a1c':'#3a3f5c';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(armStretch,0);ctx.stroke();
   ctx.fillStyle='#f0c39b';ctx.beginPath();ctx.arc(armStretch+3,0,4.5,0,TAU);ctx.fill();
@@ -1630,40 +1701,104 @@ function drawEnemy(en){
     ctx.restore();
 
   }else if(en.typeId==='zombie'){
-    const stinkR=58+Math.sin(en.anim*1.5)*8;
-    ctx.fillStyle='rgba(128,237,153,0.11)';
+    // Вонючее испарение + рой летающих мух с крылышками
+    const stinkR=56+Math.sin(en.anim*1.4)*7;
+    ctx.fillStyle='rgba(128,237,153,0.10)';
     ctx.beginPath();ctx.arc(0,-26,stinkR,0,TAU);ctx.fill();
-    for(let k=0;k<3;k++){
-      const wy=-15-((en.anim*14+k*18)%42);
-      const wx=Math.sin(en.anim*2+k*2)*14;
-      ctx.strokeStyle='rgba(163,230,53,0.45)';ctx.lineWidth=2;
-      ctx.beginPath();ctx.moveTo(wx,wy);ctx.quadraticCurveTo(wx+5,wy-6,wx-2,wy-12);ctx.stroke();
+    for(let f=0;f<7;f++){
+      const fa=en.anim*2.2 + f*(TAU/7);
+      const fr=22 + Math.sin(en.anim*3+f*2)*10;
+      const fx=Math.cos(fa)*fr;
+      const fy=-28 + Math.sin(fa*1.6)*14;
+      // Крылышки мухи
+      const wingFlap=Math.sin(World.time*45+f)*2.5;
+      ctx.fillStyle='rgba(255,255,255,0.65)';
+      ctx.beginPath();ctx.ellipse(fx-1.5,fy-2,2.5,1+Math.abs(wingFlap)*0.3,-0.4,0,TAU);ctx.fill();
+      ctx.beginPath();ctx.ellipse(fx+1.5,fy-2,2.5,1+Math.abs(wingFlap)*0.3,0.4,0,TAU);ctx.fill();
+      // Тельце мухи
+      ctx.fillStyle='#1b1b1b';
+      ctx.beginPath();ctx.arc(fx,fy,1.8,0,TAU);ctx.fill();
     }
 
-    const waddle=en.state==='walk'?Math.sin(en.anim*1.1)*0.08:0;
-    const legStep=en.state==='walk'?Math.sin(en.anim*1.1)*5:0;
-    let slamRot=0;
-    if(en.state==='windup') slamRot=-0.28*s*(en.stateT/et.windup);
-    else if(en.state==='attack') slamRot=0.42*s*Math.sin((en.stateT/0.16)*Math.PI);
+    // Расчет позы в зависимости от состояния (рев, бег с размахиванием руками, падение, вставание)
+    let bodyRot=0, bodyY=0, legAmp=0, armL=-0.3, armR=0.3, mouthOpen=2.5;
+    if(en.state==='roar'){
+      bodyRot=-0.22*s;
+      armL=-2.4; armR=-2.1;
+      mouthOpen=6.5;
+      // Звуковые волны крика
+      const wave=(en.stateT*60)%35;
+      ctx.strokeStyle=`rgba(163,230,53,${1-wave/35})`;
+      ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(14*s,-46,8+wave,s>0?-0.7:Math.PI-0.7,s>0?0.7:Math.PI+0.7);ctx.stroke();
+    } else if(en.state==='charge'){
+      bodyRot=0.25*s + Math.sin(en.anim*4)*0.08;
+      bodyY=Math.abs(Math.sin(en.anim*4))*3;
+      legAmp=Math.sin(en.anim*4.5)*9;
+      armL=Math.sin(en.anim*5)*1.5 - 0.8;
+      armR=-Math.sin(en.anim*5)*1.5 - 0.8;
+      mouthOpen=5;
+    } else if(en.state==='trip'){
+      bodyRot=1.42*s;
+      bodyY=14;
+      armL=0.9; armR=1.2;
+      mouthOpen=3;
+    } else if(en.state==='getup'){
+      const gp=clamp(en.stateT/0.9,0,1);
+      bodyRot=lerp(1.42*s,0,gp);
+      bodyY=lerp(14,0,gp);
+      armL=lerp(0.9,0.2,gp); armR=lerp(1.2,0.2,gp);
+    } else if(en.state==='walk'){
+      bodyRot=Math.sin(en.anim*1.1)*0.07;
+      legAmp=Math.sin(en.anim*1.1)*5;
+      armL=Math.sin(en.anim*1.1)*0.35;
+      armR=-Math.sin(en.anim*1.1)*0.35;
+    }
 
-    ctx.save();ctx.rotate(waddle+slamRot);
-    ctx.strokeStyle='#2f3e46';ctx.lineWidth=8;ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(-7,-16);ctx.lineTo(-8+legStep,0);ctx.moveTo(7,-16);ctx.lineTo(8-legStep,0);ctx.stroke();
+    ctx.save();
+    ctx.translate(0,bodyY);
+    ctx.rotate(bodyRot);
+
+    // Задняя рука
+    ctx.strokeStyle='#386641';ctx.lineWidth=7;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(-4*s,-35);ctx.lineTo(-4*s+Math.cos(armL)*17*s,-35+Math.sin(armL)*17);ctx.stroke();
+
+    // Ноги в рваных штанах и грязных ботинках
+    ctx.strokeStyle='#263238';ctx.lineWidth=8.5;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(-7,-16);ctx.lineTo(-8+legAmp,0);ctx.moveTo(7,-16);ctx.lineTo(8-legAmp,0);ctx.stroke();
+    ctx.fillStyle='#1a1a1a';
+    ctx.beginPath();ctx.ellipse(-8+legAmp,0,5,3,0,0,TAU);ctx.ellipse(8-legAmp,0,5,3,0,0,TAU);ctx.fill();
+
+    // Массивное пузо и рваная майка
     ctx.fillStyle=en.hitFlash>0?'#ffffff':'#6a994e';
-    ctx.beginPath();ctx.ellipse(0,-27,17,16,0,0,TAU);ctx.fill();
-    ctx.fillStyle='#a7c957';
-    ctx.beginPath();ctx.ellipse(3*s,-25,11,11,0,0,TAU);ctx.fill();
+    ctx.beginPath();ctx.ellipse(0,-27,18,16.5,0,0,TAU);ctx.fill();
+    // Выпирающее брюхо
+    ctx.fillStyle=en.hitFlash>0?'#ffffff':'#a7c957';
+    ctx.beginPath();ctx.ellipse(4*s,-24,11.5,11.5,0,0,TAU);ctx.fill();
+    // Рваная майка с пятнами
+    ctx.fillStyle='#bc4749';
+    ctx.beginPath();ctx.ellipse(-1*s,-33,15,9,0,Math.PI,0);ctx.fill();
+    ctx.fillStyle='#55a630';
+    ctx.beginPath();ctx.arc(5*s,-22,3,0,TAU);ctx.arc(-6*s,-26,2.5,0,TAU);ctx.fill();
+    // Шрам со стежками на пузе
     ctx.strokeStyle='#386641';ctx.lineWidth=1.8;
-    ctx.beginPath();ctx.moveTo(-4,-30);ctx.lineTo(5,-22);ctx.moveTo(-2,-29);ctx.lineTo(-5,-26);ctx.moveTo(2,-25);ctx.lineTo(5,-28);ctx.stroke();
-    const armAng=en.state==='windup'?-1.1*s:(en.state==='attack'?0.9*s:0.2*s);
-    ctx.strokeStyle='#588157';ctx.lineWidth=7.5;
-    ctx.beginPath();ctx.moveTo(6*s,-34);ctx.lineTo(6*s+Math.cos(armAng)*16*s,-34+Math.sin(armAng)*16);ctx.stroke();
-    ctx.translate(2*s,-47);
-    ctx.fillStyle=en.hitFlash>0?'#ffffff':'#76a95a';ctx.beginPath();ctx.arc(0,0,10.5,0,TAU);ctx.fill();
-    ctx.fillStyle='#2b0909';ctx.beginPath();ctx.ellipse(3*s,4,4.5,3,0,0,TAU);ctx.fill();
-    ctx.fillStyle='#ffea00';ctx.beginPath();ctx.arc(4*s,-2,2,0,TAU);ctx.fill();
-    ctx.restore();
+    ctx.beginPath();ctx.moveTo(0,-28);ctx.lineTo(8*s,-20);ctx.moveTo(2*s,-28);ctx.lineTo(0,-25);ctx.moveTo(6*s,-24);ctx.lineTo(4*s,-21);ctx.stroke();
 
+    // Передняя рука
+    ctx.strokeStyle='#588157';ctx.lineWidth=7.5;
+    ctx.beginPath();ctx.moveTo(6*s,-34);ctx.lineTo(6*s+Math.cos(armR)*18*s,-34+Math.sin(armR)*18);ctx.stroke();
+
+    // Голова с редкими волосами и открытой пастью
+    ctx.translate(3*s,-47);
+    ctx.fillStyle=en.hitFlash>0?'#ffffff':'#76a95a';ctx.beginPath();ctx.arc(0,0,10.5,0,TAU);ctx.fill();
+    // Три волосины на макушке
+    ctx.strokeStyle='#1b1b1b';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(-2,-10);ctx.lineTo(-4,-15);ctx.moveTo(0,-10.5);ctx.lineTo(0,-16);ctx.moveTo(2,-10);ctx.lineTo(5,-14);ctx.stroke();
+    // Рот
+    ctx.fillStyle='#2b0909';ctx.beginPath();ctx.ellipse(3.5*s,4,4.5,mouthOpen,0,0,TAU);ctx.fill();
+    // Светящийся глаз
+    ctx.fillStyle='#ffea00';ctx.beginPath();ctx.arc(4.5*s,-2,2.2,0,TAU);ctx.fill();
+    ctx.restore();
   }else{
     let spineLean = 0.05 * s;
     let headShiftX = 1.5 * s;
