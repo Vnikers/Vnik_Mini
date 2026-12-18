@@ -229,6 +229,7 @@
         <div class="hud-item">Кузов: <span class="hud-val" id="hBody">100%</span></div>
         <div class="hud-item">Множ: <span class="hud-val" id="hMult">×1.0</span></div>
         <div style="display:flex;gap:5px;pointer-events:auto;">
+            <button id="btnCam" onclick="toggleCamera()" style="background:rgba(255,204,102,0.18);border:1px solid rgba(255,204,102,0.45);color:#ffcc66;border-radius:7px;padding:3px 8px;font-size:12px;font-weight:700;cursor:pointer;">🎥 Вид</button>
             <button onclick="openInRaceGarage()" style="background:rgba(255,204,102,0.18);border:1px solid rgba(255,204,102,0.45);color:#ffcc66;border-radius:7px;padding:3px 8px;font-size:12px;font-weight:700;cursor:pointer;">🚗 Гараж</button>
             <button onclick="openInRaceUpgrade()" style="background:rgba(255,204,102,0.18);border:1px solid rgba(255,204,102,0.45);color:#ffcc66;border-radius:7px;padding:3px 8px;font-size:12px;font-weight:700;cursor:pointer;">⚙️ Тюнинг</button>
             <button id="btnMute" style="background:rgba(255,204,102,0.18);border:1px solid rgba(255,204,102,0.45);color:#ffcc66;border-radius:7px;padding:3px 8px;font-size:13px;cursor:pointer;">🔊</button>
@@ -329,7 +330,6 @@ function resizeCanvas() {
 }
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
-
 // ============ AUDIO ============
 let audioCtx = null, musicInterval = null, engineNodes = null, masterGain = null;
 let steerSoundCooldown = 0, isMuted = false, activeSounds = 0;
@@ -559,12 +559,23 @@ let overtakeStreak = 0, overtakeStreakTimer = 0;
 let policeCooldown = 0;
 let policeDialogOpen = false;
 let cameraShake = 0, carTilt = 0;
+let firstPerson = false, wheelAngle = 0;
+
+function toggleCamera() {
+    firstPerson = !firstPerson;
+    showNotification(firstPerson ? '🎥 Вид из салона' : '🎥 Вид сзади', false, true);
+}
 
 let trees = [], mountains = [], clouds = [], raindrops = [], enemies = [], particles = [], stars = [];
 const particlePool = [];
 
 const keys = {};
-window.addEventListener('keydown', e => { keys[e.code] = true; if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); });
+window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'KeyC' && gameState === 'PLAYING') toggleCamera();
+    if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+});
+
 window.addEventListener('keyup', e => keys[e.code] = false);
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
@@ -743,22 +754,39 @@ function drawForest() {
     ctx.fillRect(0, horizonY - 8, W, 22);
 }
 
+function getRoadCenterAt(scale) {
+    if (!firstPerson) return W / 2;
+    return W / 2 - playerX * W * 0.42 * scale;
+}
+
 function drawRoad() {
-    const horizonY = H*0.35, roadBottomWidth = W*0.85, roadTopWidth = W*0.06, roadCenterX = W/2;
+    const horizonY = H*0.35, roadBottomWidth = W*(firstPerson ? 1.15 : 0.85), roadTopWidth = W*0.06;
+    const topCenter = getRoadCenterAt(0), botCenter = getRoadCenterAt(1);
+
     ctx.beginPath();
-    ctx.moveTo(roadCenterX-roadTopWidth/2, horizonY);
-    ctx.lineTo(roadCenterX+roadTopWidth/2, horizonY);
-    ctx.lineTo(roadCenterX+roadBottomWidth/2, H);
-    ctx.lineTo(roadCenterX-roadBottomWidth/2, H);
+    ctx.moveTo(topCenter - roadTopWidth/2, horizonY);
+    ctx.lineTo(topCenter + roadTopWidth/2, horizonY);
+    ctx.lineTo(botCenter + roadBottomWidth/2, H);
+    ctx.lineTo(botCenter - roadBottomWidth/2, H);
     ctx.closePath();
     const roadGrad = getGradient('roadGrad', () => {
         const g = ctx.createLinearGradient(0, horizonY, 0, H);
         g.addColorStop(0, '#2a2a2a'); g.addColorStop(1, '#3a3a3a'); return g;
     });
     ctx.fillStyle = roadGrad; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(roadCenterX-roadTopWidth/2, horizonY); ctx.lineTo(roadCenterX-roadBottomWidth/2, H); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(roadCenterX+roadTopWidth/2, horizonY); ctx.lineTo(roadCenterX+roadBottomWidth/2, H); ctx.stroke();
+
+    if (firstPerson) {
+        const lightGrad = ctx.createLinearGradient(0, H, 0, horizonY + (H - horizonY) * 0.25);
+        lightGrad.addColorStop(0, 'rgba(255, 245, 200, 0.22)');
+        lightGrad.addColorStop(1, 'rgba(255, 245, 200, 0)');
+        ctx.fillStyle = lightGrad;
+        ctx.fill();
+    }
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(topCenter - roadTopWidth/2, horizonY); ctx.lineTo(botCenter - roadBottomWidth/2, H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(topCenter + roadTopWidth/2, horizonY); ctx.lineTo(botCenter + roadBottomWidth/2, H); ctx.stroke();
+
     const segments = 16;
     const step = 1 / segments;
     const phase = ((roadOffset * 0.004) % step + step) % step;
@@ -767,23 +795,25 @@ function drawRoad() {
         let t = i * step + phase;
         if (t < 0 || t >= 1) continue;
         let t2 = Math.min(1, t + step * 0.45);
-        let y1 = horizonY + (H - horizonY) * (t * t);
-        let y2 = horizonY + (H - horizonY) * (t2 * t2);
         let scale = t * t;
+        let y1 = horizonY + (H - horizonY) * scale;
+        let y2 = horizonY + (H - horizonY) * (t2 * t2);
+        let cx = getRoadCenterAt(scale);
         let lw = 2 + scale * 4;
         ctx.fillStyle = 'rgba(255,255,255,0.7)';
-        ctx.fillRect(roadCenterX - lw / 2, y1, lw, Math.max(1, y2 - y1));
+        ctx.fillRect(cx - lw / 2, y1, lw, Math.max(1, y2 - y1));
     }
     for (let lane = -1; lane <= 1; lane += 2) {
         for (let i = -1; i <= segments; i++) {
             let t = i * step + phase;
             if (t < 0 || t >= 1) continue;
             let t2 = Math.min(1, t + step * 0.35);
-            let y1 = horizonY + (H - horizonY) * (t * t);
-            let y2 = horizonY + (H - horizonY) * (t2 * t2);
             let scale = t * t;
+            let y1 = horizonY + (H - horizonY) * scale;
+            let y2 = horizonY + (H - horizonY) * (t2 * t2);
+            let cx = getRoadCenterAt(scale);
             let roadW = roadTopWidth + (roadBottomWidth - roadTopWidth) * scale;
-            let lx = roadCenterX + lane * roadW / 6;
+            let lx = cx + lane * roadW / 6;
             let lw = 1 + scale * 2;
             ctx.fillStyle = 'rgba(255,255,255,0.4)';
             ctx.fillRect(lx - lw / 2, y1, lw, Math.max(1, y2 - y1));
@@ -792,15 +822,15 @@ function drawRoad() {
 }
 
 function drawTreesOnRoad() {
-    const horizonY = H*0.35, roadBottomWidth = W*0.85, roadTopWidth = W*0.06, roadCenterX = W/2;
+    const horizonY = H*0.35, roadBottomWidth = W*(firstPerson ? 1.15 : 0.85), roadTopWidth = W*0.06;
     trees.forEach(tree => {
         tree.z -= speed*0.3; if (tree.z < 0) tree.z += 1000;
         const t = 1 - (tree.z/1000); if (t < 0.05) return;
-        const y = horizonY + (H-horizonY)*Math.pow(t,2);
         const scale = Math.pow(t,2);
+        const y = horizonY + (H-horizonY)*scale;
         const roadW = roadTopWidth + (roadBottomWidth-roadTopWidth)*scale;
         const margin = 40 + 60*scale;
-        const tx = roadCenterX + tree.side*(roadW/2 + margin);
+        const tx = getRoadCenterAt(scale) + tree.side*(roadW/2 + margin);
         const treeH = 80*scale*tree.size, treeW = 40*scale*tree.size;
         ctx.fillStyle = '#3a2818'; ctx.fillRect(tx-3*scale, y-treeH*0.3, 6*scale, treeH*0.3);
         const colors = ['#2a4a2a','#1a3a1a','#3a5a3a'];
@@ -1074,18 +1104,150 @@ function updateEnemies(dt) {
 }
 
 function drawEnemies() {
-    const horizonY = H*0.35, roadBottomWidth = W*0.85, roadTopWidth = W*0.06, roadCenterX = W/2;
+    const horizonY = H*0.35, roadBottomWidth = W*(firstPerson ? 1.15 : 0.85), roadTopWidth = W*0.06;
     const sorted = [...enemies].sort((a,b) => b.z - a.z);
     sorted.forEach(e => {
         const t = 1 - (e.z/2500);
         if (t < 0.05 || t > 1) return;
-        const y = horizonY + (H-horizonY)*Math.pow(t,2);
         const scale = Math.pow(t,2);
+        const y = horizonY + (H-horizonY)*scale;
         const roadW = roadTopWidth + (roadBottomWidth-roadTopWidth)*scale;
-        const ex = roadCenterX + e.x*roadW*0.4;
-        const carScale = 0.25 + scale*1.25;
+        const ex = getRoadCenterAt(scale) + e.x*roadW*(firstPerson ? 0.48 : 0.4);
+        const carScale = (firstPerson ? 0.35 : 0.25) + scale*(firstPerson ? 1.55 : 1.25);
         drawCar(ex, y, carScale, '#000', false, e.color, cars[e.carIndex]);
     });
+}
+
+function drawCockpit() {
+    const carDef = cars[save.selectedCar];
+    const isMobile = W < 700;
+    const dashH = isMobile ? H * 0.24 : H * 0.26;
+    const dashTop = H - dashH;
+    const steerShift = wheelAngle * 14;
+
+    ctx.save();
+
+    ctx.beginPath();
+    ctx.moveTo(W * 0.24 - steerShift * 0.5, dashTop + 8);
+    ctx.lineTo(W * 0.36 - steerShift * 0.3, dashTop - H * 0.085);
+    ctx.lineTo(W * 0.64 - steerShift * 0.3, dashTop - H * 0.085);
+    ctx.lineTo(W * 0.76 - steerShift * 0.5, dashTop + 8);
+    ctx.closePath();
+    const hoodGrad = ctx.createLinearGradient(0, dashTop - H * 0.085, 0, dashTop + 8);
+    hoodGrad.addColorStop(0, carDef.color);
+    hoodGrad.addColorStop(1, '#0c0c12');
+    ctx.fillStyle = hoodGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#0b0b10';
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(W * 0.07, 0); ctx.lineTo(W * 0.02, H); ctx.lineTo(0, H);
+    ctx.closePath(); ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(W, 0); ctx.lineTo(W * 0.93, 0); ctx.lineTo(W * 0.98, H); ctx.lineTo(W, H);
+    ctx.closePath(); ctx.fill();
+
+    const mw = isMobile ? 96 : 130, mh = isMobile ? 24 : 30;
+    ctx.fillStyle = '#14141c';
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(W/2 - mw/2, 10, mw, mh, 6);
+    else ctx.rect(W/2 - mw/2, 10, mw, mh);
+    ctx.fill(); ctx.stroke();
+
+    if (policeActive) {
+        const flash = Math.sin(Date.now() * 0.025) > 0;
+        ctx.fillStyle = flash ? 'rgba(255, 30, 30, 0.75)' : 'rgba(30, 100, 255, 0.75)';
+        ctx.fillRect(W/2 - mw/2 + 4, 14, mw - 8, mh - 8);
+    } else {
+        ctx.fillStyle = '#1f2636';
+        ctx.fillRect(W/2 - mw/2 + 4, 14, mw - 8, mh - 8);
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(0, dashTop + 18);
+    ctx.quadraticCurveTo(W * 0.35, dashTop - 18, W * 0.72, dashTop + 6);
+    ctx.lineTo(W, dashTop + 20);
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    const dashGrad = ctx.createLinearGradient(0, dashTop - 18, 0, H);
+    dashGrad.addColorStop(0, '#1e1e26');
+    dashGrad.addColorStop(0.25, '#121218');
+    dashGrad.addColorStop(1, '#07070a');
+    ctx.fillStyle = dashGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,204,102,0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const wheelX = isMobile ? W * 0.5 : W * 0.36;
+    const wheelY = H - dashH * 0.32;
+    const gaugeY = dashTop + dashH * 0.26;
+
+    ctx.fillStyle = '#09090d';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(wheelX - 58, gaugeY - 18, 116, 36, 8);
+    else ctx.rect(wheelX - 58, gaugeY - 18, 116, 36);
+    ctx.fill();
+    ctx.strokeStyle = isNitroActive ? '#ff6644' : 'rgba(255,204,102,0.45)';
+    ctx.stroke();
+
+    ctx.fillStyle = isNitroActive ? '#ff7755' : '#ffcc66';
+    ctx.font = 'bold 17px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(Math.floor(speed) + ' KM/H', wheelX, gaugeY + 6);
+
+    const wheelR = isMobile ? Math.min(W, H) * 0.14 : Math.min(W, H) * 0.145;
+    ctx.save();
+    ctx.translate(wheelX, wheelY);
+    ctx.rotate(wheelAngle * 0.95);
+
+    ctx.beginPath();
+    ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
+    ctx.strokeStyle = '#18181f';
+    ctx.lineWidth = isMobile ? 13 : 16;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
+    ctx.strokeStyle = '#2d2d38';
+    ctx.lineWidth = isMobile ? 9 : 11;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, wheelR, -Math.PI/2 - 0.12, -Math.PI/2 + 0.12);
+    ctx.strokeStyle = carDef.color;
+    ctx.lineWidth = isMobile ? 10 : 12;
+    ctx.stroke();
+
+    ctx.strokeStyle = '#22222b';
+    ctx.lineWidth = isMobile ? 10 : 12;
+    ctx.beginPath();
+    ctx.moveTo(-wheelR + 5, 4); ctx.lineTo(wheelR - 5, 4);
+    ctx.moveTo(0, 8); ctx.lineTo(0, wheelR - 5);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 4, wheelR * 0.34, 0, Math.PI * 2);
+    ctx.fillStyle = '#15151c';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,204,102,0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffcc66';
+    ctx.font = '900 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('V', 0, 9);
+
+    ctx.restore();
+    ctx.restore();
 }
 
 // ============ POLICE ============
@@ -1379,9 +1541,10 @@ function update(dt) {
     // Динамическая сложность трафика (растет каждые 1.5 км, до 5 уровня)
     trafficLevel = Math.min(5, Math.floor(distance / 1.5));
 
-    // Плавный крен машины при повороте и вибрация от нитро
+    // Плавный крен машины и поворот руля в кабине
     const targetTilt = steerDir * 0.06 * Math.min(1, speed / 120);
     carTilt += (targetTilt - carTilt) * 10 * dt;
+    wheelAngle += (steerDir - wheelAngle) * 12 * dt;
     if (isNitroActive && Math.random() < 0.6) cameraShake = Math.max(cameraShake, 2.5);
     if (cameraShake > 0) cameraShake = Math.max(0, cameraShake - 45 * dt);
 
@@ -1415,21 +1578,30 @@ function render() {
     ctx.clearRect(-20, -20, W + 40, H + 40);
     drawSky(); drawMoon(); drawSun(); drawClouds(); drawMountains(); drawGround(); drawForest(); drawRoad(); drawTreesOnRoad(); drawEnemies();
 
-    const playerScreenX = W/2 + (playerX * W * 0.35);
     const stabilityFactor = getStability();
     const bounce = Math.sin(Date.now()*0.015) * (speed*0.008) * stabilityFactor;
     const carDef = cars[save.selectedCar];
 
-    ctx.save();
-    ctx.translate(playerScreenX, H - 90 + bounce);
-    ctx.rotate(carTilt);
-    if (invulnerable > 0 && Math.floor(invulnerable/5) % 2 === 0) ctx.globalAlpha = 0.5;
-    drawCar(0, 0, 1.4, carDef.color, true, null, carDef);
-    ctx.restore();
+    if (!firstPerson) {
+        const playerScreenX = W/2 + (playerX * W * 0.35);
+        ctx.save();
+        ctx.translate(playerScreenX, H - 90 + bounce);
+        ctx.rotate(carTilt);
+        if (invulnerable > 0 && Math.floor(invulnerable/5) % 2 === 0) ctx.globalAlpha = 0.5;
+        drawCar(0, 0, 1.4, carDef.color, true, null, carDef);
+        ctx.restore();
+    }
 
     drawPolice();
     drawWeather();
     drawParticles();
+
+    if (firstPerson) {
+        ctx.save();
+        ctx.translate(0, bounce * 0.7);
+        drawCockpit();
+        ctx.restore();
+    }
 
     // Эффект скорости (туннельное зрение) при нитро
     if (isNitroActive) {
