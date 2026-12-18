@@ -1226,25 +1226,26 @@ function drawEnemies() {
 function drawCockpit() {
     const carDef = cars[save.selectedCar];
     const isMobile = W < 700;
-    const dashH = isMobile ? H * 0.24 : H * 0.26;
+    const dashH = isMobile ? H * 0.21 : H * 0.22;
     const dashTop = H - dashH;
     const steerShift = wheelAngle * 14;
 
     ctx.save();
 
+    // 1. Низкий спортивный капот (эффект низкой посадки)
+    const hoodPeak = dashTop - H * 0.028;
     ctx.beginPath();
-    ctx.moveTo(W * 0.24 - steerShift * 0.5, dashTop + 8);
-    ctx.lineTo(W * 0.36 - steerShift * 0.3, dashTop - H * 0.085);
-    ctx.lineTo(W * 0.64 - steerShift * 0.3, dashTop - H * 0.085);
-    ctx.lineTo(W * 0.76 - steerShift * 0.5, dashTop + 8);
+    ctx.moveTo(W * 0.20 - steerShift * 0.5, dashTop + 14);
+    ctx.quadraticCurveTo(W * 0.32 - steerShift * 0.3, hoodPeak, W * 0.50 - steerShift * 0.25, hoodPeak - 3);
+    ctx.quadraticCurveTo(W * 0.68 - steerShift * 0.3, hoodPeak, W * 0.80 - steerShift * 0.5, dashTop + 14);
     ctx.closePath();
-    const hoodGrad = ctx.createLinearGradient(0, dashTop - H * 0.085, 0, dashTop + 8);
+    const hoodGrad = ctx.createLinearGradient(0, hoodPeak - 4, 0, dashTop + 14);
     hoodGrad.addColorStop(0, carDef.color);
-    hoodGrad.addColorStop(1, '#0c0c12');
+    hoodGrad.addColorStop(1, '#09090d');
     ctx.fillStyle = hoodGrad;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
 
     ctx.fillStyle = '#0b0b10';
