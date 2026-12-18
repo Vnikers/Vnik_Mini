@@ -392,7 +392,8 @@ function loadGame(){
   try{
     const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
     const d=JSON.parse(raw);if(!d||typeof d!=='object')return false;
-    World.locId=d.locId||'morning';World.loc=LOCATIONS[World.locId]||LOCATIONS.morning;
+    World.locId=(d.locId && LOCATIONS[d.locId]) ? d.locId : 'morning';
+    World.loc=LOCATIONS[World.locId];
     World.gold=d.gold||0;Player.x=d.px||160;Player.baseMaxHp=d.baseMaxHp||100;
     Player.maxHp=d.maxHp||Player.baseMaxHp;Player.hp=d.hp||Player.maxHp;
     Player.slots=d.slots||[null,null,null,null];Player.slot=d.slot||-1;
@@ -446,7 +447,6 @@ function loadLocation(locId, spawnSide='left'){
   }
   Player.vx=0;Player.vy=0;Player.onGround=true;Player.y=groundY();
   Player.climbing=false;Player.onRope=false;Player.onBearHead=false;Player.onRock=false;
-  const loc=World.loc;
   const shopX=loc.shopAt?Math.floor(loc.width*loc.shopAt):null;
   // Враги
   const startX=520,endX=loc.width-260;
@@ -646,8 +646,6 @@ function killEnemy(en){
         life:3.2, maxLife:3.2, size:pt.size, partType:pt.type
       });
     }
-  }
-  if(t.hasHead){
   }
   if(t.hasHead){
     World.skullPickups.push({kind:'skull',x:en.x,y:en.y-en.h,vx:rand(-150,150),vy:-320,rot:0,vr:rand(-12,12),life:40,r:11,onGround:false});
