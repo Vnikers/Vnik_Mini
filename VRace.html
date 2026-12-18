@@ -311,17 +311,17 @@
 <script>
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d', { alpha: false });
+const gradientCache = {};
 let W = 1000, H = 600;
 
 function resizeCanvas() {
     const rect = canvas.parentElement.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2); // Ограничиваем 2x для стабильных 60 FPS на телефонах
-    W = Math.round(rect.width);
-    H = Math.round(rect.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(300, Math.round(rect.width || window.innerWidth));
+    H = Math.max(200, Math.round(rect.height || window.innerHeight));
     canvas.width = W * dpr;
     canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // Сбрасываем кэш градиентов при изменении размера экрана
     for (const k in gradientCache) delete gradientCache[k];
 }
 window.addEventListener('resize', resizeCanvas);
@@ -580,7 +580,6 @@ bindTouchBtn('btnBrake', 'ArrowDown');
 bindTouchBtn('btnNitro', 'Space');
 
 // ============ GRADIENT CACHE ============
-const gradientCache = {};
 function getGradient(key, fn) { if (!gradientCache[key]) gradientCache[key] = fn(); return gradientCache[key]; }
 
 // ============ VISUALS ============
