@@ -26,11 +26,11 @@
     }
 
     #hud {
-        position: absolute; top: 10px; left: 10px; right: 10px;
-        display: none; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px;
-        font-size: clamp(11px, 2.2vw, 14px);
+        position: absolute; top: 8px; left: 8px; right: 8px;
+        display: none; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px;
+        font-size: clamp(10px, 1.8vw, 13px);
         background: rgba(10, 10, 16, 0.76); backdrop-filter: blur(10px);
-        padding: 8px 12px; border-radius: 12px;
+        padding: 6px 10px; border-radius: 10px;
         border: 1px solid rgba(255, 204, 102, 0.28);
         pointer-events: none; z-index: 4;
     }
@@ -154,9 +154,9 @@
     }
 
     #nitroBar {
-        position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%);
-        width: 260px; height: 14px; background: rgba(0,0,0,0.65);
-        border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; overflow: hidden; display: none;
+        position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+        width: min(220px, 42vw); height: 10px; background: rgba(0,0,0,0.65);
+        border: 1px solid rgba(255,255,255,0.3); border-radius: 6px; overflow: hidden; display: none;
     }
     #nitroFill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff6644, #ffcc66); transition: width 0.1s; }
 
@@ -779,20 +779,29 @@ function drawForest() {
     ctx.fillRect(0, horizonY - 8, W, 22);
 }
 
+function getRoadParams() {
+    const horizonY = H * 0.33;
+    const baseRoadW = Math.max(W * 0.94, H * 1.45);
+    const roadBottomWidth = baseRoadW * (firstPerson ? 1.32 : 1.0);
+    const roadTopWidth = baseRoadW * 0.085;
+    return { horizonY, roadBottomWidth, roadTopWidth };
+}
+
 function getRoadCenterAt(scale) {
     if (!firstPerson) return W / 2;
-    return W / 2 - playerX * W * 0.42 * scale;
+    const { roadBottomWidth } = getRoadParams();
+    return W / 2 - playerX * (roadBottomWidth * 0.42) * scale;
 }
 
 function drawRoad() {
-    const horizonY = H*0.33, roadBottomWidth = W*(firstPerson ? 1.25 : 0.94), roadTopWidth = W*0.07;
+    const { horizonY, roadBottomWidth, roadTopWidth } = getRoadParams();
     const topCenter = getRoadCenterAt(0), botCenter = getRoadCenterAt(1);
 
     ctx.beginPath();
-    ctx.moveTo(topCenter - roadTopWidth/2, horizonY);
-    ctx.lineTo(topCenter + roadTopWidth/2, horizonY);
-    ctx.lineTo(botCenter + roadBottomWidth/2, H);
-    ctx.lineTo(botCenter - roadBottomWidth/2, H);
+    ctx.moveTo(topCenter - roadTopWidth / 2, horizonY);
+    ctx.lineTo(topCenter + roadTopWidth / 2, horizonY);
+    ctx.lineTo(botCenter + roadBottomWidth / 2, H);
+    ctx.lineTo(botCenter - roadBottomWidth / 2, H);
     ctx.closePath();
     const roadGrad = getGradient('roadGrad', () => {
         const g = ctx.createLinearGradient(0, horizonY, 0, H);
@@ -809,8 +818,8 @@ function drawRoad() {
     }
 
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(topCenter - roadTopWidth/2, horizonY); ctx.lineTo(botCenter - roadBottomWidth/2, H); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(topCenter + roadTopWidth/2, horizonY); ctx.lineTo(botCenter + roadBottomWidth/2, H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(topCenter - roadTopWidth / 2, horizonY); ctx.lineTo(botCenter - roadBottomWidth / 2, H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(topCenter + roadTopWidth / 2, horizonY); ctx.lineTo(botCenter + roadBottomWidth / 2, H); ctx.stroke();
 
     const segments = 16;
     const step = 1 / segments;
@@ -847,21 +856,21 @@ function drawRoad() {
 }
 
 function drawTreesOnRoad() {
-    const horizonY = H*0.33, roadBottomWidth = W*(firstPerson ? 1.15 : 0.85), roadTopWidth = W*0.06;
+    const { horizonY, roadBottomWidth, roadTopWidth } = getRoadParams();
     trees.forEach(tree => {
-        tree.z -= speed*0.3; if (tree.z < 0) tree.z += 1000;
-        const t = 1 - (tree.z/1000); if (t < 0.05) return;
-        const scale = Math.pow(t,2);
-        const y = horizonY + (H-horizonY)*scale;
-        const roadW = roadTopWidth + (roadBottomWidth-roadTopWidth)*scale;
-        const margin = 40 + 60*scale;
-        const tx = getRoadCenterAt(scale) + tree.side*(roadW/2 + margin);
-        const treeH = 80*scale*tree.size, treeW = 40*scale*tree.size;
-        ctx.fillStyle = '#3a2818'; ctx.fillRect(tx-3*scale, y-treeH*0.3, 6*scale, treeH*0.3);
-        const colors = ['#2a4a2a','#1a3a1a','#3a5a3a'];
+        tree.z -= speed * 0.3; if (tree.z < 0) tree.z += 1000;
+        const t = 1 - (tree.z / 1000); if (t < 0.05) return;
+        const scale = Math.pow(t, 2);
+        const y = horizonY + (H - horizonY) * scale;
+        const roadW = roadTopWidth + (roadBottomWidth - roadTopWidth) * scale;
+        const margin = (roadW * 0.08) + 25 * scale;
+        const tx = getRoadCenterAt(scale) + tree.side * (roadW / 2 + margin);
+        const treeH = 80 * scale * tree.size, treeW = 40 * scale * tree.size;
+        ctx.fillStyle = '#3a2818'; ctx.fillRect(tx - 3 * scale, y - treeH * 0.3, 6 * scale, treeH * 0.3);
+        const colors = ['#2a4a2a', '#1a3a1a', '#3a5a3a'];
         ctx.fillStyle = colors[tree.type];
-        ctx.beginPath(); ctx.moveTo(tx, y-treeH); ctx.lineTo(tx-treeW/2, y-treeH*0.3); ctx.lineTo(tx+treeW/2, y-treeH*0.3); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(tx, y-treeH*0.8); ctx.lineTo(tx-treeW*0.6, y-treeH*0.15); ctx.lineTo(tx+treeW*0.6, y-treeH*0.15); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(tx, y - treeH); ctx.lineTo(tx - treeW / 2, y - treeH * 0.3); ctx.lineTo(tx + treeW / 2, y - treeH * 0.3); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(tx, y - treeH * 0.8); ctx.lineTo(tx - treeW * 0.6, y - treeH * 0.15); ctx.lineTo(tx + treeW * 0.6, y - treeH * 0.15); ctx.closePath(); ctx.fill();
     });
 }
 
@@ -1332,17 +1341,16 @@ function updateEnemies(dt) {
 }
 
 function drawEnemies() {
-    const horizonY = H*0.33, roadBottomWidth = W*(firstPerson ? 1.25 : 0.94), roadTopWidth = W*0.07;
-    const sorted = [...enemies].sort((a,b) => b.z - a.z);
+    const { horizonY, roadBottomWidth, roadTopWidth } = getRoadParams();
+    const sorted = [...enemies].sort((a, b) => b.z - a.z);
     sorted.forEach(e => {
-        const t = 1 - (e.z/2500);
+        const t = 1 - (e.z / 2500);
         if (t < 0.05 || t > 1) return;
-        const scale = Math.pow(t,2);
-        const y = horizonY + (H-horizonY)*scale;
-        const roadW = roadTopWidth + (roadBottomWidth-roadTopWidth)*scale;
-        const ex = getRoadCenterAt(scale) + e.x*roadW*(firstPerson ? 0.48 : 0.42);
-        const mobileScale = Math.min(1, W / 680);
-        const carScale = ((firstPerson ? 0.32 : 0.22) + scale*(firstPerson ? 1.45 : 1.15)) * (0.62 + 0.38 * mobileScale);
+        const scale = Math.pow(t, 2);
+        const y = horizonY + (H - horizonY) * scale;
+        const roadW = roadTopWidth + (roadBottomWidth - roadTopWidth) * scale;
+        const ex = getRoadCenterAt(scale) + e.x * roadW * 0.42;
+        const carScale = (roadW / 4) / 145;
         drawCar(ex, y, carScale, '#000', false, e.color, cars[e.carIndex], e.turnSignal);
     });
 }
@@ -1798,18 +1806,17 @@ function finishJail() {
 
 function drawPolice() {
     if (!policeActive) return;
-    const horizonY = H*0.33, roadBottomWidth = W*0.85, roadTopWidth = W*0.06, roadCenterX = W/2;
-    // Полиция догоняет сзади: z от 60 (далеко) до 20 (близко)
+    const { horizonY, roadBottomWidth, roadTopWidth } = getRoadParams();
     const policeZ = 60 - Math.min(40, policeTimer * 0.5);
-    const t = 1 - (policeZ/2500);
-    const y = horizonY + (H-horizonY)*Math.pow(t,2);
-    const scale = Math.pow(t,2);
-    const roadW = roadTopWidth + (roadBottomWidth-roadTopWidth)*scale;
-    const px = roadCenterX + playerX*roadW*0.4;
-    const carScale = 0.25 + scale*1.4;
+    const t = 1 - (policeZ / 2500);
+    const scale = Math.pow(t, 2);
+    const y = horizonY + (H - horizonY) * scale;
+    const roadW = roadTopWidth + (roadBottomWidth - roadTopWidth) * scale;
+    const px = getRoadCenterAt(scale) + playerX * roadW * 0.42;
+    const carScale = (roadW / 4) / 140;
     let alpha = 1;
-    if (policePhase === 2) alpha = 1 - (policeTimer - 180)/60;
-    drawPoliceCar(px, y+30, carScale, alpha);
+    if (policePhase === 2) alpha = 1 - (policeTimer - 180) / 60;
+    drawPoliceCar(px, y + 30, carScale, alpha);
 }
 
 // ============ UPDATE ============
@@ -1979,13 +1986,18 @@ function render() {
     const carDef = cars[save.selectedCar];
 
     if (!firstPerson) {
-        const playerScreenX = W/2 + (playerX * W * 0.38);
-        const mobileScale = Math.min(1, W / 680);
-        const playerScale = 1.35 * (0.62 + 0.38 * mobileScale);
+        const { horizonY, roadBottomWidth, roadTopWidth } = getRoadParams();
+        const playerY = H - Math.max(58, H * 0.14);
+        const playerScaleT = (playerY - horizonY) / (H - horizonY);
+        const roadWAtPlayer = roadTopWidth + (roadBottomWidth - roadTopWidth) * playerScaleT;
+
+        const playerScreenX = W / 2 + (playerX * roadWAtPlayer * 0.42);
+        const playerScale = (roadWAtPlayer / 4) / 142;
         const squat = Math.abs(wheelAngle) * 4 + (isNitroActive ? 3 : 0);
+
         ctx.save();
-        ctx.translate(playerScreenX, H - (W < 600 ? 110 : 90) + bounce + squat);
-        if (invulnerable > 0 && Math.floor(invulnerable/5) % 2 === 0) ctx.globalAlpha = 0.5;
+        ctx.translate(playerScreenX, playerY + bounce + squat);
+        if (invulnerable > 0 && Math.floor(invulnerable / 5) % 2 === 0) ctx.globalAlpha = 0.5;
         drawCar(0, 0, playerScale, carDef.color, true, null, carDef);
         ctx.restore();
     }
