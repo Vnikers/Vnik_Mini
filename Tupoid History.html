@@ -640,6 +640,8 @@ function killEnemy(en){
     }
   }
   if(t.hasHead){
+  }
+  if(t.hasHead){
     World.skullPickups.push({kind:'skull',x:en.x,y:en.y-en.h,vx:rand(-150,150),vy:-320,rot:0,vr:rand(-12,12),life:40,r:11,onGround:false});
   }else if(en.typeId==='spider'){
     World.skullPickups.push({kind:'venom_gland',x:en.x,y:en.y-14,vx:rand(-110,110),vy:-260,rot:0,vr:rand(-8,8),life:40,r:10,onGround:false});
@@ -1207,37 +1209,58 @@ grid.appendChild(el);
 }
 }else{
 const ids=Object.keys(World.bag).filter(id=>World.bag[id]>0&&BAG_ITEMS[id]&&BAG_ITEMS[id].sell>0);
-if(ids.length===0){grid.innerHTML='Нет предметов для продажи.';return}
-for(const id of ids){const info=BAG_ITEMS[id];const qty=World.bag[id];const el=document.createElement('div');el.className='shop-item';el.innerHTML=<div class="si-icon">${info.icon}</div><div class="si-name">${info.name} ×${qty}</div><div class="si-desc">Продать за ${info.sell} 🪙 / шт.</div><div class="si-price">Продать всё: ${info.sell*qty} 🪙</div>;el.addEventListener('click',()=>{World.gold+=info.sell*qty;delete World.bag[id];Sound.coin();spawnFloat(Player.x,Player.y-Player.h-20,+${info.sell*qty} 🪙,'#ffd166');bus.emit('bag:changed');renderShop();renderBag()});grid.appendChild(el)}
+    if(ids.length===0){grid.innerHTML='<div style="grid-column:1/-1; text-align:center; color:#b8a070; padding:20px; font-size:13px;">Нет предметов для продажи.</div>';return}
+    for(const id of ids){
+      const info=BAG_ITEMS[id];const qty=World.bag[id];
+      const el=document.createElement('div');el.className='shop-item';
+      el.innerHTML=`<div class="si-icon">${info.icon}</div><div class="si-name">${info.name} ×${qty}</div><div class="si-desc">Продать за ${info.sell} 🪙 / шт.</div><div class="si-price">Продать всё: ${info.sell*qty} 🪙</div>`;
+      el.addEventListener('click',()=>{World.gold+=info.sell*qty;delete World.bag[id];Sound.coin();spawnFloat(Player.x,Player.y-Player.h-20,`+${info.sell*qty} 🪙`,'#ffd166');bus.emit('bag:changed');renderShop();renderBag()});
+      grid.appendChild(el);
+    }
+  }
 }
-}
+
 // ============================================================
 //  HUD
 // ============================================================
-function updateHUD(){const pct=clamp(Player.hp/Player.maxHp,0,1);const fill=document.getElementById('uiHpFill');fill.style.width=(pct*100)+'%';fill.style.background=pct<.3?'#ef476f':pct<.6?'#ffd166':'linear-gradient(90deg,#ef476f,#06d6a0)';document.getElementById('uiHpText').textContent=${Math.max(0,Math.ceil(Player.hp))}/${Player.maxHp}}
+function updateHUD(){
+  const pct=clamp(Player.hp/Player.maxHp,0,1);
+  const fill=document.getElementById('uiHpFill');
+  fill.style.width=(pct*100)+'%';
+  fill.style.background=pct<.3?'#ef476f':pct<.6?'#ffd166':'linear-gradient(90deg,#ef476f,#06d6a0)';
+  document.getElementById('uiHpText').textContent=`${Math.max(0,Math.ceil(Player.hp))}/${Player.maxHp}`;
+}
 function renderInventory(){
-const el=document.getElementById('inventory');el.innerHTML='';
-const keys=['1','2','3','4'];
-for(let i=0;i<4;i++){
-const wid=Player.slots[i];let w=null;if(wid==='melee')w=WEAPONS[Player.meleeWeapon||'fists'];else if(wid)w=WEAPONS[wid];
-const isActive=Player.slot===i;const div=document.createElement('div');div.className='inv-slot'+(isActive?' active':'')+(!w?' empty':'');
-let ammoStr='';if(w&&w.mag!==undefined)ammoStr=<div class="inv-ammo">${Player.ammo[w.id]||0}/${Player.reserveAmmo[w.id]||0}</div>;else if(w&&w.type==='throwable')ammoStr=<div class="inv-ammo">${Player.ammo[w.id]||0}</div>;
-const isPoisonedSlot=(i===2&&w&&w.id==='knife'&&Player.poisonedKnife);
-if(isPoisonedSlot)div.style.borderColor='#39ff14';
-div.innerHTML=<div class="inv-key">${keys[i]}</div><div class="inv-icon">${w?w.icon:'·'}${isPoisonedSlot?'🧪':''}</div><div class="inv-name">${isPoisonedSlot?'Яд. нож':w?w.name:'—'}</div>${ammoStr};
-if(i===2){
-div.addEventListener('dragover',e=>e.preventDefault());
-div.addEventListener('drop',e=>{
-e.preventDefault();
-if(e.dataTransfer.getData('text/plain')==='venom_gland'&&Player.meleeOwned.includes('knife')&&!Player.poisonedKnife){
-removeFromBag('venom_gland',1);Player.poisonedKnife=true;Sound.pickup();
-spawnFloat(Player.x,Player.y-Player.h-20,'🧪 Нож промазан ядом!','#39ff14');bus.emit('inventory:changed');
-}
-});
-}
-div.addEventListener('pointerdown',e=>{e.stopPropagation();selectSlot(i)});el.appendChild(div);
-}
-const mDiv=document.createElement('div');mDiv.className='inv-slot small'+(Player.medkits<=0?' empty':'');mDiv.innerHTML=<div class="inv-key">E</div><div class="inv-icon">💊</div><div class="inv-ammo">${Player.medkits}</div>;mDiv.title='Аптечка (E)';mDiv.addEventListener('pointerdown',e=>{e.stopPropagation();useMedkit()});el.appendChild(mDiv);
+  const el=document.getElementById('inventory');el.innerHTML='';
+  const keys=['1','2','3','4'];
+  for(let i=0;i<4;i++){
+    const wid=Player.slots[i];let w=null;if(wid==='melee')w=WEAPONS[Player.meleeWeapon||'fists'];else if(wid)w=WEAPONS[wid];
+    const isActive=Player.slot===i;const div=document.createElement('div');div.className='inv-slot'+(isActive?' active':'')+(!w?' empty':'');
+    let ammoStr='';
+    if(w&&w.mag!==undefined)ammoStr=`<div class="inv-ammo">${Player.ammo[w.id]||0}/${Player.reserveAmmo[w.id]||0}</div>`;
+    else if(w&&w.type==='throwable')ammoStr=`<div class="inv-ammo">${Player.ammo[w.id]||0}</div>`;
+    const isPoisonedSlot=(i===2&&w&&w.id==='knife'&&Player.poisonedKnife);
+    if(isPoisonedSlot)div.style.borderColor='#39ff14';
+    div.innerHTML=`<div class="inv-key">${keys[i]}</div><div class="inv-icon">${w?w.icon:'·'}${isPoisonedSlot?'🧪':''}</div><div class="inv-name">${isPoisonedSlot?'Яд. нож':w?w.name:'—'}</div>${ammoStr}`;
+    if(i===2){
+      div.addEventListener('dragover',e=>e.preventDefault());
+      div.addEventListener('drop',e=>{
+        e.preventDefault();
+        if(e.dataTransfer.getData('text/plain')==='venom_gland'&&Player.meleeOwned.includes('knife')&&!Player.poisonedKnife){
+          removeFromBag('venom_gland',1);Player.poisonedKnife=true;Sound.pickup();
+          spawnFloat(Player.x,Player.y-Player.h-20,'🧪 Нож промазан ядом!','#39ff14');bus.emit('inventory:changed');
+        }
+      });
+    }
+    div.addEventListener('pointerdown',e=>{e.stopPropagation();selectSlot(i)});
+    el.appendChild(div);
+  }
+  const mDiv=document.createElement('div');
+  mDiv.className='inv-slot small'+(Player.medkits<=0?' empty':'');
+  mDiv.innerHTML=`<div class="inv-key">E</div><div class="inv-icon">💊</div><div class="inv-ammo">${Player.medkits}</div>`;
+  mDiv.title='Аптечка (E)';
+  mDiv.addEventListener('pointerdown',e=>{e.stopPropagation();useMedkit()});
+  el.appendChild(mDiv);
 }
 bus.on('inventory:changed',renderInventory);
 bus.on('hp:changed',updateHUD);
