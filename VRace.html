@@ -849,8 +849,8 @@ function drawRoad() {
             let y2 = horizonY + (H - horizonY) * (t2 * t2);
             let cx = getRoadCenterAt(scale);
             let roadW = roadTopWidth + (roadBottomWidth - roadTopWidth) * scale;
-            // Разделители смещены к краям (0.28 вместо 1/6), чтобы 2 центральные полосы были шире
-            let lx = cx + lane * roadW * 0.28;
+            // Сдвигаем боковые линии к самым краям (0.38): две центральные полосы широкие, обочины узкие (< 0.5 полосы)
+            let lx = cx + lane * roadW * 0.38;
             let lw = 1.5 + scale * 2.5;
             ctx.fillStyle = 'rgba(255,255,255,0.4)';
             ctx.fillRect(lx - lw / 2, y1, lw, Math.max(1, y2 - y1));
@@ -1358,7 +1358,9 @@ function getStability() { return 1 - save.upgrades.aero * 0.04; }
 function getGearSmoothness() { return 1 + save.upgrades.gearbox * 0.05; }
 
 // ============ ENEMIES ============
-const TRAFFIC_LANES = [-0.66, -0.22, 0.22, 0.66];
+// Полосы внутри широкой двухполосной проезжей части (левая и правая полосы + смещение внутри них)
+const TRAFFIC_LANES = [-0.52, -0.20, 0.20, 0.52];
+
 
 function spawnEnemy() {
     const speedRatio = Math.min(1.6, speed / 180);
@@ -1498,7 +1500,7 @@ function drawEnemies() {
         const scale = Math.pow(t, 2);
         const y = horizonY + (H - horizonY) * scale;
         const roadW = roadTopWidth + (roadBottomWidth - roadTopWidth) * scale;
-        const ex = getRoadCenterAt(scale) + e.x * roadW * (firstPerson ? 0.38 : 0.42);
+        const ex = getRoadCenterAt(scale) + e.x * roadW * (firstPerson ? 0.40 : 0.44);
         // В салоне соперники находятся на уровне глаз (крупнее и ближе)
         const fpFactor = firstPerson ? 0.90 : 1.0;
         const carScale = ((roadW / 4) / 150) * fpFactor;
@@ -2192,8 +2194,8 @@ function update(dt) {
 
     updateEngineSound();
 
-    // Узкая обочина у самой кромки: |playerX| > 0.80
-    const isOffroad = Math.abs(playerX) > 0.80;
+    // Узкая обочина только за боковой пунктирной линией (|playerX| > 0.82)
+    const isOffroad = Math.abs(playerX) > 0.82;
     if (isOffroad && !policeActive) {
         const offroadCap = currentMax * 0.80;
         if (speed > offroadCap) speed += (offroadCap - speed) * 0.12 * dt * 60;
