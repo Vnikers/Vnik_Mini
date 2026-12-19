@@ -780,11 +780,11 @@ function drawForest() {
 }
 
 function getRoadParams() {
-    // В салоне камера сидит ниже: горизонт поднимается (0.27 вместо 0.33), взгляд на уровне бамперов
     const horizonY = firstPerson ? H * 0.27 : H * 0.33;
-    const baseRoadW = Math.max(W * 1.02, Math.min(H * 1.15, W * 1.35));
-    const roadBottomWidth = baseRoadW * (firstPerson ? 1.28 : 1.0);
-    const roadTopWidth = baseRoadW * 0.085;
+    // Расширяем дорогу у низа экрана: по краям остаётся узкая обочина (~0.4 ширины полосы)
+    const baseRoadW = Math.max(W * 1.14, Math.min(H * 1.25, W * 1.45));
+    const roadBottomWidth = baseRoadW * (firstPerson ? 1.30 : 1.0);
+    const roadTopWidth = baseRoadW * 0.095;
     return { horizonY, roadBottomWidth, roadTopWidth };
 }
 
@@ -849,8 +849,9 @@ function drawRoad() {
             let y2 = horizonY + (H - horizonY) * (t2 * t2);
             let cx = getRoadCenterAt(scale);
             let roadW = roadTopWidth + (roadBottomWidth - roadTopWidth) * scale;
-            let lx = cx + lane * roadW / 6;
-            let lw = 1 + scale * 2;
+            // Разделители смещены к краям (0.28 вместо 1/6), чтобы 2 центральные полосы были шире
+            let lx = cx + lane * roadW * 0.28;
+            let lw = 1.5 + scale * 2.5;
             ctx.fillStyle = 'rgba(255,255,255,0.4)';
             ctx.fillRect(lx - lw / 2, y1, lw, Math.max(1, y2 - y1));
         }
@@ -1357,7 +1358,7 @@ function getStability() { return 1 - save.upgrades.aero * 0.04; }
 function getGearSmoothness() { return 1 + save.upgrades.gearbox * 0.05; }
 
 // ============ ENEMIES ============
-const TRAFFIC_LANES = [-0.54, -0.18, 0.18, 0.54];
+const TRAFFIC_LANES = [-0.66, -0.22, 0.22, 0.66];
 
 function spawnEnemy() {
     const speedRatio = Math.min(1.6, speed / 180);
@@ -2177,7 +2178,7 @@ function update(dt) {
 
     // Плавное демпфирование руля
     const steerDamping = 0.12 * (1 - Math.min(0.5, speed/maxSpd * 0.5));
-    targetX = Math.max(-0.85, Math.min(0.85, targetX));
+    targetX = Math.max(-0.94, Math.min(0.94, targetX));
     playerX += (targetX - playerX) * steerDamping * dt * 60;
 
     distance += speed * 0.00008 * dt * 60;
@@ -2191,8 +2192,8 @@ function update(dt) {
 
     updateEngineSound();
 
-    // Обочина: |playerX| > 0.64 — 20% замедление от скорости и полиция через 2 секунды
-    const isOffroad = Math.abs(playerX) > 0.64;
+    // Узкая обочина у самой кромки: |playerX| > 0.80
+    const isOffroad = Math.abs(playerX) > 0.80;
     if (isOffroad && !policeActive) {
         const offroadCap = currentMax * 0.80;
         if (speed > offroadCap) speed += (offroadCap - speed) * 0.12 * dt * 60;
@@ -2275,9 +2276,9 @@ function render() {
         const playerScaleT = (playerY - horizonY) / (H - horizonY);
         const roadWAtPlayer = roadTopWidth + (roadBottomWidth - roadTopWidth) * playerScaleT;
 
-        // Ограничиваем X так, чтобы машина не уезжала за края узкого экрана
-        const maxScreenOffset = W * 0.41;
-        const rawOffset = playerX * roadWAtPlayer * 0.42;
+        // Ограничиваем X так, чтобы машина доезжала до самой узкой обочины, но не уходила за экран
+        const maxScreenOffset = W * 0.44;
+        const rawOffset = playerX * roadWAtPlayer * 0.44;
         const playerScreenX = W / 2 + Math.max(-maxScreenOffset, Math.min(maxScreenOffset, rawOffset));
 
         // Машина занимает ~68% ширины своей полосы (как реальный автомобиль на дороге)
