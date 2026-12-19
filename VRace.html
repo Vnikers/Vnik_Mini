@@ -1351,7 +1351,9 @@ function drawEnemies() {
         const y = horizonY + (H - horizonY) * scale;
         const roadW = roadTopWidth + (roadBottomWidth - roadTopWidth) * scale;
         const ex = getRoadCenterAt(scale) + e.x * roadW * 0.42;
-        const carScale = (roadW / 4) / 145;
+        // Компенсируем расширение дороги 1.32 в салоне, чтобы машины не казались гигантскими
+        const fpFactor = firstPerson ? 0.78 : 1.0;
+        const carScale = ((roadW / 4) / 150) * fpFactor;
         drawCar(ex, y, carScale, '#000', false, e.color, cars[e.carIndex], e.turnSignal);
     });
 }
@@ -1359,10 +1361,10 @@ function drawEnemies() {
 function drawCockpit() {
     const carDef = cars[save.selectedCar];
     const isMobile = W < 700;
-    const dashH = isMobile ? H * 0.19 : H * 0.21;
+    const dashH = isMobile ? H * 0.17 : Math.min(145, H * 0.19);
     const dashTop = H - dashH;
     const steerShift = wheelAngle * 10;
-
+   
     ctx.save();
 
     // 1. Тонкий стеклянный блик на лобовом стекле (создаёт ощущение стекла без закрытия обзора)
@@ -1482,11 +1484,11 @@ function drawCockpit() {
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    // 7. Приборная панель с козырьком и крупный спортивный руль
-    const wheelX = isMobile ? W * 0.5 : W * 0.37;
-    const wheelR = isMobile ? Math.min(W, H) * 0.21 : Math.min(W, H) * 0.22;
-    const wheelY = H - wheelR * 0.42;
-    const gaugeY = dashTop - 4;
+    // 7. Приборная панель с козырьком и спортивный руль с ограничением размера
+    const wheelX = isMobile ? W * 0.5 : W * 0.36;
+    const wheelR = isMobile ? Math.min(W * 0.24, H * 0.18) : Math.min(115, Math.min(W, H) * 0.19);
+    const wheelY = H - wheelR * 0.32;
+    const gaugeY = dashTop - 2;
 
     // Козырёк приборной панели над рулём
     ctx.fillStyle = '#121218';
