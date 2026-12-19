@@ -904,18 +904,30 @@ function drawCar(x, y, scale, color, isPlayer, enemyColor, carDef, turnSignal = 
 
     const fw = w * fScale;
 
-    // 1. Объёмная тень под машиной (с учётом 3D-длины)
+    // 1. Плотная контактная тень прямо под днищем и колёсами (без зазора над асфальтом)
     ctx.save();
     ctx.rotate(-suspensionRoll);
+
+    // Внешняя мягкая тень на асфальте
+    const outerShadow = ctx.createRadialGradient(shiftX * 0.35, 6, w * 0.2, shiftX * 0.35, 6, w * 1.28);
+    outerShadow.addColorStop(0, 'rgba(0, 0, 0, 0.78)');
+    outerShadow.addColorStop(0.65, 'rgba(0, 0, 0, 0.45)');
+    outerShadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.beginPath();
-    ctx.ellipse(shiftX * 0.4, 8, w * 1.15, 16, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+    ctx.ellipse(shiftX * 0.35, 6, w * 1.28, 22, 0, 0, Math.PI * 2);
+    ctx.fillStyle = outerShadow;
+    ctx.fill();
+
+    // Жёсткая контактная тень прямо под порогами и колёсами
+    ctx.beginPath();
+    ctx.ellipse(shiftX * 0.25, 6, w * 1.04, 13, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
     ctx.fill();
 
     if (isPlayer) {
         ctx.beginPath();
-        ctx.ellipse(shiftX * 0.3, 9, w * 1.2, 15, 0, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 185, 60, 0.22)';
+        ctx.ellipse(shiftX * 0.25, 11, w * 1.12, 11, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 185, 60, 0.16)';
         ctx.fill();
     }
     ctx.restore();
@@ -2259,8 +2271,7 @@ function render() {
 
     if (!firstPerson) {
         const { horizonY, roadBottomWidth, roadTopWidth } = getRoadParams();
-        // Посадка так, чтобы задние колёса и тень полностью стояли на асфальте
-        const playerY = H - Math.max(46, H * 0.11);
+        const playerY = H - Math.max(42, H * 0.095);
         const playerScaleT = (playerY - horizonY) / (H - horizonY);
         const roadWAtPlayer = roadTopWidth + (roadBottomWidth - roadTopWidth) * playerScaleT;
 
@@ -2269,9 +2280,9 @@ function render() {
         const rawOffset = playerX * roadWAtPlayer * 0.42;
         const playerScreenX = W / 2 + Math.max(-maxScreenOffset, Math.min(maxScreenOffset, rawOffset));
 
-        // Масштаб строго в рамках полосы (не раздувается на широких экранах)
+        // Машина занимает ~68% ширины своей полосы (как реальный автомобиль на дороге)
         const laneWidth = roadWAtPlayer / 4;
-        const playerScale = Math.max(0.72, Math.min(1.38, laneWidth / 145));
+        const playerScale = Math.max(0.78, Math.min(1.95, laneWidth / 145));
         const squat = Math.abs(wheelAngle) * 3 + (isNitroActive ? 2 : 0);
 
         ctx.save();
@@ -2280,6 +2291,7 @@ function render() {
         drawCar(0, 0, playerScale, carDef.color, true, null, carDef);
         ctx.restore();
     }
+
 
     drawPolice();
     drawWeather();
