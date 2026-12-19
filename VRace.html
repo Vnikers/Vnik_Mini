@@ -1988,19 +1988,20 @@ function render() {
 
     if (!firstPerson) {
         const { horizonY, roadBottomWidth, roadTopWidth } = getRoadParams();
-        // Опускаем машину ближе к низу экрана (камера прямо за бампером)
-        const playerY = H - Math.max(38, H * 0.09);
+        // Посадка так, чтобы задние колёса и тень полностью стояли на асфальте
+        const playerY = H - Math.max(46, H * 0.11);
         const playerScaleT = (playerY - horizonY) / (H - horizonY);
         const roadWAtPlayer = roadTopWidth + (roadBottomWidth - roadTopWidth) * playerScaleT;
 
-        // Ограничиваем X так, чтобы машина никогда не уезжала за края узкого экрана
+        // Ограничиваем X так, чтобы машина не уезжала за края узкого экрана
         const maxScreenOffset = W * 0.41;
         const rawOffset = playerX * roadWAtPlayer * 0.42;
         const playerScreenX = W / 2 + Math.max(-maxScreenOffset, Math.min(maxScreenOffset, rawOffset));
 
-        // Машина игрока крупнее (эффект близости к камере)
-        const playerScale = Math.max(0.75, (roadWAtPlayer / 4) / 108);
-        const squat = Math.abs(wheelAngle) * 4 + (isNitroActive ? 3 : 0);
+        // Масштаб строго в рамках полосы (не раздувается на широких экранах)
+        const laneWidth = roadWAtPlayer / 4;
+        const playerScale = Math.max(0.72, Math.min(1.38, laneWidth / 145));
+        const squat = Math.abs(wheelAngle) * 3 + (isNitroActive ? 2 : 0);
 
         ctx.save();
         ctx.translate(playerScreenX, playerY + bounce + squat);
