@@ -3485,9 +3485,9 @@ function fireWeapon() {
 
 function spawnTracer(from, to, hitPoint) {
   const geo = new THREE.BufferGeometry().setFromPoints([from, hitPoint || to]);
-  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color:0xffe066, transparent:true, opacity:0.9 }));
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color:0xfff3b0, transparent:true, opacity:0.55 }));
   scene.add(line);
-  setTimeout(() => { scene.remove(line); geo.dispose(); line.material.dispose(); }, 90);
+  setTimeout(() => { scene.remove(line); geo.dispose(); line.material.dispose(); }, 42);
 }
 
 /* ---------- ГРАНАТА ---------- */
@@ -20908,7 +20908,7 @@ fireWeapon = function() {
     spawnTracer(muzzleWorld, endPt, bestHit ? bestHit.point : null);
 
     if (bestHit) {
-      const dmgPerBullet = (w.dmg / pellets) * (bestHit.isHead ? 1.25 : 1.0);
+      const dmgPerBullet = (w.dmg / pellets) * (bestHit.isHead ? 3.0 : 1.0);
       if (bestHit.kind === 'banditCar') {
         SFX.hit(bestHit.point);
         spawnBulletImpactFx(bestHit.point, false);
@@ -23257,14 +23257,14 @@ const _solidClouds53 = [];
 
     scene.add(cg);
 
-    // Добавляем твёрдый коллайдер облака, чтобы сквозь него нельзя было пройти или пролететь!
+    // Облака декоративные, без невидимых стен в небе
     const col = {
-      min: new THREE.Vector3(cx - 9.5 * sc, cy - 2.6 * sc, cz - 5.2 * sc),
-      max: new THREE.Vector3(cx + 9.5 * sc, cy + 3.2 * sc, cz + 5.2 * sc),
-      type: 'solid',
-      isCloud: true
+      min: new THREE.Vector3(0, -999, 0),
+      max: new THREE.Vector3(0, -998, 0),
+      type: 'cloud_decor',
+      isCloud: true,
+      broken: true
     };
-    colliders.push(col);
     _solidClouds53.push({ group: cg, col, sc, baseY: cy, speedX: 0.35 + Math.random() * 0.25 });
   }
 
@@ -26541,14 +26541,10 @@ function fireBuilderPistolShot66(b) {
     spawnBlueGoldArc51(from, to, 0.008, 0);
   }
 
-  // Если игрок не спрятался далеко за укрытием — наносим мощный урон (22 HP)
+  // Комфортный баланс строителей: умеренный урон (8 HP) и честный шанс уклонения
   const dist = from.distanceTo(player.position);
-  if (dist < 42.0 && Math.random() < 0.68) {
-    if (typeof damagePlayer === 'function') {
-      damagePlayer(22);
-    } else {
-      game.hp = Math.max(0, (game.hp || 100) - 22);
-    }
+  if (dist < 36.0 && Math.random() < 0.35) {
+    applyPlayerDamage(8);
   }
 }
 
@@ -27654,14 +27650,12 @@ const _muzzleTarget90   = new THREE.Vector3();
 function getWeaponMuzzleWorldPos90() {
   if (typeof playerLimbs !== 'undefined' && playerLimbs && playerLimbs.weapon && playerLimbs.weapon.visible) {
     playerLimbs.weapon.updateWorldMatrix(true, false);
-    // Определяем длину ствола в зависимости от выбранного слота (пистолет / дробовик / автомат)
-    const barrelLen = (game.activeSlot === 3) ? 0.85 : (game.activeSlot === 2 ? 0.78 : 0.48);
-    _muzzleLocalOff90.set(0, 0.04, barrelLen);
+    const barrelLen = (game.activeSlot === 4) ? 0.85 : (game.activeSlot === 1 ? 0.78 : 0.38);
+    _muzzleLocalOff90.set(0, -barrelLen, 0.04);
     _muzzleWorldPos90.copy(_muzzleLocalOff90).applyMatrix4(playerLimbs.weapon.matrixWorld);
     return _muzzleWorldPos90;
   }
 
-  // Запасной расчёт от правого плеча вперёд по направлению взгляда игрока
   const yaw = player ? player.rotation.y : 0;
   _muzzleWorldPos90.set(
     player.position.x + Math.sin(yaw) * 0.72 + Math.cos(yaw) * 0.24,
@@ -27671,48 +27665,17 @@ function getWeaponMuzzleWorldPos90() {
   return _muzzleWorldPos90;
 }
 
-// Перехватываем отрисовку трассера пули, чтобы любой выстрел игрока шёл строго из дула ствола в точку прицела
 if (typeof spawnTracer === 'function') {
   const _origSpawnTracer_90a = spawnTracer;
-  spawnTracer = function(fromPos, toPos) {
+  spawnTracer = function(fromPos, toPos, hitPoint) {
     if (fromPos && player && fromPos.distanceTo(player.position) < 3.6 &&
         !(typeof isPlayerPilotingPlane80 === 'function' && isPlayerPilotingPlane80())) {
       const muzzle = getWeaponMuzzleWorldPos90();
-      return _origSpawnTracer_90a(muzzle.clone(), toPos);
+      return _origSpawnTracer_90a(muzzle.clone(), toPos, hitPoint);
     }
-    return _origSpawnTracer_90a(fromPos, toPos);
+    return _origSpawnTracer_90a(fromPos, toPos, hitPoint);
   };
 }
-
-// Дублируем визуальный трассер строго из ствола в перекрестие при каждом выстреле огнестрельного оружия
-const _origFireWeapon_90a = fireWeapon;
-fireWeapon = function() {
-  const isGun = (game.activeSlot >= 1 && game.activeSlot <= 3) &&
-                !(game.orbBuffSec > 0 && typeof isFistsReady51 === 'function' && isFistsReady51()) &&
-                !(typeof isPlayerPilotingPlane80 === 'function' && isPlayerPilotingPlane80());
-
-  _origFireWeapon_90a();
-
-  if (isGun && game.started && !game.paused && !game.isDead && typeof camera !== 'undefined') {
-    const muzzle = getWeaponMuzzleWorldPos90().clone();
-    _bulletRay.setFromCamera(_centerNDC, camera);
-    _muzzleRayOrig90.copy(_bulletRay.ray.origin).addScaledVector(_bulletRay.ray.direction, 2.0);
-    _muzzleRayDir90.copy(_bulletRay.ray.direction).normalize();
-
-    let hit = (typeof traceCrosshairBullet === 'function') ? traceCrosshairBullet(_muzzleRayOrig90, _muzzleRayDir90, 90) : null;
-    if (typeof traceExtraEntities === 'function') hit = traceExtraEntities(_muzzleRayOrig90, 90, hit);
-
-    if (hit && hit.point) {
-      _muzzleTarget90.copy(hit.point);
-    } else {
-      _muzzleTarget90.copy(_muzzleRayOrig90).addScaledVector(_muzzleRayDir90, 85);
-    }
-
-    if (typeof _origSpawnTracer_90a === 'function') {
-      _origSpawnTracer_90a(muzzle, _muzzleTarget90.clone());
-    }
-  }
-};
 
 let _morningAppliedOnStart90 = false;
 const _origUpdateTime_90a = updateTime;
@@ -27786,85 +27749,56 @@ if (typeof slots !== 'undefined' && Array.isArray(slots)) {
   }
 }
 
-// При попадании из автомата (44 за пулю) или дробовика в упор (< 12 м — разносит всё живое в щепки!)
+// Слоты: 1 = Дробовик, 2 = Пистолет, 4 = Автомат (слот 3 = Нож/Кулаки)
 const _origFireWeapon_90b = fireWeapon;
 fireWeapon = function() {
+  const prevMag = { 1: game.mag.shotgun, 2: game.mag.pistol, 4: game.mag.rifle };
   _origFireWeapon_90b();
 
   if (game.orbBuffSec > 0 && typeof isFistsReady51 === 'function' && isFistsReady51()) return;
   if (typeof isPlayerPilotingPlane80 === 'function' && isPlayerPilotingPlane80()) return;
   if (!game.started || game.paused || game.isDead) return;
 
-  const isShotgun = (game.activeSlot === 2);
-  const isRifle   = (game.activeSlot === 3);
-  if (!isShotgun && !isRifle) return;
+  const slot = game.activeSlot;
+  const shotFired = (slot === 1 && prevMag[1] !== game.mag.shotgun) ||
+                    (slot === 2 && prevMag[2] !== game.mag.pistol) ||
+                    (slot === 4 && prevMag[4] !== game.mag.rifle);
+  if (!shotFired) return;
 
   _bulletRay.setFromCamera(_centerNDC, camera);
   const rOrig = _bulletRay.ray.origin.clone().addScaledVector(_bulletRay.ray.direction, 2.0);
   const rDir  = _bulletRay.ray.direction.clone().normalize();
 
-  // Дробовик на ближней дистанции (до 12 м) разносит в щепки всё живое в конусе выстрела!
-  if (isShotgun) {
-    const CLOSE_RANGE = 12.0;
+  if (slot === 1) {
     const blastCenter = rOrig.clone().addScaledVector(rDir, 5.5);
-
-    // Мобы и жители в конусе дробовика
     for (let i = 0; i < npcs.length; i++) {
       const n = npcs[i];
       if (!n || !n.mesh || n.state === 'dead' || n.isMerchant || n.isCastleLord) continue;
-      const dist = n.mesh.position.distanceTo(player.position);
-      if (dist <= CLOSE_RANGE && n.mesh.position.distanceTo(blastCenter) <= 5.2) {
+      if (n.mesh.position.distanceTo(player.position) <= 12.0 && n.mesh.position.distanceTo(blastCenter) <= 5.2) {
         const nPos = n.mesh.position.clone().add(new THREE.Vector3(0, 1.15, 0));
         spawnBlood(nPos, 24, true);
-        if (typeof detachLimb === 'function') {
-          detachLimb(n, 'armL'); detachLimb(n, 'armR'); detachLimb(n, 'legL'); detachLimb(n, 'legR');
-        }
-        if (typeof detachHeadFromEntity === 'function' && !n.headDetached) detachHeadFromEntity(n, nPos);
+        if (typeof detachLimb === 'function') { detachLimb(n, 'armL'); detachLimb(n, 'armR'); detachLimb(n, 'legL'); detachLimb(n, 'legR'); }
         damageNPC(n, 999, nPos);
       }
     }
-
-    // Бандиты вблизи от дробовика разлетаются в щепки
     for (let i = 0; i < bandits.length; i++) {
       const b = bandits[i];
       if (!b || !b.mesh || !b.alive) continue;
-      const dist = b.mesh.position.distanceTo(player.position);
-      if (dist <= CLOSE_RANGE && b.mesh.position.distanceTo(blastCenter) <= 5.2) {
+      if (b.mesh.position.distanceTo(player.position) <= 12.0 && b.mesh.position.distanceTo(blastCenter) <= 5.2) {
         const bPos = b.mesh.position.clone().add(new THREE.Vector3(0, 1.15, 0));
         spawnBlood(bPos, 24, true);
-        if (!b.isBoss && typeof detachLimb === 'function') {
-          detachLimb(b, 'armL'); detachLimb(b, 'armR'); detachLimb(b, 'legL');
-        }
+        if (!b.isBoss && typeof detachLimb === 'function') { detachLimb(b, 'armL'); detachLimb(b, 'armR'); detachLimb(b, 'legL'); }
         damageBandit(b, b.isBoss ? 240 : 999, bPos);
-      }
-    }
-
-    // Коровы вблизи от дробовика разрываются на части
-    for (let i = 0; i < cows.length; i++) {
-      const cw = cows[i];
-      if (!cw || !cw.mesh) continue;
-      const dist = cw.mesh.position.distanceTo(player.position);
-      if (dist <= CLOSE_RANGE && cw.mesh.position.distanceTo(blastCenter) <= 5.2) {
-        if (typeof shatterCowWithLightning === 'function') {
-          shatterCowWithLightning(cw, player.position);
-        } else {
-          damageCow(cw, 999);
-        }
       }
     }
   }
 
-  // Автомат: гарантированный мощный урон (44 за каждую пулю) по цели под перекрестием
-  if (isRifle) {
+  if (slot === 4) {
     const hit = (typeof traceExtraEntities === 'function') ? traceExtraEntities(rOrig, 95, null) : null;
     if (hit && hit.obj) {
-      if (hit.kind === 'bandit' && hit.obj.alive) {
-        damageBandit(hit.obj, 44, hit.point);
-      } else if (hit.kind === 'npc' && hit.obj.state !== 'dead' && !hit.obj.isMerchant && !hit.obj.isCastleLord) {
-        damageNPC(hit.obj, 44, hit.point);
-      } else if (hit.kind === 'cow') {
-        damageCow(hit.obj, 55);
-      }
+      if (hit.kind === 'bandit' && hit.obj.alive) damageBandit(hit.obj, 18, hit.point);
+      else if (hit.kind === 'npc' && hit.obj.state !== 'dead' && !hit.obj.isMerchant && !hit.obj.isCastleLord) damageNPC(hit.obj, 18, hit.point);
+      else if (hit.kind === 'cow') damageCow(hit.obj, 25);
     }
   }
 };
@@ -27909,19 +27843,24 @@ let _muzzleFlashLife91 = 0;
 
 const _origFireWeapon_91 = fireWeapon;
 fireWeapon = function() {
-  const isGun = (game.activeSlot >= 1 && game.activeSlot <= 3) &&
+  const prevMag = { 1: game.mag.shotgun, 2: game.mag.pistol, 4: game.mag.rifle };
+  const isGun = (game.activeSlot === 1 || game.activeSlot === 2 || game.activeSlot === 4) &&
                 !(game.orbBuffSec > 0 && typeof isFistsReady51 === 'function' && isFistsReady51()) &&
                 !(typeof isPlayerPilotingPlane80 === 'function' && isPlayerPilotingPlane80());
 
   _origFireWeapon_91();
 
-  if (isGun && game.started && !game.paused && !game.isDead && typeof getWeaponMuzzleWorldPos90 === 'function') {
+  const shotFired = (game.activeSlot === 1 && prevMag[1] !== game.mag.shotgun) ||
+                    (game.activeSlot === 2 && prevMag[2] !== game.mag.pistol) ||
+                    (game.activeSlot === 4 && prevMag[4] !== game.mag.rifle);
+
+  if (isGun && shotFired && game.started && !game.paused && !game.isDead && typeof getWeaponMuzzleWorldPos90 === 'function') {
     const mPos = getWeaponMuzzleWorldPos90();
     _muzzleFlashMesh91.position.copy(mPos);
     _muzzleFlashMesh91.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
-    _muzzleFlashMesh91.scale.setScalar(game.activeSlot === 2 ? 1.55 : 1.0);
+    _muzzleFlashMesh91.scale.setScalar(game.activeSlot === 1 ? 1.55 : (game.activeSlot === 2 ? 0.72 : 1.05));
     _muzzleFlashMesh91.visible = true;
-    _muzzleFlashLife91 = 0.045;
+    _muzzleFlashLife91 = 0.042;
   }
 };
 
@@ -28016,39 +27955,39 @@ let _recoilPitch92 = 0;
 
 const _origFireWeapon_92 = fireWeapon;
 fireWeapon = function() {
-  const isGun = (game.activeSlot >= 1 && game.activeSlot <= 3) &&
+  const prevMag = { 1: game.mag.shotgun, 2: game.mag.pistol, 4: game.mag.rifle };
+  const isGun = (game.activeSlot === 1 || game.activeSlot === 2 || game.activeSlot === 4) &&
                 !(game.orbBuffSec > 0 && typeof isFistsReady51 === 'function' && isFistsReady51()) &&
                 !(typeof isPlayerPilotingPlane80 === 'function' && isPlayerPilotingPlane80());
 
   _origFireWeapon_92();
 
-  if (!isGun || !game.started || game.paused || game.isDead || typeof camera === 'undefined') return;
+  const shotFired = (game.activeSlot === 1 && prevMag[1] !== game.mag.shotgun) ||
+                    (game.activeSlot === 2 && prevMag[2] !== game.mag.pistol) ||
+                    (game.activeSlot === 4 && prevMag[4] !== game.mag.rifle);
 
-  // Реалистичный импульс отдачи камеры в зависимости от калибра (пистолет / дробовик / автомат)
-  const kick = (game.activeSlot === 2) ? 0.048 : (game.activeSlot === 3 ? 0.018 : 0.014);
+  if (!isGun || !shotFired || !game.started || game.paused || game.isDead || typeof camera === 'undefined') return;
+
+  const kick = (game.activeSlot === 1) ? 0.045 : (game.activeSlot === 4 ? 0.016 : 0.011);
   game.pitch = Math.min(1.25, (game.pitch || 0) + kick);
   _recoilPitch92 += kick;
 
-  // Искры и физический импульс в точке попадания пули
   _bulletRay.setFromCamera(_centerNDC, camera);
   const rOrig = _bulletRay.ray.origin.clone().addScaledVector(_bulletRay.ray.direction, 2.0);
   const rDir  = _bulletRay.ray.direction.clone().normalize();
-  const maxR  = (game.activeSlot === 2) ? 38.0 : 95.0;
+  const maxR  = (game.activeSlot === 1) ? 45.0 : 115.0;
 
   let hit = (typeof traceCrosshairBullet === 'function') ? traceCrosshairBullet(rOrig, rDir, maxR) : null;
   if (typeof traceExtraEntities === 'function') hit = traceExtraEntities(rOrig, maxR, hit);
 
   if (hit && hit.point) {
-    // Яркие искры при попадании пули в препятствия, металл машин или стены
     if (typeof spawnSparksBurst57 === 'function') {
-      const sparkCnt = (game.activeSlot === 2) ? 10 : 5;
-      spawnSparksBurst57(hit.point.x, hit.point.y, hit.point.z, sparkCnt, 8.5);
+      const sparkCnt = (game.activeSlot === 1) ? 9 : 4;
+      spawnSparksBurst57(hit.point.x, hit.point.y, hit.point.z, sparkCnt, 7.5);
     }
-
-    // Физическое отбрасывание врага назад при попадании пули
     if (hit.obj && hit.obj.mesh && (hit.kind === 'bandit' || hit.kind === 'npc')) {
       if (!hit.obj.isMerchant && !hit.obj.isCastleLord) {
-        const pushForce = (game.activeSlot === 2) ? 1.35 : 0.45;
+        const pushForce = (game.activeSlot === 1) ? 1.25 : 0.35;
         hit.obj.mesh.position.x += rDir.x * pushForce;
         hit.obj.mesh.position.z += rDir.z * pushForce;
         if (hit.obj.smoothPos) hit.obj.smoothPos.copy(hit.obj.mesh.position);
@@ -28056,6 +27995,72 @@ fireWeapon = function() {
     }
   }
 };
+
+/* ---------- PATCH 9.3: ДАЛЬНИЙ БОЙ ДО 115 М И УБИЙСТВО БАНДИТА С 5 ПУЛЬ ---------- */
+if (typeof WEAPONS !== 'undefined') {
+  if (WEAPONS[1]) { WEAPONS[1].range = 45; WEAPONS[1].dmg = 110; }
+  if (WEAPONS[2]) { WEAPONS[2].range = 115; WEAPONS[2].dmg = 20; }
+  if (WEAPONS[4]) { WEAPONS[4].range = 115; WEAPONS[4].dmg = 24; }
+}
+
+ensureBanditArmor54 = function() {
+  if (!Array.isArray(bandits)) return;
+  for (const b of bandits) {
+    if (!b || !b.alive || b._hpFixed93) continue;
+    b._hpFixed93 = true;
+    b.maxHp = b.isBoss ? 650 : 100;
+    b.hp = b.maxHp;
+  }
+};
+
+const _origDmgBandit93 = damageBandit;
+damageBandit = function(b, dmg, hitPos) {
+  if (b && !b._hpFixed93) {
+    b._hpFixed93 = true;
+    b.maxHp = b.isBoss ? 650 : 100;
+    b.hp = b.maxHp;
+  }
+  // Гарантируем: пистолет = ровно 20 урона (5 пуль на бандита), автомат = 24 (4-5 пуль)
+  let realDmg = dmg;
+  if (b && !b.isBoss && realDmg < 300) {
+    if (game.activeSlot === 2) realDmg = 20;
+    else if (game.activeSlot === 4) realDmg = 24;
+    else if (game.activeSlot === 1 && realDmg < 60) realDmg = 60;
+  }
+  return _origDmgBandit93(b, realDmg, hitPos);
+};
+
+/* ---------- PATCH 9.4: УЛУЧШЕННЫЙ ХИТБОКС НА ДАЛЬНЕЙ ДИСТАНЦИИ (25-115 М) ---------- */
+if (typeof traceCrosshairBullet === 'function') {
+  const _origTrace94 = traceCrosshairBullet;
+  traceCrosshairBullet = function(origin, dir, maxRange) {
+    let hit = _origTrace94(origin, dir, maxRange);
+    if (hit && hit.kind !== 'wall') return hit;
+
+    const maxD = hit ? hit.dist : maxRange;
+    const ray = new THREE.Ray(origin, dir);
+    const sph = new THREE.Sphere();
+    const tmp = new THREE.Vector3();
+
+    for (let i = 0; i < bandits.length; i++) {
+      const b = bandits[i];
+      if (!b || !b.alive || !b.mesh) continue;
+      const distToEnemy = b.mesh.position.distanceTo(origin);
+      if (distToEnemy < 22 || distToEnemy > maxD) continue;
+
+      const sc = b.isBoss ? 1.45 : 1.0;
+      const bonusR = Math.min(0.65, (distToEnemy - 22) * 0.012);
+      sph.center.set(b.mesh.position.x, b.mesh.position.y + 1.2 * sc, b.mesh.position.z);
+      sph.radius = (0.95 + bonusR) * sc;
+
+      const pt = ray.intersectSphere(sph, tmp);
+      if (pt && pt.distanceTo(origin) <= maxD) {
+        hit = { kind: 'bandit', obj: b, point: pt.clone(), dist: pt.distanceTo(origin), isHead: false };
+      }
+    }
+    return hit;
+  };
+}
 
 // Плавный возврат ствола после отдачи в каждом кадре
 const _origUpdateTime_92 = updateTime;
@@ -28068,6 +28073,133 @@ updateTime = function(dt) {
   _origUpdateTime_92(dt);
 };
 
+
+/* ---------- PATCH 9.5A: ОЧИСТКА ВСЕХ ПУСТЫХ И НЕВИДИМЫХ КОЛЛАЙДЕРОВ ---------- */
+function purgeEmptyColliders95() {
+  if (!Array.isArray(colliders)) return;
+  for (let i = colliders.length - 1; i >= 0; i--) {
+    const c = colliders[i];
+    if (!c || c.broken || c.fallen || c.isCloud || c.type === 'cloud_decor' || c.type === 'prop') {
+      colliders.splice(i, 1);
+      continue;
+    }
+    const sx = c.max.x - c.min.x;
+    const sy = c.max.y - c.min.y;
+    const sz = c.max.z - c.min.z;
+    // Удаляем вырожденные, отрицательные или слишком мелкие пустые коробки
+    if (sx <= 0.05 || sy <= 0.05 || sz <= 0.05 || c.max.y <= -1) {
+      colliders.splice(i, 1);
+      continue;
+    }
+    // Если коллайдер привязан к мешу, который уже удалён со сцены — удаляем коллайдер
+    if (c.mesh && !c.mesh.parent) {
+      colliders.splice(i, 1);
+    }
+  }
+  if (typeof spatialGrid !== 'undefined') spatialGrid.dirty = true;
+}
+purgeEmptyColliders95();
+
+const _origUpdateTime_95a = updateTime;
+let _purgeTick95 = 0;
+updateTime = function(dt) {
+  _origUpdateTime_95a(dt);
+  _purgeTick95 += dt;
+  if (_purgeTick95 >= 2.0) {
+    _purgeTick95 = 0;
+    purgeEmptyColliders95();
+  }
+};
+
+/* ---------- PATCH 9.5B: КОМФОРТНЫЙ БАЛАНС СЛОЖНОСТИ И РЕГЕНЕРАЦИЯ ---------- */
+// Стартовый бонус: +3 аптечки и чуть больше патронов
+if (typeof game !== 'undefined') {
+  game.medkits = Math.max(game.medkits || 0, 3);
+  if (typeof updateMedkitBadge === 'function') updateMedkitBadge();
+  if (game.ammo) {
+    game.ammo.pistol = Math.max(game.ammo.pistol || 0, 60);
+    game.ammo.shotgun = Math.max(game.ammo.shotgun || 0, 24);
+    game.ammo.rifle = Math.max(game.ammo.rifle || 0, 120);
+    if (typeof updateAmmoUI === 'function') updateAmmoUI();
+  }
+}
+
+// Снижаем входящий урон по игроку на 40%, чтобы перестрелки были динамичными и честными
+const _origApplyDmg_95b = applyPlayerDamage;
+let _lastDamageTime95 = 0;
+applyPlayerDamage = function(dmg, isRifleRaid = false) {
+  _lastDamageTime95 = performance.now();
+  const fairDmg = Math.max(2, Math.round(dmg * 0.6));
+  _origApplyDmg_95b(fairDmg, isRifleRaid);
+};
+
+// Ослабляем Босса острова (350 HP вместо 2400) и увеличиваем интервал пуска ракет ПВО
+const _origUpdateTime_95b = updateTime;
+updateTime = function(dt) {
+  _origUpdateTime_95b(dt);
+
+  if (!game.started || game.paused || game.isDead) return;
+
+  // 1. Плавная регенерация здоровья (+4 HP/сек), если по игроку не попадали 5 секунд
+  if (game.hp < game.maxHp && (performance.now() - _lastDamageTime95) > 5000) {
+    game.hp = Math.min(game.maxHp, game.hp + 4.0 * dt);
+    if (typeof updateHpUI === 'function') updateHpUI();
+  }
+
+  // 2. Снижаем завышенное здоровье Босса на Острове (с 2400 до 350 HP)
+  if (Array.isArray(bandits)) {
+    for (const b of bandits) {
+      if (b && b.alive && b.isBoss && b.maxHp > 400) {
+        b.maxHp = 350;
+        b.hp = Math.min(b.hp, 350);
+      }
+    }
+  }
+
+  // 3. Делаем ПВО в лесу Острова менее агрессивной (перезарядка 9 сек вместо 4)
+  if (typeof samSite !== 'undefined' && samSite && samSite.alive && samSite.fireCd > 3.5 && samSite.fireCd < 4.5) {
+    samSite.fireCd = 9.0;
+  }
+};
+
+/* ---------- PATCH 9.6: ТРОЙНОЙ УРОН (3X) ПРИ ПОПАДАНИИ В ГОЛОВУ ---------- */
+function isHeadshotHit96(entity, hitPos) {
+  if (!entity || !entity.mesh || !hitPos) return false;
+  const sc = entity.isBoss ? 1.38 : 1.0;
+  const headY = entity.mesh.position.y + 1.76 * sc;
+  return hitPos.y >= headY;
+}
+
+const _origDmgBandit96 = damageBandit;
+damageBandit = function(b, dmg, hitPos) {
+  let finalDmg = dmg;
+  if (b && b.alive && hitPos && isHeadshotHit96(b, hitPos)) {
+    // Если базовый урон ещё не был умножен на 3 — применяем 3x и даём красный хитмаркер
+    if (!b._hsApplied96) {
+      b._hsApplied96 = true;
+      finalDmg = Math.round(dmg * 3.0);
+      if (typeof triggerHitmarker === 'function') triggerHitmarker(true);
+      if (typeof spawnBlood === 'function') spawnBlood(hitPos, 14, false);
+      setTimeout(() => { if (b) b._hsApplied96 = false; }, 10);
+    }
+  }
+  return _origDmgBandit96(b, finalDmg, hitPos);
+};
+
+const _origDmgNPC96 = damageNPC;
+damageNPC = function(npc, dmg, hitPos) {
+  let finalDmg = dmg;
+  if (npc && npc.state !== 'dead' && !npc.isMerchant && hitPos && isHeadshotHit96(npc, hitPos)) {
+    if (!npc._hsApplied96) {
+      npc._hsApplied96 = true;
+      finalDmg = Math.round(dmg * 3.0);
+      if (typeof triggerHitmarker === 'function') triggerHitmarker(true);
+      if (typeof spawnBlood === 'function') spawnBlood(hitPos, 14, false);
+      setTimeout(() => { if (npc) npc._hsApplied96 = false; }, 10);
+    }
+  }
+  return _origDmgNPC96(npc, finalDmg, hitPos);
+};
 </script>
 
 
