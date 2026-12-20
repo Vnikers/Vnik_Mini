@@ -418,6 +418,96 @@
   @keyframes gfShotRight { 0% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(85px); opacity: 0; } }
   @keyframes gfShotLeft { 0% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-95px); opacity: 0; } }
 
+  /* === ПРЕВЬЮ ДЛЯ TUPOID HISTORY === */
+  .p-tupoid {
+    background: radial-gradient(circle at 50% 45%, #231942 0%, #0d0a1f 75%, #05040d 100%);
+  }
+  .th-scroll {
+    position: relative; width: 64px; height: 46px; border-radius: 6px;
+    background: linear-gradient(145deg, #2e2459, #1b1438);
+    border: 1px solid rgba(192, 132, 252, 0.5);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.75), inset 0 0 10px rgba(168, 85, 247, 0.25);
+    display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 8px 10px;
+    animation: thFloat 3s ease-in-out infinite alternate;
+  }
+  .th-line {
+    height: 3px; border-radius: 2px; background: rgba(216, 180, 254, 0.45);
+  }
+  .th-line.l1 { width: 100%; }
+  .th-line.l2 { width: 78%; }
+  .th-line.l3 { width: 60%; background: #facc15; box-shadow: 0 0 6px rgba(250, 204, 21, 0.7); }
+  .th-badge {
+    position: absolute; top: -10px; right: -10px; width: 24px; height: 24px; border-radius: 50%;
+    background: linear-gradient(135deg, #facc15, #ea580c); color: #090d16;
+    font-weight: 900; font-size: 0.85rem; display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid #fef08a; box-shadow: 0 0 12px rgba(250, 204, 21, 0.8);
+    animation: thWobble 1.6s ease-in-out infinite;
+  }
+  @keyframes thFloat {
+    0% { transform: translateY(2px) rotate(-1.5deg); }
+    100% { transform: translateY(-3px) rotate(1.5deg); }
+  }
+  @keyframes thWobble {
+    0%, 100% { transform: rotate(-10deg) scale(1); }
+    50% { transform: rotate(12deg) scale(1.12); }
+  }
+
+  /* === ПРЕВЬЮ ДЛЯ GAME (Спокойная деревня, 3D приключение) === */
+  .p-game {
+    background: linear-gradient(180deg, #0b1628 0%, #15263d 58%, #0c1712 100%);
+  }
+  .gm-moon {
+    position: absolute; top: 14px; right: 24px; width: 16px; height: 16px; border-radius: 50%;
+    background: #fef3c7; box-shadow: 0 0 14px rgba(254, 243, 199, 0.45);
+  }
+  .gm-house {
+    position: absolute; bottom: 24px; left: 26px; width: 38px; height: 24px;
+    background: #5c3a21; border: 1px solid #2b1a0e; border-radius: 1px; z-index: 2;
+  }
+  .gm-house::before {
+    content: ""; position: absolute; top: -15px; left: -4px; width: 0; height: 0;
+    border-left: 23px solid transparent; border-right: 23px solid transparent;
+    border-bottom: 15px solid #3f2817;
+  }
+  .gm-house::after {
+    content: ""; position: absolute; top: 6px; left: 13px; width: 10px; height: 10px;
+    background: #fbbf24; border: 1px solid #2b1a0e;
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.55);
+  }
+  .gm-fence {
+    position: absolute; bottom: 24px; left: 66px; width: 42px; height: 10px; z-index: 2;
+    background: repeating-linear-gradient(90deg, #784c2a 0px, #784c2a 4px, transparent 4px, transparent 9px);
+    border-top: 2px solid #5c3a21;
+  }
+  .gm-road {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 24px;
+    background: linear-gradient(180deg, #2c241d 0%, #17130f 100%);
+    border-top: 1px solid rgba(168, 139, 108, 0.25); z-index: 2;
+  }
+  .gm-car {
+    position: absolute; bottom: 10px; left: 48px; width: 38px; height: 13px; z-index: 3;
+    background: linear-gradient(180deg, #4b6b53 0%, #2f4535 100%);
+    border-radius: 3px 8px 2px 2px; border: 1px solid #131c15;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+    animation: gmVillageDrive 3.4s ease-in-out infinite alternate;
+  }
+  .gm-car::before {
+    content: ""; position: absolute; top: -5px; left: 6px; width: 18px; height: 5px;
+    background: #94a3b8; border-radius: 2px 5px 0 0; opacity: 0.8;
+  }
+  .gm-car::after {
+    content: ""; position: absolute; bottom: 3px; right: -16px; width: 18px; height: 5px;
+    background: linear-gradient(90deg, rgba(254, 243, 199, 0.85), transparent); border-radius: 2px;
+  }
+  .gm-quest {
+    position: absolute; bottom: 28px; right: 28px; width: 8px; height: 8px; z-index: 3;
+    background: #fcd34d; transform: rotate(45deg);
+    box-shadow: 0 0 8px rgba(252, 211, 77, 0.65);
+    animation: gmQuestBob 1.5s ease-in-out infinite alternate;
+  }
+  @keyframes gmVillageDrive { 0% { transform: translateX(0); } 100% { transform: translateX(22px); } }
+  @keyframes gmQuestBob { 0% { transform: translateY(0) rotate(45deg); } 100% { transform: translateY(-4px) rotate(45deg); } }
+ 
   /* === РЕЗКИЙ ОГНЕННЫЙ ЗАЛП + ГУСТОЙ ШЛЕЙФ ДЫМА === */
   .dragon-fire {
     position: absolute; top: 53%; left: 53%; width: 0; height: 0;
@@ -611,6 +701,34 @@
       </div>
       <div><h3>VRace</h3><div class="genre">Гоночная аркада</div></div>
       <a href="VRace.html">Играть</a>
+    </article>
+
+    <!-- КАРТОЧКА TUPOID HISTORY -->
+    <article>
+      <div class="game-preview p-tupoid">
+        <div class="th-scroll">
+          <div class="th-line l1"></div>
+          <div class="th-line l2"></div>
+          <div class="th-line l3"></div>
+          <div class="th-badge">?!</div>
+        </div>
+      </div>
+      <div><h3>Tupoid History</h3><div class="genre">Абсурдный сюжет и приключения</div></div>
+      <a href="Tupoid%20History.html">Играть</a>
+    </article>
+
+    <!-- КАРТОЧКА GAME -->
+    <article>
+      <div class="game-preview p-game">
+        <div class="gm-moon"></div>
+        <div class="gm-house"></div>
+        <div class="gm-fence"></div>
+        <div class="gm-road"></div>
+        <div class="gm-car"></div>
+        <div class="gm-quest"></div>
+      </div>
+      <div><h3>Game</h3><div class="genre">3D приключение, транспорт и задания</div></div>
+      <a href="game.html">Играть</a>
     </article>
   </div>
 </main>
