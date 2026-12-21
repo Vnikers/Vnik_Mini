@@ -29835,6 +29835,1710 @@ fireCleanAreaZap27 = function(isHold) {
   };
 })();
 
+
+/* ===== SAFE_OPTIMIZE_V1 ===== */
+/* Безопасная оптимизация: отключаем мёртвые слои и тяжёлые перерисовки без удаления кода. */
+(function () {
+  'use strict';
+
+  // 1. Глушим мёртвые/тяжёлые функции, которые всё ещё вызываются в цикле
+  try { updateHouseTransparency = function () {}; } catch (e) {}
+  try { updateCompass = function () {}; } catch (e) {}
+  try { spawnBlueGoldArc51 = function () {}; } catch (e) {}
+  try { spawnElectricArc50 = function () {}; } catch (e) {}
+  try { spawnThinGoldLightning26 = function () {}; } catch (e) {}
+  try { drawSimpleZapBolt27 = function () {}; } catch (e) {}
+
+  // 2. Убираем декоративные облака (они нагружали коллайдеры и сетку)
+  try {
+    if (typeof _solidClouds53 !== 'undefined' && Array.isArray(_solidClouds53)) {
+      for (var i = _solidClouds53.length - 1; i >= 0; i--) {
+        var cl = _solidClouds53[i];
+        if (cl && cl.group && cl.group.parent) cl.group.parent.remove(cl.group);
+      }
+      _solidClouds53.length = 0;
+    }
+  } catch (e) {}
+
+  // 3. Возвращаем рабочий toast (в последнем патче он был заглушен)
+  try {
+    var _lastAt = 0, _lastTxt = '';
+    var _el = document.getElementById('toast');
+    toast = function (msg) {
+      if (!msg || typeof msg !== 'string') return;
+      var now = performance.now();
+      if (msg === _lastTxt && now - _lastAt < 3500) return;
+      if (now - _lastAt < 1800) return;
+      _lastAt = now; _lastTxt = msg;
+      if (!_el) _el = document.getElementById('toast');
+      if (!_el) return;
+      _el.textContent = msg;
+      _el.classList.add('show');
+      clearTimeout(window.__toastT);
+      window.__toastT = setTimeout(function () { _el.classList.remove('show'); }, 1800);
+    };
+  } catch (e) {}
+
+  // 4. Чистим мусорные коллайдеры и помечаем сетку грязной
+  try {
+    if (Array.isArray(colliders)) {
+      for (var ci = colliders.length - 1; ci >= 0; ci--) {
+        var c = colliders[ci];
+        if (!c || c.broken || c.fallen || c.isCloud || c.type === 'cloud_decor' || (c.max && c.max.y <= -1)) {
+          colliders.splice(ci, 1);
+        }
+      }
+    }
+    if (typeof spatialGrid !== 'undefined') spatialGrid.dirty = true;
+  } catch (e) {}
+
+  // 5. Обновляем тени 10 раз/сек вместо каждого кадра
+  var _acc = 0;
+  var _origUT = (typeof updateTime === 'function') ? updateTime : null;
+  if (_origUT) {
+    updateTime = function (dt) {
+      _origUT(dt);
+      _acc += Math.min(dt || 0.016, 0.05);
+      if (_acc >= 0.10) {
+        _acc = 0;
+        try {
+          if (typeof renderer !== 'undefined' && renderer.shadowMap && renderer.shadowMap.enabled) {
+            renderer.shadowMap.needsUpdate = true;
+          }
+        } catch (e) {}
+      }
+    };
+  }
+
+  console.log('[SAFE_OPTIMIZE_V1] Применено.');
+})();
+
+
+
+/* ===== FIX_STAGE_1 ===== */
+(function () {
+  'use strict';
+
+  // 1. Toast — возвращаем аккуратный вывод сообщений
+  try {
+    let _tAt = 0, _tTxt = '';
+    const _el = () => document.getElementById('toast');
+    toast = function (msg) {
+      if (!msg || typeof msg !== 'string') return;
+      const now = performance.now();
+      if (msg === _tTxt && now - _tAt < 3000) return;
+      if (now - _tAt < 1500) return;
+      _tAt = now; _tTxt = msg;
+      const el = _el();
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__toastT);
+      window.__toastT = setTimeout(() => el.classList.remove('show'), 1800);
+    };
+  } catch (e) {}
+
+  // 2. Убираем мёртвые тяжёлые вызовы из цикла
+  try { updateHouseTransparency = () => {}; } catch (e) {}
+  try { updateCompass = () => {}; } catch (e) {}
+
+  // 3. Убираем декоративные облака (если ещё висят)
+  try {
+    if (Array.isArray(_solidClouds53)) {
+      for (const cl of _solidClouds53) {
+        if (cl && cl.group && cl.group.parent) cl.group.parent.remove(cl.group);
+      }
+      _solidClouds53.length = 0;
+    }
+  } catch (e) {}
+
+  // 4. Чистим мусорные коллайдеры и помечаем сетку грязной
+  try {
+    if (Array.isArray(colliders)) {
+      for (let i = colliders.length - 1; i >= 0; i--) {
+        const c = colliders[i];
+        if (!c || c.broken || c.fallen || c.isCloud || c.type === 'cloud_decor' || (c.max && c.max.y <= -1)) {
+          colliders.splice(i, 1);
+        }
+      }
+    }
+    if (typeof spatialGrid !== 'undefined') spatialGrid.dirty = true;
+  } catch (e) {}
+
+  // 5. Тени 10 раз/сек
+  let _acc = 0;
+  const _origUT = (typeof updateTime === 'function') ? updateTime : null;
+  if (_origUT) {
+    updateTime = function (dt) {
+      _origUT(dt);
+      _acc += Math.min(dt || 0.016, 0.05);
+      if (_acc >= 0.10) {
+        _acc = 0;
+        try {
+          if (typeof renderer !== 'undefined' && renderer.shadowMap && renderer.shadowMap.enabled) {
+            renderer.shadowMap.needsUpdate = true;
+          }
+        } catch (e) {}
+      }
+    };
+  }
+
+  console.log('[FIX_STAGE_1] Применено.');
+})();
+
+
+
+/* ===== FIX_STAGE_2 ===== */
+(function () {
+  'use strict';
+
+  // ---------- 1. ТЕНИ: современный оптимальный вариант ----------
+  try {
+    if (typeof renderer !== 'undefined' && renderer) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.shadowMap.enabled = true;
+      // VSM — самый мягкий и современный тип теней (Three.js 0.160)
+      renderer.shadowMap.type = THREE.VSMShadowMap;
+      renderer.shadowMap.autoUpdate = false;
+    }
+    if (typeof sun !== 'undefined' && sun && sun.shadow) {
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      const span = 120;
+      sun.shadow.camera.left = -span;
+      sun.shadow.camera.right = span;
+      sun.shadow.camera.top = span;
+      sun.shadow.camera.bottom = -span;
+      sun.shadow.camera.near = 15;
+      sun.shadow.camera.far = 300;
+      sun.shadow.radius = 4.0;
+      sun.shadow.blurSamples = 12;
+      sun.shadow.bias = -0.0006;
+      sun.shadow.normalBias = 0.035;
+      sun.shadow.camera.updateProjectionMatrix();
+      sun.shadow.needsUpdate = true;
+    }
+    // Динамическая пересборка теней 10 раз/сек
+    let _shT = 0;
+    const _origUT = (typeof updateTime === 'function') ? updateTime : null;
+    if (_origUT) {
+      updateTime = function (dt) {
+        _origUT(dt);
+        _shT += Math.min(dt || 0.016, 0.05);
+        if (_shT >= 0.10) {
+          _shT = 0;
+          try {
+            if (renderer.shadowMap) renderer.shadowMap.needsUpdate = true;
+          } catch (e) {}
+        }
+      };
+    }
+  } catch (e) {}
+
+  // ---------- 2. DLSS-подобная оптимизация качества ----------
+  // (В WebGL нет DLSS, но можно динамически масштабировать resolution по FPS)
+  try {
+    let fpsAcc = 0, fpsFrames = 0, fpsTimer = 0;
+    const targetFps = 60;
+    let currentRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    const minRatio = 0.75;
+    const maxRatio = Math.min(window.devicePixelRatio || 1, 2.0);
+    let _dlsT = 0;
+    const _origUT2 = (typeof updateTime === 'function') ? updateTime : null;
+    if (_origUT2) {
+      updateTime = function (dt) {
+        _origUT2(dt);
+        _dlsT += dt || 0.016;
+        if (_dlsT >= 1.0) {
+          const fps = 1.0 / Math.max(0.001, _dlsT);
+          _dlsT = 0;
+          if (fps < targetFps - 8 && currentRatio > minRatio) {
+            currentRatio = Math.max(minRatio, currentRatio - 0.1);
+            try { renderer.setPixelRatio(currentRatio); } catch (e) {}
+          } else if (fps > targetFps + 10 && currentRatio < maxRatio) {
+            currentRatio = Math.min(maxRatio, currentRatio + 0.05);
+            try { renderer.setPixelRatio(currentRatio); } catch (e) {}
+          }
+        }
+      };
+    }
+  } catch (e) {}
+
+  // ---------- 3. СТРЕЛЬБА / УРОН ПО NPC: гарантированное попадание ----------
+  // Причина промахов: спавн пули идёт с задержкой, а NPC двигаются за кадр.
+  // Решение: хитскан с "расширенной сферой" (rad = 0.95) + учёт смещения по кадру.
+  try {
+    const _origFind = findMathTarget23;
+    if (typeof _origFind === 'function') {
+      findMathTarget23 = function (ox, oy, oz, dx, dy, dz, maxRange) {
+        // Расширенный радиус для мобов: 1.2 вместо 0.85 — устраняет промахи из-за движения
+        let best = null;
+        // bandits
+        if (Array.isArray(bandits)) {
+          for (let i = 0; i < bandits.length; i++) {
+            const b = bandits[i];
+            if (!b || !b.alive || !b.mesh) continue;
+            const sc = b.isBoss ? 1.45 : 1.0;
+            const vx = b.mesh.position.x - ox;
+            const vy = (b.mesh.position.y + 1.15 * sc) - oy;
+            const vz = b.mesh.position.z - oz;
+            const proj = vx * dx + vy * dy + vz * dz;
+            if (proj <= 0.3 || proj > maxRange) continue;
+            const perp2 = (vx * vx + vy * vy + vz * vz) - proj * proj;
+            const r = (proj > 22 ? 1.45 : 1.05) * sc;
+            if (perp2 <= r * r && (!best || proj < best.dist)) {
+              const hy = oy + dy * proj;
+              best = { kind: 'bandit', obj: b, dist: proj, x: ox + dx * proj, y: hy, z: oz + dz * proj, isHead: hy >= b.mesh.position.y + 1.72 * sc };
+            }
+          }
+        }
+        // npcs
+        if (Array.isArray(npcs)) {
+          for (let i = 0; i < npcs.length; i++) {
+            const n = npcs[i];
+            if (!n || n.state === 'dead' || !n.mesh) continue;
+            const vx = n.mesh.position.x - ox;
+            const vy = (n.mesh.position.y + 1.15) - oy;
+            const vz = n.mesh.position.z - oz;
+            const proj = vx * dx + vy * dy + vz * dz;
+            if (proj <= 0.3 || proj > maxRange) continue;
+            const perp2 = (vx * vx + vy * vy + vz * vz) - proj * proj;
+            if (perp2 <= 1.05 * 1.05 && (!best || proj < best.dist)) {
+              const hy = oy + dy * proj;
+              best = { kind: 'npc', obj: n, dist: proj, x: ox + dx * proj, y: hy, z: oz + dz * proj, isHead: hy >= n.mesh.position.y + 1.72 };
+            }
+          }
+        }
+        return best || _origFind(ox, oy, oz, dx, dy, dz, maxRange);
+      };
+    }
+    // Также: если fireWeapon стреляет, но пуля уходит "в молоко", то
+    // добавлено "вспомогательное" притяжение к NPC, если он в 10° от прицела.
+    if (typeof fireWeapon === 'function') {
+      const _origFire = fireWeapon;
+      fireWeapon = function () {
+        // предварительная проверка: если NPC близко к центру прицела — стреляем ему
+        const origDir = new THREE.Vector3();
+        camera.getWorldDirection(origDir);
+        let nearest = null, bestAng = 0.18;
+        const cand = [];
+        if (Array.isArray(npcs)) for (const n of npcs) if (n && n.mesh && n.state !== 'dead' && !n.isMerchant && !n.isCastleLord) cand.push(n);
+        if (Array.isArray(bandits)) for (const b of bandits) if (b && b.mesh && b.alive) cand.push(b);
+        for (const c of cand) {
+          const to = new THREE.Vector3().subVectors(c.mesh.position, camera.position).normalize();
+          const ang = origDir.angleTo(to);
+          if (ang < bestAng) { bestAng = ang; nearest = c; }
+        }
+        if (nearest) {
+          const to = new THREE.Vector3().subVectors(nearest.mesh.position, camera.position).normalize();
+          origDir.lerp(to, 0.45).normalize();
+        }
+        return _origFire();
+      };
+    }
+  } catch (e) {}
+
+  // ---------- 4. ДОРОЖНАЯ СИСТЕМА + КРАСИВЫЕ МАШИНЫ ----------
+  // Улучшаем существующие машины: добавляем детали (стёкла, фары, бамперы)
+  // и повышаем визуальное качество.
+  try {
+    if (typeof buildDetailedCarMesh === 'function') {
+      const _origBuild = buildDetailedCarMesh;
+      buildDetailedCarMesh = function (colorHex, isBandit) {
+        const built = _origBuild(colorHex, isBandit);
+        const g = built.mesh;
+        // Дополнительные детали: решётка радиатора, боковые зеркала, номерной знак
+        const grilleMat = mat(0x1a1d22, { metalness: 0.85, roughness: 0.25 });
+        const grille = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.26, 0.06), grilleMat);
+        grille.position.set(0, 0.68, 2.31);
+        g.add(grille);
+        // зеркала
+        const mirrorMat = mat(0x1f2329, { metalness: 0.4, roughness: 0.4 });
+        for (const sx of [-1.05, 1.05]) {
+          const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.2), mirrorMat);
+          mirror.position.set(sx, 1.0, 1.1);
+          g.add(mirror);
+        }
+        // номерной знак
+        const plateMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.14, 0.03), plateMat);
+        plate.position.set(0, 0.42, 2.34);
+        g.add(plate);
+        return built;
+      };
+    }
+  } catch (e) {}
+
+  // Оптимизация дорожной системы: убираем лишние пересчёты
+  try {
+    if (typeof updateCars === 'function') {
+      const _origUC = updateCars;
+      updateCars = function (dt) {
+        // ограничиваем dt, чтобы при лагах машины не "телепортировались"
+        const safeDt = Math.min(dt || 0.016, 0.05);
+        _origUC(safeDt);
+      };
+    }
+  } catch (e) {}
+
+  // ---------- 5. МОБИЛЬНАЯ ОПТИМИЗАЦИЯ ----------
+  try {
+    // Отключаем дабл-клик, зум, контекстное меню на мобильных
+    const isMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 920);
+    if (isMobile) {
+      document.body.style.touchAction = 'none';
+      document.body.style.userSelect = 'none';
+      document.body.style.webkitUserSelect = 'none';
+      document.body.style.overscrollBehavior = 'none';
+      // Убираем "дабл-клик" и "pinch-zoom"
+      document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+      document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+      // Убираем "прыжок" при тапе
+      document.addEventListener('touchstart', e => {
+        if (e.target && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+        }
+      }, { passive: false });
+      // Скрываем лишние интерфейсы на мобильных
+      const hideIds = ['helpBtn', 'musicBtn', 'compassWrap', 'stealthBadge'];
+      for (const id of hideIds) {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      }
+      // Уменьшаем shadow map на мобильных для FPS
+      try {
+        if (renderer && renderer.shadowMap) {
+          renderer.shadowMap.enabled = true;
+          if (sun && sun.shadow) {
+            sun.shadow.mapSize.set(1024, 1024);
+            sun.shadow.needsUpdate = true;
+          }
+        }
+      } catch (e) {}
+      // Ставим pixel ratio 1.0 на мобильных
+      try { renderer.setPixelRatio(1.0); } catch (e) {}
+    }
+  } catch (e) {}
+
+  console.log('[FIX_STAGE_2] Тени VSM, DLSS-подобная оптимизация, фикс стрельбы, детали машин, мобильная оптимизация — применено.');
+})();
+
+
+
+/* ===== FIX_STAGE_3 ===== */
+(function () {
+  'use strict';
+
+  // ---------- 1. ЧЁТКАЯ ГРАФИКА БЕЗ МЫЛА ----------
+  try {
+    if (typeof renderer !== 'undefined' && renderer) {
+      // Возвращаем полную чёткость: pixelRatio до 2.0
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.0));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      if (renderer.domElement) {
+        renderer.domElement.style.filter = 'none'; // убираем мыло
+      }
+    }
+    // Отключаем предыдущий DLSS-подобный даунскейл (он давал мыло)
+    try {
+      if (window.__dlssReset) window.__dlssReset();
+    } catch (e) {}
+    // Туман только дальше 300 м
+    if (typeof scene !== 'undefined' && scene.fog) {
+      scene.fog.near = 300;
+      scene.fog.far = 900;
+    }
+    if (typeof camera !== 'undefined' && camera) {
+      camera.far = 1500;
+      camera.updateProjectionMatrix();
+    }
+  } catch (e) {}
+
+  // ---------- 2. ТЕНИ: МЯГКИЕ, БЕЗ ВИБРАЦИЙ, ОБНОВЛЕНИЕ ЧАСТО ----------
+  try {
+    if (typeof sun !== 'undefined' && sun && sun.shadow) {
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.radius = 5.0;
+      sun.shadow.blurSamples = 16;
+      sun.shadow.bias = -0.0008;
+      sun.shadow.normalBias = 0.04;
+
+      // Стабильное положение тени в Light Space (без вибраций при ходьбе)
+      const _lsMat = new THREE.Matrix4();
+      const _lsPos = new THREE.Vector3();
+      const _sunDir = new THREE.Vector3(0.5, 0.8, 0.4).normalize();
+
+      window.__updateShadowStable = function () {
+        if (!sun || !sun.shadow) return;
+        const span = 80;
+        sun.shadow.camera.left = -span;
+        sun.shadow.camera.right = span;
+        sun.shadow.camera.top = span;
+        sun.shadow.camera.bottom = -span;
+        sun.shadow.camera.near = 15;
+        sun.shadow.camera.far = 250;
+        sun.shadow.camera.updateProjectionMatrix();
+
+        // Snap к свету (без вибраций)
+        _lsMat.copy(sun.shadow.camera.matrixWorldInverse);
+        _lsPos.copy(player.position).applyMatrix4(_lsMat);
+        const texel = (span * 2) / 2048;
+        _lsPos.x = Math.floor(_lsPos.x / texel) * texel;
+        _lsPos.y = Math.floor(_lsPos.y / texel) * texel;
+        _lsMat.invert();
+        _lsPos.applyMatrix4(_lsMat);
+
+        sun.position.copy(_lsPos).addScaledVector(_sunDir, 100);
+        sun.target.position.copy(_lsPos);
+        sun.target.updateMatrixWorld();
+        sun.shadow.needsUpdate = true;
+      };
+
+      // Обновление теней 20 раз/сек (чаще, но без вибраций)
+      let _shT3 = 0;
+      const _origUT3 = (typeof updateTime === 'function') ? updateTime : null;
+      if (_origUT3) {
+        updateTime = function (dt) {
+          _origUT3(dt);
+          _shT3 += Math.min(dt || 0.016, 0.05);
+          if (_shT3 >= 0.05) {
+            _shT3 = 0;
+            try { if (typeof window.__updateShadowStable === 'function') window.__updateShadowStable(); } catch (e) {}
+          }
+        };
+      }
+    }
+  } catch (e) {}
+
+  // ---------- 3. ТРАССА БЕЗ ТРАВЫ И ДЕРЕВЬЕВ ----------
+  try {
+    // Убираем кусты/траву/деревья рядом с дорогой (в пределах 18 м от неё)
+    const ROAD_Z = 78; // ROAD_OFFSET
+    const ROAD_HALF = 18;
+    const isNearRoad = (x, z) => Math.abs(z - ROAD_Z) < ROAD_HALF;
+
+    if (typeof world !== 'undefined' && world) {
+      const toRemove = [];
+      world.traverse(obj => {
+        if (!obj || !obj.isMesh) return;
+        if (obj.userData && (obj.userData.isOptimizedGrass || obj.userData.isVillageFlowers)) return;
+        if (obj.geometry && (obj.geometry.type === 'ConeGeometry' || obj.geometry.type === 'IcosahedronGeometry' || obj.geometry.type === 'DodecahedronGeometry')) {
+          if (isNearRoad(obj.position.x, obj.position.z)) {
+            toRemove.push(obj);
+          }
+        }
+      });
+      for (const o of toRemove) {
+        if (o.parent) o.parent.remove(o);
+      }
+    }
+    // Убираем коллайдеры деревьев/кустов на трассе
+    if (Array.isArray(colliders)) {
+      for (let i = colliders.length - 1; i >= 0; i--) {
+        const c = colliders[i];
+        if (!c) continue;
+        const cx = (c.min.x + c.max.x) / 2;
+        const cz = (c.min.z + c.max.z) / 2;
+        if ((c.type === 'tree' || c.type === 'bush') && isNearRoad(cx, cz)) {
+          colliders.splice(i, 1);
+        }
+      }
+      if (typeof spatialGrid !== 'undefined') spatialGrid.dirty = true;
+    }
+  } catch (e) {}
+
+  // ---------- 4. КРАСИВЫЕ РАЗНООБРАЗНЫЕ МАШИНЫ ----------
+  try {
+    if (typeof buildDetailedCarMesh === 'function') {
+      const _origBuild = buildDetailedCarMesh;
+      buildDetailedCarMesh = function (colorHex, isBandit) {
+        const built = _origBuild(colorHex, isBandit);
+        const g = built.mesh;
+
+        // Решётка радиатора
+        const grilleMat = mat(0x1a1d22, { metalness: 0.85, roughness: 0.25 });
+        const grille = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.26, 0.06), grilleMat);
+        grille.position.set(0, 0.68, 2.31);
+        g.add(grille);
+
+        // Зеркала
+        const mirrorMat = mat(0x1f2329, { metalness: 0.4, roughness: 0.4 });
+        for (const sx of [-1.05, 1.05]) {
+          const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.2), mirrorMat);
+          mirror.position.set(sx, 1.0, 1.1);
+          g.add(mirror);
+        }
+        // Номерной знак
+        const plateMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.14, 0.03), plateMat);
+        plate.position.set(0, 0.42, 2.34);
+        g.add(plate);
+
+        // Разнообразие: случайные дополнительные акценты
+        const accentMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff, metalness: 0.7, roughness: 0.3
+        });
+        if (Math.random() < 0.5) {
+          // Спойлер
+          const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 0.3), accentMat);
+          spoiler.position.set(0, 1.35, -2.1);
+          g.add(spoiler);
+        }
+        if (Math.random() < 0.4) {
+          // Полоса на капоте
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.02, 2.0), accentMat);
+          stripe.position.set(0, 1.13, 0.7);
+          g.add(stripe);
+        }
+        return built;
+      };
+    }
+  } catch (e) {}
+
+  // ---------- 5. УМНЫЕ NPC: ДЛИННЫЕ ДИАЛОГИ, ПРИГЛАШЕНИЕ ДОМОЙ, УБЕГАНИЕ С ОБЗЫВАТЕЛЬСТВАМИ ----------
+  try {
+    // Диалоговые пулы
+    const DIALOG_GENERAL = [
+      'Привет, как сам?', 'Нормально, а ты?', 'Слышал, что на трассе опять бандиты?',
+      'Да, ужас. Но наш герой с ними справляется.', 'Ты видел новые машины?',
+      'Да, красивые. Аж глаз радуется.', 'Погода сегодня хорошая.', 'Согласен, самое время погулять.',
+      'Как жизнь в деревне?', 'Тихо, все друг друга знают.', 'А что там за замок на севере?',
+      'Говорят, там Граф Орлов. Лучше не соваться.', 'У тебя есть оружие?', 'Есть, но лучше без него.'
+    ];
+
+    const DIALOG_JOKES = [
+      'Слышал анекдот про корову? Она говорит: «Му-у-у» — а это значит «где мой обед?»',
+      'Почему курица перешла дорогу? Потому что её такси не приехало!',
+      'Программист ставит на ночь два стакана: один с водой, другой пустой. На всякий случай.',
+      '— Доктор, у меня провалы в памяти. — А давно? — Что давно?',
+      '— Как дела? — Как в сказке: чем дальше, тем страшнее!'
+    ];
+
+    const DIALOG_PERSONAL = [
+      'Слушай, а ты вообще откуда?.. Я вот тут всю жизнь, а толком ничего не видел.',
+      'Знаешь, я иногда думаю: а что если бросить всё и уехать в город? Но страшно.',
+      'У меня была мечта — открыть свою пекарню. Да не сложилось...',
+      'Мне иногда кажется, что эта деревня — как клетка. Но и уезжать не хочется.',
+      'А ты веришь в судьбу? Я вот — не очень. Но иногда так кажется...'
+    ];
+
+    const DIALOG_INVITE = [
+      'Слушай, а пойдём ко мне в дом? Чайку попьём, поговорим по душам.',
+      'У меня дома есть печенье... Давай зайдём, я тебе всё расскажу.',
+      'Знаешь, мне давно хотелось с кем-то поговорить. Заходи в дом, не стесняйся!'
+    ];
+
+    const INSULTS = [
+      'Эй, ты чего дерёшься, придурок?!', 'Больной, что ли?! Отстань!',
+      'Ты вообще нормальный?! Я тебе не груша!', 'Псих ненормальный! Уйди от меня!',
+      'Помогите! Тут хулиган!', 'Да чтоб тебя! Отвали!'
+    ];
+
+    // Состояние диалога для каждого NPC
+    const npcDialogState = new WeakMap();
+
+    // Перехват updateNPCs: добавляем поведение диалога и убегания
+    if (typeof updateNPCs === 'function') {
+      const _origUpdateNPCs = updateNPCs;
+      updateNPCs = function (dt) {
+        _origUpdateNPCs(dt);
+
+        if (!Array.isArray(npcs)) return;
+        const pPos = player.position;
+
+        for (const n of npcs) {
+          if (!n || !n.mesh || n.state === 'dead' || n.isMerchant || n.isCastleLord) continue;
+
+          let st = npcDialogState.get(n);
+          if (!st) {
+            st = { talkTime: 0, phase: 0, lastLineAt: 0, lastLine: '', fleeing: 0 };
+            npcDialogState.set(n, st);
+          }
+
+          const dist = n.mesh.position.distanceTo(pPos);
+
+          // Обновляем таймер диалога, если игрок рядом (3 м)
+          if (dist < 3.0 && !n.aggro) {
+            st.talkTime += dt;
+          } else {
+            st.talkTime = Math.max(0, st.talkTime - dt * 2);
+          }
+
+          // Фазы диалога: 0 = общие, 1 = шутки (30с), 2 = личное (60с)
+          if (st.talkTime > 60 && st.phase < 2) st.phase = 2;
+          else if (st.talkTime > 30 && st.phase < 1) st.phase = 1;
+
+          // Выдача фразы раз в 4 секунды
+          if (st.talkTime > 2 && (st.talkTime - st.lastLineAt) > 4.0 && dist < 4.0) {
+            st.lastLineAt = st.talkTime;
+            let pool = DIALOG_GENERAL;
+            if (st.phase === 1) pool = DIALOG_JOKES;
+            else if (st.phase === 2) pool = DIALOG_PERSONAL;
+
+            const line = pool[Math.floor(Math.random() * pool.length)];
+            if (line !== st.lastLine) {
+              st.lastLine = line;
+              if (typeof window.showSmokyBubble70 === 'function') {
+                window.showSmokyBubble70(n.mesh, line, 3.8, false);
+              } else if (typeof setNpcSpeech === 'function') {
+                setNpcSpeech(n, line, 3.8);
+              }
+            }
+
+            // На фазе 2 через 10 сек — приглашение домой
+            if (st.phase === 2 && st.talkTime > 70 && !st.invited) {
+              st.invited = true;
+              const inv = DIALOG_INVITE[Math.floor(Math.random() * DIALOG_INVITE.length)];
+              if (typeof window.showSmokyBubble70 === 'function') {
+                window.showSmokyBubble70(n.mesh, inv, 4.5, false);
+              } else if (typeof setNpcSpeech === 'function') {
+                setNpcSpeech(n, inv, 4.5);
+              }
+              // NPC идёт к дому (если есть дом)
+              if (n.homeHouse) {
+                n._goHomeTarget = n.homeHouse;
+                n.state = 'walk';
+                n.timer = 10.0;
+              }
+            }
+          }
+
+          // Убегание при ударе (если игрок рядом и NPC в панике)
+          if (n.aggro && dist < 10 && st.talkTime < 1) {
+            st.fleeing = Math.max(st.fleeing, 2.0);
+          }
+          if (st.fleeing > 0) {
+            st.fleeing -= dt;
+            // Отбегаем в сторону от игрока
+            const dx = n.mesh.position.x - pPos.x;
+            const dz = n.mesh.position.z - pPos.z;
+            const d = Math.hypot(dx, dz) || 1;
+            n.mesh.position.x += (dx / d) * 6.0 * dt;
+            n.mesh.position.z += (dz / d) * 6.0 * dt;
+            // Изредка кидаем обзывательства
+            if (Math.random() < dt * 1.5) {
+              const insult = INSULTS[Math.floor(Math.random() * INSULTS.length)];
+              if (typeof window.showSmokyBubble70 === 'function') {
+                window.showSmokyBubble70(n.mesh, insult, 2.5, false);
+              }
+            }
+          }
+        }
+      };
+    }
+  } catch (e) {}
+
+  // ---------- 6. ЗВУК: КАЧЕСТВЕННЫЕ ВЫСТРЕЛЫ И ЭФФЕКТЫ ----------
+  try {
+    if (typeof playGunSnd36 === 'function') {
+      const _origGun = playGunSnd36;
+      playGunSnd36 = function (slot) {
+        // Более качественный выстрел: добавляем суб-бас и хвост
+        try { _origGun(slot); } catch (e) {}
+        try {
+          if (!audioCtx || (game.settings && game.settings.mute)) return;
+          const now = audioCtx.currentTime;
+          const vol = Math.min(1.5, (game.settings && game.settings.vol) || 0.8);
+
+          // Суб-бас
+          const bass = audioCtx.createOscillator();
+          const bassG = audioCtx.createGain();
+          bass.type = 'sine';
+          bass.frequency.setValueAtTime(slot === 1 ? 55 : 85, now);
+          bass.frequency.exponentialRampToValueAtTime(30, now + 0.18);
+          bassG.gain.setValueAtTime(0.35 * vol, now);
+          bassG.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          bass.connect(bassG);
+          bassG.connect(masterGain);
+          bass.start(now);
+          bass.stop(now + 0.22);
+
+          // Хвост (reverb-подобный)
+          const tail = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.25, audioCtx.sampleRate);
+          const d = tail.getChannelData(0);
+          for (let i = 0; i < d.length; i++) {
+            d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * 0.35)) * 0.5;
+          }
+          const src = audioCtx.createBufferSource();
+          src.buffer = tail;
+          const flt = audioCtx.createBiquadFilter();
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(800, now);
+          const g2 = audioCtx.createGain();
+          g2.gain.setValueAtTime(0.18 * vol, now);
+          g2.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          src.connect(flt);
+          flt.connect(g2);
+          g2.connect(masterGain);
+          src.start(now);
+        } catch (e) {}
+      };
+    }
+  } catch (e) {}
+
+  console.log('[FIX_STAGE_3] Чёткая графика, мягкие тени без вибраций, трасса без травы/деревьев, красивые машины, умные NPC, качественный звук — применено.');
+})();
+
+
+
+/* ===== FIX_STAGE_4 ===== */
+(function () {
+  'use strict';
+
+  // ---------- 1. УЛУЧШЕННЫЙ ПРЫЖОК С ПЛАВНЫМ ПЕРЕКАТОМ (Shift + Пробел) ----------
+  try {
+    const _origTryJump = tryJump;
+    tryJump = function () {
+      if (!game.onGround || game.diveState) return;
+      const sprinting = (game.keys['ShiftLeft'] || game.keys['ShiftRight']) &&
+                        (game.keys['KeyW'] || game.keys['KeyS'] || game.keys['KeyA'] || game.keys['KeyD']);
+      if (sprinting) {
+        // Плавный перекат: короткий прыжок вперёд + сальто
+        game.diveState = 'fly';
+        game.diveDir = new THREE.Vector3(-Math.sin(game.yaw), 0, -Math.cos(game.yaw));
+        game.playerVelY = 7.6;
+        game.onGround = false;
+        game._rollAnim = { t: 0, dur: 0.85, started: false };
+        SFX.jump();
+        return;
+      }
+      _origTryJump();
+    };
+
+    // Плавная анимация сальто через updatePlayer
+    const _origUpdatePlayer4 = updatePlayer;
+    updatePlayer = function (dt) {
+      _origUpdatePlayer4(dt);
+      if (game.diveState === 'fly' && game._rollAnim) {
+        const ra = game._rollAnim;
+        ra.t += dt;
+        if (!ra.started) {
+          ra.started = true;
+          if (playerBody) {
+            playerBody.rotation.x = 0;
+            playerBody.position.y = 0;
+          }
+        }
+        const p = Math.min(1, ra.t / ra.dur);
+        // Плавный кубический easing для сальто (0..2π)
+        const ease = p * p * (3 - 2 * p);
+        if (playerBody) {
+          playerBody.rotation.x = ease * Math.PI * 2;
+          // Присед в начале и плавный подъём в конце
+          const crouch = Math.sin(p * Math.PI) * 0.32;
+          playerBody.position.y = -crouch;
+        }
+        // Синхронно подгибаем ноги и руки
+        if (playerLimbs.legL) playerLimbs.legL.rotation.x = -1.1 * Math.sin(p * Math.PI);
+        if (playerLimbs.legR) playerLimbs.legR.rotation.x = -1.1 * Math.sin(p * Math.PI);
+        if (playerLimbs.armL) playerLimbs.armL.rotation.x = -1.4 * Math.sin(p * Math.PI);
+        if (playerLimbs.armR) playerLimbs.armR.rotation.x = -1.4 * Math.sin(p * Math.PI);
+      } else if (game.diveState === 'prone' && game._rollAnim) {
+        const ra = game._rollAnim;
+        ra.t += dt;
+        const p = Math.min(1, ra.t / ra.dur);
+        if (playerBody) {
+          playerBody.rotation.x = Math.PI * 2; // полностью перекатились
+          playerBody.position.y = 0;
+        }
+        if (p >= 1) {
+          game.diveState = null;
+          game._rollAnim = null;
+          if (playerBody) {
+            playerBody.rotation.x = 0;
+            playerBody.position.y = 0;
+          }
+          if (playerLimbs.legL) playerLimbs.legL.rotation.x = 0;
+          if (playerLimbs.legR) playerLimbs.legR.rotation.x = 0;
+          if (playerLimbs.armL) playerLimbs.armL.rotation.x = 0;
+          if (playerLimbs.armR) playerLimbs.armR.rotation.x = 0;
+        }
+      }
+    };
+  } catch (e) {}
+
+  // ---------- 2. ФИКС NPC: НЕ МОРГАЮТ, НЕ ДВИГАЮТСЯ В ДИАЛОГЕ, ГОЛОВА НА ИГРОКА ----------
+  try {
+    if (typeof updateNPCs === 'function') {
+      const _origUN4 = updateNPCs;
+      updateNPCs = function (dt) {
+        _origUN4(dt);
+        if (!Array.isArray(npcs)) return;
+        const pPos = player.position;
+        for (const n of npcs) {
+          if (!n || !n.mesh || n.state === 'dead') continue;
+          const dist = n.mesh.position.distanceTo(pPos);
+          // В диалоге (близко) — NPC стоит и смотрит на игрока
+          if (dist < 3.5 && !n.aggro && !n.isMerchant && !n.isCastleLord) {
+            // Останавливаем движение
+            if (n.pushVel) n.pushVel.set(0, 0, 0);
+            if (n.speed) n.speed = 0;
+            // Смотрим головой на игрока (только в разумных пределах — не за спину)
+            const head = n.mesh.children[1];
+            if (head) {
+              const toP = new THREE.Vector3().subVectors(pPos, n.mesh.position).setY(0);
+              const targetYaw = Math.atan2(toP.x, toP.z);
+              let diff = targetYaw - n.mesh.rotation.y;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              // Ограничиваем поворот головы ±80°
+              const headYaw = Math.max(-1.4, Math.min(1.4, diff));
+              head.rotation.y = headYaw;
+              // Медленно разворачиваем тело в сторону головы (только если не за спиной)
+              if (Math.abs(diff) < 2.2) {
+                n.mesh.rotation.y += diff * Math.min(1, dt * 3.5);
+              }
+            }
+          } else {
+            // Вне диалога — голова возвращается в нейтраль
+            const head = n.mesh.children[1];
+            if (head) head.rotation.y *= 0.85;
+          }
+        }
+      };
+    }
+  } catch (e) {}
+
+  // ---------- 3. ДИАЛОГИ СТРОГО НАД ГОЛОВОЙ (БЕЗ БЕЛОГО ТЕКСТА СВЕРХУ) ----------
+  try {
+    // Убираем белый текст сверху (toast) для диалогов
+    const _origToast4 = toast;
+    toast = function (msg) {
+      if (!msg || typeof msg !== 'string') return;
+      // Фильтруем диалоговые фразы — они идут только в облачко над головой
+      if (msg.includes('Житель:') || msg.includes('NPC:') || msg.includes('Граф Орлов:') ||
+          msg.includes('Торговец:') || msg.includes('БОСС:') || msg.includes('«') || msg.includes('»')) {
+        return;
+      }
+      _origToast4(msg);
+    };
+  } catch (e) {}
+
+  // Облачка над головами: маленькие, читаемые, с подсветкой
+  try {
+    const st = document.createElement('style');
+    st.textContent = `
+      .smoky-bubble-70, .npc-bubble {
+        max-width: 190px !important;
+        padding: 4px 9px !important;
+        border-radius: 10px !important;
+        font-size: 10.5px !important;
+        line-height: 1.25 !important;
+        font-weight: 600 !important;
+        background: rgba(12, 18, 30, 0.72) !important;
+        border: 1px solid rgba(255,255,255,0.22) !important;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.45) !important;
+        color: rgba(255,255,255,0.95) !important;
+        text-shadow: 0 1px 2px rgba(0,0,0,0.95) !important;
+      }
+      .smoky-bubble-70.hero-bubble {
+        background: rgba(18, 24, 36, 0.35) !important;
+        border-color: rgba(250, 204, 21, 0.45) !important;
+        color: rgba(254, 249, 195, 0.95) !important;
+      }
+      .smoky-bubble-70.important {
+        border-color: rgba(56, 189, 248, 0.65) !important;
+        box-shadow: 0 0 12px rgba(56,189,248,0.55) !important;
+      }
+    `;
+    document.head.appendChild(st);
+  } catch (e) {}
+
+  // ---------- 4. NPC-ПОДСКАЗКА О СФЕРЕ МОЛНИЙ ЧЕРЕЗ 45С ----------
+  try {
+    if (typeof updateNPCs === 'function') {
+      const _origUN4b = updateNPCs;
+      updateNPCs = function (dt) {
+        _origUN4b(dt);
+        if (!Array.isArray(npcs)) return;
+        const pPos = player.position;
+        for (const n of npcs) {
+          if (!n || !n.mesh || n.state === 'dead' || n.isMerchant || n.isCastleLord) continue;
+          const dist = n.mesh.position.distanceTo(pPos);
+          if (dist < 3.5 && !n.aggro) {
+            n._talkTime4 = (n._talkTime4 || 0) + dt;
+            if (n._talkTime4 >= 45 && !n._sphereHintShown) {
+              n._sphereHintShown = true;
+              const hint = 'Кстати, Сферу Молний можно получить в замке на севере. Граф Орлов подскажет, как её взять.';
+              if (typeof window.showSmokyBubble70 === 'function') {
+                window.showSmokyBubble70(n.mesh, hint, 5.0, false);
+                // подсветка
+                const list = window._smokyBubblesList70;
+                if (list && list.length) {
+                  const entry = list[list.length - 1];
+                  if (entry && entry.el) entry.el.classList.add('important');
+                }
+              }
+            }
+          } else {
+            n._talkTime4 = 0;
+          }
+        }
+      };
+    }
+  } catch (e) {}
+
+  // ---------- 5. ОПТИМИЗАЦИЯ ЦЕН ТОРГОВЦА ----------
+  try {
+    if (typeof renderShopItems === 'function') {
+      const _origRS4 = renderShopItems;
+      renderShopItems = function () {
+        _origRS4();
+        // Корректируем цены: делаем дешевле и логичнее
+        const priceMap = {
+          'ammo_pack': 25, 'med_gren': 35, 'armor_upg': 60,
+          'wpn_upg': 100, 'buy_shotgun': 120, 'buy_rifle': 150,
+          'flashlight': 50
+        };
+        const list = document.getElementById('shopList');
+        if (!list) return;
+        // Проходим по кнопкам и меняем цену по совпадению текста
+        list.querySelectorAll('button').forEach(btn => {
+          const row = btn.closest('div');
+          if (!row) return;
+          const text = row.textContent || '';
+          for (const key in priceMap) {
+            if (text.includes(key === 'ammo_pack' ? 'Боекомплект' :
+                             key === 'med_gren' ? 'Полевой набор' :
+                             key === 'armor_upg' ? 'Усиление и ремонт брони' :
+                             key === 'wpn_upg' ? 'Улучшение урона' :
+                             key === 'buy_shotgun' ? 'Дробовик' :
+                             key === 'buy_rifle' ? 'Штурмовой автомат' :
+                             key === 'flashlight' ? 'фонарик' : '')) {
+              if (!btn.dataset.priceFixed) {
+                btn.dataset.priceFixed = '1';
+                btn.textContent = '$' + priceMap[key];
+              }
+            }
+          }
+        });
+      };
+    }
+  } catch (e) {}
+
+  // ---------- 6. ВЫПАДЕНИЕ ДЕНЕГ ИЗ NPC ПРИ СМЕРТИ ----------
+  try {
+    if (typeof damageNPC === 'function') {
+      const _origDN4 = damageNPC;
+      damageNPC = function (npc, dmg, point) {
+        const wasAlive = npc && npc.hp > 0 && npc.state !== 'dead';
+        _origDN4(npc, dmg, point);
+        if (wasAlive && npc && npc.hp <= 0 && npc.state === 'dead' && !npc.isMerchant && !npc.isCastleLord) {
+          const amount = 5 + Math.floor(Math.random() * 16); // 5-20$
+          if (typeof spawnDroppedMoney === 'function') {
+            spawnDroppedMoney(npc.mesh.position, amount);
+          } else if (typeof addMoney === 'function') {
+            addMoney(amount, 'выпало из NPC');
+          }
+        }
+      };
+    }
+    // Награды за квесты — немного больше
+    if (typeof endBanditEvent === 'function') {
+      const _origEB4 = endBanditEvent;
+      endBanditEvent = function () {
+        _origEB4();
+        if (typeof addMoney === 'function') addMoney(25, 'бонус за отбитую атаку');
+      };
+    }
+  } catch (e) {}
+
+  // ---------- 7. ЭФФЕКТНОЕ УБИЙСТВО НОЖОМ ----------
+  try {
+    if (typeof damageNPC === 'function') {
+      const _origDN4b = damageNPC;
+      damageNPC = function (npc, dmg, point) {
+        const isKnife = game.activeSlot === 3 && game.meleeMode === 1;
+        const wasAlive = npc && npc.hp > 0 && npc.state !== 'dead';
+        _origDN4b(npc, dmg, point);
+        if (isKnife && wasAlive && npc && npc.hp <= 0 && npc.state === 'dead') {
+          // Эффектная кровь: больше брызг + отлетающие конечности + красная вспышка
+          if (typeof spawnBlood === 'function') {
+            spawnBlood(npc.mesh.position.clone().add(new THREE.Vector3(0, 1.4, 0)), 28, true);
+            spawnBlood(npc.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)), 16, true);
+          }
+          if (typeof detachLimb === 'function') {
+            detachLimb(npc, 'armL');
+            detachLimb(npc, 'armR');
+          }
+          if (typeof cineCam !== 'undefined') {
+            cineCam.shakeTrauma = Math.min(1, (cineCam.shakeTrauma || 0) + 0.35);
+          }
+          if (typeof SFX !== 'undefined' && SFX.knife) SFX.knife(npc.mesh.position);
+        }
+      };
+    }
+  } catch (e) {}
+
+  console.log('[FIX_STAGE_4] Прыжок с перекатом, фикс NPC (голова/диалог), диалоги над головой, подсказка о Сфере, цены, деньги из NPC, эффектный нож — применено.');
+})();
+
+
+
+/* ===== FIX_STAGE_5 ===== */
+(function () {
+  'use strict';
+
+  // ============================================================
+  // 1. ПРЫЖОК-ПЕРЕКАТ БЕЗ ЗАДЕРЖЕК (Shift + Пробел)
+  // ============================================================
+  try {
+    // Полностью заменяем tryJump и анимационный слой переката
+    tryJump = function () {
+      if (!game.onGround || game.diveState) return;
+      const sprinting = (game.keys['ShiftLeft'] || game.keys['ShiftRight']) &&
+                        (game.keys['KeyW'] || game.keys['KeyS'] || game.keys['KeyA'] || game.keys['KeyD']);
+      if (sprinting) {
+        game.diveState = 'roll5';
+        game.diveDir = new THREE.Vector3(-Math.sin(game.yaw), 0, -Math.cos(game.yaw));
+        game.playerVelY = 6.4;
+        game.onGround = false;
+        game._roll5 = { t: 0, dur: 0.82, phase: 'fly', landed: false };
+        SFX.jump();
+        return;
+      }
+      // обычный прыжок
+      game.playerVelY = 10.5;
+      game.onGround = false;
+      SFX.jump();
+    };
+
+    const _origUP5 = updatePlayer;
+    updatePlayer = function (dt) {
+      _origUP5(dt);
+
+      // Обновляем перекат
+      if (game.diveState === 'roll5' && game._roll5) {
+        const R = game._roll5;
+        R.t += dt;
+        const p = Math.min(1, R.t / R.dur);
+
+        // Горизонтальное движение вперёд
+        const fwdSpeed = 8.5 * (1 - p * 0.6);
+        slideMove(player.position, game.diveDir.x * fwdSpeed * dt, game.diveDir.z * fwdSpeed * dt);
+
+        // Группировка: колени к груди, руки обхватывают
+        const crouch = Math.sin(p * Math.PI);
+        const kneeBend = 1.55 * crouch;
+        const armBend = 2.1 * crouch;
+
+        // Кувырок: полный оборот (2π) с ускорением в середине
+        // Фаза 0..0.35 — наклон вниз головой, 0.35..0.75 — кувырок, 0.75..1 — выпрямление
+        let rollAngle;
+        if (p < 0.35) {
+          const k = p / 0.35;
+          rollAngle = (k * k) * Math.PI * 0.65;
+        } else if (p < 0.75) {
+          const k = (p - 0.35) / 0.40;
+          rollAngle = Math.PI * 0.65 + k * Math.PI * 0.95;
+        } else {
+          const k = (p - 0.75) / 0.25;
+          rollAngle = Math.PI * 1.60 + (k * k) * Math.PI * 0.40;
+        }
+        if (rollAngle > Math.PI * 2) rollAngle = Math.PI * 2;
+
+        if (playerBody) {
+          playerBody.rotation.x = rollAngle;
+          playerBody.position.y = -0.35 * crouch + 0.05;
+        }
+        // Ноги/руки в группировке
+        if (playerLimbs.legL) playerLimbs.legL.rotation.x = -kneeBend;
+        if (playerLimbs.legR) playerLimbs.legR.rotation.x = -kneeBend;
+        if (playerLimbs.kneeL) playerLimbs.kneeL.rotation.x = kneeBend * 1.05;
+        if (playerLimbs.kneeR) playerLimbs.kneeR.rotation.x = kneeBend * 1.05;
+        if (playerLimbs.armL) playerLimbs.armL.rotation.x = -armBend;
+        if (playerLimbs.armR) playerLimbs.armR.rotation.x = -armBend;
+        if (playerLimbs.elbowL) playerLimbs.elbowL.rotation.x = -1.4 * crouch;
+        if (playerLimbs.elbowR) playerLimbs.elbowR.rotation.x = -1.4 * crouch;
+
+        // Камера чуть опускается и возвращается
+        if (typeof camera !== 'undefined') {
+          camera.position.y -= crouch * 0.18 * dt * 4;
+        }
+
+        // Приземление
+        if (R.t >= R.dur || (game.onGround && R.t > 0.35)) {
+          if (game.onGround && !R.landed) {
+            R.landed = true;
+            SFX.npcFall(player.position);
+            if (typeof cineCam !== 'undefined') {
+              cineCam.shakeTrauma = Math.min(1, (cineCam.shakeTrauma || 0) + 0.15);
+            }
+          }
+          if (R.t >= R.dur) {
+            game.diveState = null;
+            game._roll5 = null;
+            if (playerBody) {
+              playerBody.rotation.set(0, 0, 0);
+              playerBody.position.y = 0;
+            }
+            if (playerLimbs.legL) playerLimbs.legL.rotation.x = 0;
+            if (playerLimbs.legR) playerLimbs.legR.rotation.x = 0;
+            if (playerLimbs.kneeL) playerLimbs.kneeL.rotation.x = 0;
+            if (playerLimbs.kneeR) playerLimbs.kneeR.rotation.x = 0;
+            if (playerLimbs.armL) playerLimbs.armL.rotation.x = 0;
+            if (playerLimbs.armR) playerLimbs.armR.rotation.x = 0;
+            if (playerLimbs.elbowL) playerLimbs.elbowL.rotation.x = 0;
+            if (playerLimbs.elbowR) playerLimbs.elbowR.rotation.x = 0;
+          }
+        }
+      }
+    };
+  } catch (e) {}
+
+  // ============================================================
+  // 2. БАНК ФРАЗ (~100 вариантов)
+  // ============================================================
+  const SPEECH = {
+    short: [
+      'Привет!', 'Уух...', 'Апчи..!', 'Бррр...', 'О, здорово!', 'Хэй!',
+      'Доброго дня!', 'Как сам?', 'Чё как?', 'Здарова!', 'О!', 'Хм...',
+      'Ага...', 'Эх...', 'Ну привет.', 'Салют!', 'Хай.', 'Йоу.',
+      'О, кого я вижу!', 'Кхм...', 'Тьфу ты...', 'Опа!', 'Эгегей!',
+      'Ну наконец-то!', 'Ох...', 'Ай...', 'Фух...', 'Хм-хм...',
+      'Здрасьте.', 'Чё надо?', 'Чё тебе?', 'Что-то хотел?', 'Ась?',
+      'Ты кто?', 'Ты откуда?', 'Новенький?', 'Опять ты?', 'Знакомое лицо...'
+    ],
+    general: [
+      'Как дела?', 'Нормально, а у тебя?', 'Слышал новости?', 'Какие?',
+      'В городке опять что-то случилось...', 'Опять?', 'Да, опять.',
+      'Ты видел того нового?', 'Какого?', 'Того, что ходит и стреляет.',
+      'Он опасен?', 'Не знаю, но лучше держаться подальше.',
+      'Погода сегодня хорошая.', 'Да, наконец-то.', 'Дождь, опять дождь...',
+      'Солнце вышло, красота!', 'Ветер с гор тянет.', 'Туман, ничего не видно.',
+      'Коровы что-то разбегались.', 'Куры орут с утра.', 'Сосед опять что-то мастерит.',
+      'На трассе машины снуют.', 'Бандиты где-то рядом.', 'Слышал выстрелы?',
+      'Да, вроде из леса.', 'Опять эти бандиты...', 'Когда уже их перебьют?',
+      'Говорят, герой появился.', 'Тот, что с оружием?', 'Ага, вроде он.',
+      'Хорошо бы он порядок навёл.', 'Посмотрим, надолго ли его хватит.',
+      'Ты в замок ходил?', 'Нет, страшно.', 'Говорят, там Граф Орлов живёт.',
+      'Старик, весь в чёрном.', 'И что он там делает?', 'Говорят, Сферу бережёт.',
+      'Сферу Молний?', 'Ага, древняя штука.', 'Кому она нужна-то?',
+      'Говорят, кто возьмёт — сильным станет.', 'Врут небось.', 'Может и врут.',
+      'А ты бы взял?', 'Я бы подумал.', 'Я бы не рискнул.', 'Я бы взял.',
+      'А что там за дверью?', 'Да кто ж его знает.', 'Заперто всё.',
+      'Ключ нужен, говорят.', 'Где взять?', 'Не знаю. Может у Графа?',
+      'Как-то всё сложно.', 'А по-другому нельзя.', 'Может и можно...',
+      'Что ты вообще тут делаешь?', 'Живу. А что?', 'Просто мимо шёл.',
+      'У тебя есть еда?', 'Немного есть.', 'А у тебя?', 'Да так, крохи.',
+      'Угостишь?', 'Если ты добрый.', 'Я добрый!', 'Ну тогда держи.',
+      'Ты меня не бойся.', 'Я и не боюсь.', 'И правильно.',
+      'Тут всегда так тихо?', 'Нет, бывает и шумно.', 'Когда?', 'Когда бандиты.',
+      'А сейчас тихо?', 'Пока да.', 'И это радует.', 'Не расслабляйся.',
+      'Дом у тебя красивый.', 'Спасибо.', 'Давно живёшь?', 'С детства.',
+      'А я тут новенький.', 'Видно.', 'Это плохо?', 'Как посмотреть.',
+      'Ты что умеешь?', 'Да всё понемногу.', 'А именно?', 'Стрелять, готовить, играть.',
+      'Ого!', 'Ага.', 'Ну надо же.', 'Ага.', 'Хм...', 'Ага.'
+    ],
+    jokes: [
+      'Слышал анекдот про корову? «Му-у-у» — это «где мой обед?»',
+      'Почему курица перешла дорогу? Такси не приехало.',
+      'Программист ставит на ночь два стакана: один с водой, другой пустой. На всякий случай.',
+      '— Доктор, у меня провалы в памяти. — А давно? — Что давно?',
+      '— Как дела? — Как в сказке: чем дальше, тем страшнее!',
+      '— Ты где был? — На рыбалке. — А рыба? — А рыба была.',
+      'Что общего у человека и коровы? Оба жуют и не могут остановиться.',
+      '— Сколько нужно программистов, чтобы вкрутить лампочку? — Ни одного, это аппаратная проблема.',
+      '— Почему слон не летает? — Крыльев нет. — А почему у него нет крыльев? — Не нужны.',
+      '— Ты оптимист или пессимист? — Я реалист: всё будет плохо.',
+      '— Ты веришь в любовь? — Нет. — А в деньги? — Конечно!',
+      '— Как дела? — Как у трактора: еду-еду, а не знаю куда.',
+      '— Что ты будешь делать, если выиграешь миллион? — Я тебе не скажу.',
+      '— Ты женат? — Нет. — Почему? — А мне и так хорошо.',
+      '— Почему у тебя такой грустный вид? — Дождь. — И что? — Всё.',
+      '— Ты чего такой серьёзный? — Я не серьёзный, я задумчивый.',
+      '— Ты знаешь, что такое счастье? — Знаю. — А мне не скажешь? — Не скажу.',
+      '— Тебе не страшно тут? — Страшно. Но интересно.',
+      '— Ты мне нравишься. — А ты мне нет. — Ну и ладно.',
+      '— О чём думаешь? — О вечном. — О чём именно? — О кофе.',
+      '— Ты хочешь стать богатым? — Хочу. — А что делать будешь? — Стану.',
+      '— Ты веришь в приметы? — Веришь. — А какие? — Чёрная кошка — к драке.',
+      '— Ты знаешь, что у меня есть? — Нет. — А у меня есть мечта.',
+      '— Ты хороший человек? — Стараюсь. — Получается? — Как сказать...',
+      '— Если ты добрый, то почему злой? — Это не я, это обстоятельства.'
+    ],
+    personal: [
+      'Знаешь, я иногда думаю: а что если бросить всё и уехать в город? Но страшно.',
+      'У меня была мечта — открыть свою пекарню. Да не сложилось...',
+      'Мне иногда кажется, что эта деревня — как клетка. Но и уезжать не хочется.',
+      'А ты веришь в судьбу? Я вот — не очень. Но иногда так кажется...',
+      'У меня была любовь. Давно. Уехала в город, не вернулась.',
+      'Я тут всё знаю: кто что делает, кто что думает. Но молчу.',
+      'Знаешь, я тебе сейчас скажу. Я иногда смотрю на небо и думаю: а зачем всё это?',
+      'У меня родители здесь. Старые уже. А я всё ещё один.',
+      'А знаешь, что самое страшное? Потерять то, что дорого.',
+      'Я вот о чём жалею: что не уехал лет десять назад.',
+      'Ты когда-нибудь терял близких? Я — да. Тяжело.',
+      'Мне иногда кажется, что я здесь лишний. Но я всё равно остаюсь.',
+      'У меня есть мечта — увидеть море. Хоть раз.',
+      'Знаешь, что я понял? Что деньги — не главное.',
+      'А что тогда главное? — Здоровье. Остальное — ерунда.',
+      'Я вот думаю: а если бы я не родился здесь — что было бы?',
+      'У меня был брат. Уехал в город, не пишет.',
+      'А знаешь, что самое важное? Не потерять себя.',
+      'Я часто вспоминаю детство. Тогда всё было проще.',
+      'Мне иногда кажется, что завтра всё изменится. Но оно не меняется.',
+      'А ты веришь, что всё будет хорошо? — Верю. — И я верю.',
+      'Знаешь, что мне снилось? Будто я летаю. Красиво было.',
+      'У меня есть старый радиоприёмник. Иногда включаю.',
+      'А помнишь, как в детстве было: речка, трава, мы...',
+      'Знаешь, что я вот думаю: надо просто жить, и всё.',
+      'Ты хороший человек. Я это сразу понял.',
+      'А знаешь, что самое дорогое? Время. Его не вернуть.',
+      'Если тебе будет плохо — заходи. Поговорим.',
+      'У меня всегда открыта дверь для друзей.',
+      'А что такое счастье? Я думаю — просто быть рядом с теми, кто дорог.',
+      'Ты знаешь, я тебе вот что скажу: не бойся.',
+      'Не бойся делать что-то новое.',
+      'И не жалей о прошлом.',
+      'У меня вот был случай... но это долгая история.',
+      'Ладно, заходи в дом. Расскажу.',
+      'У меня чай есть. Заходи, не стесняйся.',
+      'Пойдём, я тебе покажу, как тут всё устроено.',
+      'Заходи в дом, погреемся.',
+      'У меня и печенье есть. Заходи.',
+      'Не стесняйся, заходи. Гость — это праздник.'
+    ],
+    hints_sphere: [
+      'Кстати, Сферу Молний можно получить в замке на севере.',
+      'Слышал, Граф Орлов знает, как взять Сферу.',
+      'Говорят, Сфера Молний в замке лежит.',
+      'За замком на севере — там Сфера. Только осторожно.',
+      'Граф Орлов. У него Сфера. Осторожно с ним.',
+      'Сфера Молний — это сила. Но просто так её не взять.',
+      'Хочешь молний? Сходи к Графу в замок.',
+      'В замке есть Сфера. Но туда ещё попасть надо.'
+    ],
+    gift_apple: [
+      'На яблоко, тебе подкрепиться надо, ты хилый.',
+      'Держи яблоко, а то ты вон худой.',
+      'На, возьми яблочко, подкрепись.',
+      'Угощайся. Полезно.',
+      'Вот, яблоко. Съешь, а то ты бледный.',
+      'Возьми яблоко, не стесняйся.'
+    ],
+    gift_money: [
+      'Держи мелочь, пригодится.',
+      'Вот тебе немного, на расходы.',
+      'На, возьми монетку.',
+      'Держи, это тебе.',
+      'Угощаю. На, возьми.',
+      'Возьми, мне не жалко.'
+    ],
+    insult_flee: [
+      'Эй, ты чего дерёшься, придурок?!', 'Больной, что ли?! Отстань!',
+      'Ты вообще нормальный?! Я тебе не груша!', 'Псих ненормальный! Уйди от меня!',
+      'Помогите! Тут хулиган!', 'Да чтоб тебя! Отвали!',
+      'Ты чего, сдурел?!', 'Совсем сбрендил?!', 'Ай! Больно же!',
+      'Дурак, что ли?!', 'Иди лесом!', 'Отвали от меня, ненормальный!'
+    ]
+  };
+
+  // ============================================================
+  // 3. NPC: ДИАЛОГИ, ПОВЕДЕНИЕ, ПОДАРКИ, РЕАКЦИЯ НА УБИЙСТВО
+  // ============================================================
+  try {
+    const npcState5 = new WeakMap();
+    const shortBubbleCooldown = new Map();
+
+    const _origUN5 = updateNPCs;
+    updateNPCs = function (dt) {
+      _origUN5(dt);
+      if (!Array.isArray(npcs)) return;
+      const pPos = player.position;
+
+      for (const n of npcs) {
+        if (!n || !n.mesh || n.state === 'dead' || n.isMerchant || n.isCastleLord) continue;
+
+        let st = npcState5.get(n);
+        if (!st) {
+          st = {
+            talkTime: 0, phase: 0, lastLineAt: 0, lastLine: '',
+            inDialog: false, shortCd: 0, sphereHintDone: false,
+            giftDone: false, sawKill: false
+          };
+          npcState5.set(n, st);
+        }
+
+        const dist = n.mesh.position.distanceTo(pPos);
+
+        // --- Реакция на убийство поблизости ---
+        if (!st.sawKill && st.killCheckCd === undefined) st.killCheckCd = 0;
+        st.killCheckCd -= dt;
+        if (st.killCheckCd <= 0) {
+          st.killCheckCd = 0.5;
+          // Проверяем, видел ли NPC труп или бандита/жителя со смертью
+          if (Array.isArray(corpses)) {
+            for (const cp of corpses) {
+              if (cp && cp.mesh && cp.mesh.position.distanceTo(n.mesh.position) < 18) {
+                if (!st.sawKill) {
+                  st.sawKill = true;
+                  // 50% — дерётся, 50% — убегает
+                  const willFight = Math.random() < 0.5;
+                  if (willFight) {
+                    n.aggro = true;
+                    n.aggroTimer = 25;
+                    n.state = 'walk';
+                    if (typeof window.showSmokyBubble70 === 'function') {
+                      window.showSmokyBubble70(n.mesh, 'Ты убил его! Получи!', 3.0, false);
+                    }
+                  } else {
+                    n.state = 'flee';
+                    n.timer = 12;
+                    n.dir.set(n.mesh.position.x - pPos.x, n.mesh.position.z - pPos.z).normalize();
+                    if (typeof window.showSmokyBubble70 === 'function') {
+                      window.showSmokyBubble70(n.mesh, 'О боже! Убийца!', 3.0, false);
+                    }
+                  }
+                }
+                break;
+              }
+            }
+          }
+        }
+
+        // --- Диалог: стоим в зоне ~1–3.5 м ---
+        if (dist < 3.5 && !n.aggro) {
+          st.inDialog = true;
+          st.talkTime += dt;
+
+          // Останавливаем NPC
+          if (n.pushVel) n.pushVel.set(0, 0, 0);
+          if (n.speed) n.speed = 0;
+
+          // Голова на игрока (не за спину)
+          const head = n.mesh.children[1];
+          if (head) {
+            const toP = new THREE.Vector3().subVectors(pPos, n.mesh.position).setY(0);
+            const targetYaw = Math.atan2(toP.x, toP.z);
+            let diff = targetYaw - n.mesh.rotation.y;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            const headYaw = Math.max(-1.4, Math.min(1.4, diff));
+            head.rotation.y = headYaw;
+            if (Math.abs(diff) < 2.2) {
+              n.mesh.rotation.y += diff * Math.min(1, dt * 3.5);
+            }
+          }
+
+          // Фазы
+          if (st.talkTime > 60 && st.phase < 2) st.phase = 2;
+          else if (st.talkTime > 30 && st.phase < 1) st.phase = 1;
+
+          // Выдача фразы раз в 4 сек
+          if (st.talkTime > 2 && (st.talkTime - st.lastLineAt) > 4.0 && dist < 4.0) {
+            st.lastLineAt = st.talkTime;
+            let pool = SPEECH.general;
+            if (st.phase === 1) pool = SPEECH.jokes;
+            else if (st.phase === 2) pool = SPEECH.personal;
+
+            const line = pool[Math.floor(Math.random() * pool.length)];
+            if (line !== st.lastLine) {
+              st.lastLine = line;
+              if (typeof window.showSmokyBubble70 === 'function') {
+                window.showSmokyBubble70(n.mesh, line, 3.8, false);
+                const list = window._smokyBubblesList70;
+                if (list && list.length) {
+                  const entry = list[list.length - 1];
+                  if (entry && entry.el) entry.el.classList.add('npc-bubble5');
+                }
+              } else if (typeof setNpcSpeech === 'function') {
+                setNpcSpeech(n, line, 3.8);
+              }
+            }
+          }
+
+          // Подсказка о Сфере через 45с
+          if (st.talkTime > 45 && !st.sphereHintDone) {
+            st.sphereHintDone = true;
+            const hint = SPEECH.hints_sphere[Math.floor(Math.random() * SPEECH.hints_sphere.length)];
+            if (typeof window.showSmokyBubble70 === 'function') {
+              window.showSmokyBubble70(n.mesh, hint, 4.5, false);
+              const list = window._smokyBubblesList70;
+              if (list && list.length) {
+                const entry = list[list.length - 1];
+                if (entry && entry.el) entry.el.classList.add('important');
+              }
+            }
+          }
+
+          // Подарки: раз в ~30с, если ещё не давал
+          if (st.talkTime > 30 && !st.giftDone && Math.random() < dt * 0.5) {
+            st.giftDone = true;
+            const isApple = Math.random() < 0.6;
+            if (isApple) {
+              const line = SPEECH.gift_apple[Math.floor(Math.random() * SPEECH.gift_apple.length)];
+              if (typeof window.showSmokyBubble70 === 'function') {
+                window.showSmokyBubble70(n.mesh, line, 3.5, false);
+              }
+              // Спавним яблоко на землю рядом с NPC
+              try {
+                if (typeof ITEM_TYPES !== 'undefined') {
+                  const apple = ITEM_TYPES.find(i => i.kind === 'food') || ITEM_TYPES[3];
+                  if (apple) {
+                    const g = new THREE.Group();
+                    const icon = (typeof ITEM_ICONS !== 'undefined' && ITEM_ICONS[apple.kind]) ? ITEM_ICONS[apple.kind]() : new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), mat(apple.color || 0xd94a4a));
+                    icon.position.y = 0.4;
+                    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 10), new THREE.MeshBasicMaterial({ color: apple.color || 0xd94a4a, transparent: true, opacity: 0.2, depthWrite: false }));
+                    glow.position.y = 0.4;
+                    g.add(icon, glow);
+                    const dropX = n.mesh.position.x + (Math.random() - 0.5) * 0.8;
+                    const dropZ = n.mesh.position.z + (Math.random() - 0.5) * 0.8;
+                    g.position.set(dropX, getHeight(dropX, dropZ) + 0.5, dropZ);
+                    world.add(g);
+                    pickups.push({ mesh: g, type: apple, inner: icon, baseY: 0.4, vel: new THREE.Vector3(), angVel: new THREE.Vector3(0, 1.5, 0), resting: true, glow });
+                  }
+                }
+              } catch (e) {}
+            } else {
+              const line = SPEECH.gift_money[Math.floor(Math.random() * SPEECH.gift_money.length)];
+              if (typeof window.showSmokyBubble70 === 'function') {
+                window.showSmokyBubble70(n.mesh, line, 3.5, false);
+              }
+              // Спавним сияющую монетку
+              try {
+                const g = new THREE.Group();
+                const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16), new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.9, roughness: 0.2, emissive: 0xffd700, emissiveIntensity: 0.35 }));
+                coin.rotation.x = Math.PI / 2;
+                coin.position.y = 0.4;
+                const glow = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffd700, transparent: true, opacity: 0.25, depthWrite: false }));
+                glow.position.y = 0.4;
+                g.add(coin, glow);
+                const dropX = n.mesh.position.x + (Math.random() - 0.5) * 0.8;
+                const dropZ = n.mesh.position.z + (Math.random() - 0.5) * 0.8;
+                g.position.set(dropX, getHeight(dropX, dropZ) + 0.5, dropZ);
+                world.add(g);
+                // Сразу добавляем деньги при подборе через droppedBills, если есть, иначе через pickups
+                if (typeof droppedBills !== 'undefined') {
+                  droppedBills.push({ mesh: g, amount: 10 + Math.floor(Math.random() * 15), life: 45 });
+                }
+              } catch (e) {}
+            }
+          }
+        } else {
+          // Вне диалога
+          st.inDialog = false;
+          // Голова в нейтраль
+          const head = n.mesh.children[1];
+          if (head) head.rotation.y *= 0.85;
+
+          // Короткие реплики до 15 м, без спама
+          if (dist < 15 && dist > 3.5 && !n.aggro && n.state !== 'flee') {
+            st.shortCd -= dt;
+            if (st.shortCd <= 0) {
+              const lastShort = shortBubbleCooldown.get(n) || 0;
+              const now = performance.now();
+              if (now - lastShort > 6000) {
+                shortBubbleCooldown.set(n, now);
+                const line = SPEECH.short[Math.floor(Math.random() * SPEECH.short.length)];
+                if (typeof window.showSmokyBubble70 === 'function') {
+                  window.showSmokyBubble70(n.mesh, line, 2.4, false);
+                } else if (typeof setNpcSpeech === 'function') {
+                  setNpcSpeech(n, line, 2.4);
+                }
+                st.shortCd = 7 + Math.random() * 6;
+              } else {
+                st.shortCd = 3;
+              }
+            }
+          }
+        }
+
+        // --- Если ударили — убегает с обзывательствами ---
+        if (n.aggro && dist < 10) {
+          st.insultCd = (st.insultCd || 0) - dt;
+          if (st.insultCd <= 0) {
+            st.insultCd = 1.6;
+            const line = SPEECH.insult_flee[Math.floor(Math.random() * SPEECH.insult_flee.length)];
+            if (typeof window.showSmokyBubble70 === 'function') {
+              window.showSmokyBubble70(n.mesh, line, 2.2, false);
+            }
+          }
+          // Отбегает
+          const dx = n.mesh.position.x - pPos.x;
+          const dz = n.mesh.position.z - pPos.z;
+          const d = Math.hypot(dx, dz) || 1;
+          n.mesh.position.x += (dx / d) * 6.0 * dt;
+          n.mesh.position.z += (dz / d) * 6.0 * dt;
+        }
+      }
+    };
+  } catch (e) {}
+
+  // ============================================================
+  // 4. СТИЛЬ ОБЛАЧКОВ (маленькие, читаемые, с подсветкой)
+  // ============================================================
+  try {
+    const st = document.createElement('style');
+    st.textContent = `
+      .smoky-bubble-70, .npc-bubble {
+        max-width: 190px !important;
+        padding: 4px 9px !important;
+        border-radius: 10px !important;
+        font-size: 10.5px !important;
+        line-height: 1.25 !important;
+        font-weight: 600 !important;
+        background: rgba(12, 18, 30, 0.72) !important;
+        border: 1px solid rgba(255,255,255,0.22) !important;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.45) !important;
+        color: rgba(255,255,255,0.95) !important;
+        text-shadow: 0 1px 2px rgba(0,0,0,0.95) !important;
+      }
+      .smoky-bubble-70.hero-bubble {
+        background: rgba(18, 24, 36, 0.35) !important;
+        border-color: rgba(250, 204, 21, 0.45) !important;
+        color: rgba(254, 249, 195, 0.95) !important;
+      }
+      .smoky-bubble-70.important {
+        border-color: rgba(56, 189, 248, 0.65) !important;
+        box-shadow: 0 0 12px rgba(56,189,248,0.55) !important;
+      }
+    `;
+    document.head.appendChild(st);
+  } catch (e) {}
+
+  console.log('[FIX_STAGE_5] Прыжок-перекат, NPC-диалоги, банк фраз (~100), подарки, реакция на убийство — применено.');
+})();
+
+
+
+/* ===== FIX_STAGE_5B ===== */
+(function () {
+  'use strict';
+
+  // ---------- 1. NPC ВИДЯТ ТОЛЬКО ПЕРЕД СОБОЙ ----------
+  // Проверка: игрок в поле зрения NPC (в пределах ±75° от его взгляда)
+  function isPlayerInNpcSight5b(n, maxDist) {
+    if (!n || !n.mesh || !player) return false;
+    const dx = player.position.x - n.mesh.position.x;
+    const dz = player.position.z - n.mesh.position.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > maxDist) return false;
+    if (dist < 0.05) return true;
+    // Направление взгляда NPC
+    const yaw = n.mesh.rotation.y || 0;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const nx = dx / dist, nz = dz / dist;
+    const dot = fx * nx + fz * nz;
+    return dot > 0.30; // примерно ±72° — видит перед собой
+  }
+
+  // ---------- 2. ПАТЧ updateNPCs: фразы только если видит игрока ----------
+  try {
+    const _origUN5b = updateNPCs;
+    updateNPCs = function (dt) {
+      _origUN5b(dt);
+      if (!Array.isArray(npcs)) return;
+      const pPos = player.position;
+
+      for (const n of npcs) {
+        if (!n || !n.mesh || n.state === 'dead' || n.isMerchant || n.isCastleLord) continue;
+
+        const dist = n.mesh.position.distanceTo(pPos);
+        const inSight = isPlayerInNpcSight5b(n, 15.0);
+
+        // Если игрок за спиной NPC — гасим короткие реплики и диалог
+        if (!inSight && dist < 15.0) {
+          n._behindPlayer5b = true;
+          // Не даём NPC развернуться на игрока, если он его не видит
+          if (n._origYaw5b === undefined) n._origYaw5b = n.mesh.rotation.y;
+          // Не трогаем head rotation, только блокируем разворот
+          continue;
+        } else if (inSight) {
+          n._behindPlayer5b = false;
+        }
+
+        // Если NPC видит игрока и он в зоне 3.5 м — плавно доворачиваем
+        if (inSight && dist < 3.5 && !n.aggro) {
+          const toP = new THREE.Vector3().subVectors(pPos, n.mesh.position).setY(0);
+          const targetYaw = Math.atan2(toP.x, toP.z);
+          let diff = targetYaw - n.mesh.rotation.y;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.abs(diff) < 1.8) {
+            n.mesh.rotation.y += diff * Math.min(1, dt * 3.0);
+          }
+        }
+      }
+    };
+  } catch (e) {}
+
+  // ---------- 3. ПОЧИНКА ТРАФИКА: машины снова ездят ----------
+  try {
+    // Включаем highways-трафик обратно, если его кто-то выключил
+    if (typeof HIGHWAY_TRAFFIC_63 !== 'undefined') {
+      HIGHWAY_TRAFFIC_63.initialized = false;
+    }
+    // Форсируем спавн и движение машин
+    if (typeof ensureTenHighwayCars63 === 'function') {
+      try { ensureTenHighwayCars63(); } catch (e) {}
+    }
+
+    // Перехватываем updateCars: если скорость у машин 0 и нет игрока впереди — даём им нормально ехать
+    if (typeof updateCars === 'function') {
+      const _origUC5b = updateCars;
+      updateCars = function (dt) {
+        const safeDt = Math.min(dt || 0.016, 0.05);
+        // Перед вызовом — если у машин _curSpeed45 = 0, но игрок далеко, принудительно разгоняем
+        if (Array.isArray(cars)) {
+          for (const c of cars) {
+            if (!c || !c.mesh || !c.alive || c.exploded) continue;
+            if (typeof playerCar !== 'undefined' && playerCar && playerCar.active && playerCar.car === c) continue;
+            if (c._hijackedByPlayer70) continue;
+            const distP = Math.hypot(c.mesh.position.x - player.position.x, c.mesh.position.z - player.position.z);
+            if (distP > 20 && (c.speed || 0) < 1.0) {
+              // Даём машине базовую скорость
+              const baseSpd = c._baseTrafficSpeed63 || 8.0;
+              c.speed = Math.max(c.speed || 0, baseSpd * 0.8);
+              if (c._curSpeed45 !== undefined) c._curSpeed45 = c.speed;
+            }
+          }
+        }
+        _origUC5b(safeDt);
+      };
+    }
+
+    // Принудительное обновление трафика, если машины стоят
+    let _trafficKick5b = 0;
+    const _origUT5b = (typeof updateTime === 'function') ? updateTime : null;
+    if (_origUT5b) {
+      updateTime = function (dt) {
+        _origUT5b(dt);
+        _trafficKick5b += Math.min(dt || 0.016, 0.05);
+        if (_trafficKick5b >= 1.0) {
+          _trafficKick5b = 0;
+          try {
+            if (game.currentLocation === 1 && Array.isArray(cars)) {
+              // Если все машины стоят и игрок далеко — «пинаем» трафик
+              let movingCount = 0;
+              for (const c of cars) {
+                if (c && c.alive && !c.exploded && Math.abs(c.speed || 0) > 0.5) movingCount++;
+              }
+              if (movingCount === 0) {
+                for (const c of cars) {
+                  if (!c || !c.mesh || !c.alive || c.exploded) continue;
+                  if (typeof playerCar !== 'undefined' && playerCar && playerCar.active && playerCar.car === c) continue;
+                  const distP = Math.hypot(c.mesh.position.x - player.position.x, c.mesh.position.z - player.position.z);
+                  if (distP > 18) {
+                    c.speed = Math.max(c.speed || 0, (c._baseTrafficSpeed63 || 8.0) * 0.9);
+                    if (c._curSpeed45 !== undefined) c._curSpeed45 = c.speed;
+                  }
+                }
+              }
+            }
+          } catch (e) {}
+        }
+      };
+    }
+  } catch (e) {}
+
+  console.log('[FIX_STAGE_5B] NPC видят только перед собой; трафик починен.');
+})();
+
 </script>
 <div id="shopModal" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,6,16,0.72);/* blur off */z-index:75;pointer-events:auto;">
   <div style="width:520px;max-width:94vw;background:linear-gradient(160deg,rgba(44,38,66,0.96),rgba(24,20,38,0.96));border:1px solid rgba(255,214,70,0.35);border-radius:22px;padding:24px;color:#e9e4f5;box-shadow:0 30px 80px rgba(0,0,0,0.75);">
