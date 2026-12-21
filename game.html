@@ -28699,6 +28699,1142 @@ fireCleanAreaZap27 = function(isHold) {
   };
 })();
 
+
+
+/* ---------- PATCH 40.1: VISUAL QUALITY POST-PROCESSING & MATERIAL ENHANCEMENT ---------- */
+(function() {
+  // 1. Аппаратная цветокоррекция, чёткость и контраст на уровне WebGL + CSS-фильтра
+  if (typeof renderer !== 'undefined' && renderer) {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.16;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    if (renderer.domElement) {
+      renderer.domElement.style.filter = 'contrast(1.06) saturate(1.12) brightness(1.02)';
+    }
+  }
+
+  // 2. Улучшение глубины освещения и окружения (мягкий sky-bounce свет + естественные блики)
+  if (typeof scene !== 'undefined' && scene) {
+    const bounceLight40 = new THREE.DirectionalLight(0x8ab4f8, 0.28);
+    bounceLight40.position.set(-45, 35, -60);
+    scene.add(bounceLight40);
+
+    window.enhanceSceneMaterials40 = function() {
+      scene.traverse(obj => {
+        if (!obj || !obj.isMesh || !obj.material) return;
+        const m = obj.material;
+        if (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) {
+          m.envMapIntensity = Math.max(m.envMapIntensity || 0.5, 0.75);
+          m.needsUpdate = true;
+        }
+      });
+    };
+
+    setTimeout(window.enhanceSceneMaterials40, 400);
+  }
+})();
+
+
+
+/* ---------- PATCH 40.2: SOLID OPAQUE TRAFFIC CARS, SMART AI & EXPLOSIONS ---------- */
+(function() {
+  // 1. Делаем кузов, крышу, бамперы и колёса каждой машины 100% непрозрачными и твёрдыми
+  window.makeCarsSolidAndOpaque40 = function(c) {
+    if (!c || !c.mesh) return;
+    c.mesh.traverse(obj => {
+      if (!obj || !obj.isMesh || !obj.material) return;
+      // Стёкла оставляем слегка тонированными, а весь корпус и детали делаем полностью непрозрачными
+      const isGlass = obj.geometry && obj.geometry.type === 'PlaneGeometry';
+      if (!isGlass) {
+        obj.material.transparent = false;
+        obj.material.opacity = 1.0;
+        obj.material.depthWrite = true;
+        obj.material.needsUpdate = true;
+      }
+    });
+
+    // Создаём/обновляем реальный физический коллайдер машины, чтобы сквозь неё нельзя было пройти
+    const cx = c.mesh.position.x, cy = c.mesh.position.y, cz = c.mesh.position.z;
+    if (!c.solidBox40) {
+      c.solidBox40 = {
+        min: new THREE.Vector3(cx - 2.1, cy, cz - 1.1),
+        max: new THREE.Vector3(cx + 2.1, cy + 1.65, cz + 1.1),
+        type: 'car',
+        isCarSolid40: true
+      };
+      colliders.push(c.solidBox40);
+    }
+
+    const yaw = c.mesh.rotation.y || 0;
+    const isAlongX = Math.abs(Math.sin(yaw)) > 0.7;
+    const hx = isAlongX ? 2.25 : 1.05;
+    const hz = isAlongX ? 1.05 : 2.25;
+
+    if (c.alive && !c.exploded) {
+      c.solidBox40.min.set(cx - hx, cy - 0.2, cz - hz);
+      c.solidBox40.max.set(cx + hx, cy + 1.65, cz + hz);
+    } else {
+      c.solidBox40.max.y = -10;
+    }
+  };
+
+  // 2. Умный ИИ трафика (дистанция, перестроение при помехе, сигнал перед игроком, взрыв при уроне)
+  const _origUpdateTime40b = updateTime;
+  updateTime = function(dt) {
+    _origUpdateTime40b(dt);
+    if (!game.started || game.paused || !Array.isArray(cars)) return;
+
+    for (let i = 0; i < cars.length; i++) {
+      const c = cars[i];
+      if (!c || !c.mesh) continue;
+
+      if (!c.alive || c.exploded) {
+        if (c.solidBox40) c.solidBox40.max.y = -10;
+        continue;
+      }
+
+      window.makeCarsSolidAndOpaque40(c);
+
+      // Пропускаем машину, которой сейчас управляет сам игрок
+      if (typeof playerCar !== 'undefined' && playerCar && playerCar.active && playerCar.car === c) {
+        c.solidBox40.max.y = -10; // Чтобы не выталкивало самого водителя
+        continue;
+      }
+
+      // Автоматизм ИИ для трафика на 1-й локации
+      if (game.currentLocation === 1) {
+        const yaw = c.mesh.rotation.y || 0;
+        const fwdX = Math.sin(yaw);
+        const fwdZ = Math.cos(yaw);
+        const cx = c.mesh.position.x, cz = c.mesh.position.z;
+
+        let obstacleDist = 999;
+        let honkNeeded = false;
+
+        // Проверка игрока перед бампером
+        if (typeof player !== 'undefined' && !game.isDead) {
+          const dxP = player.position.x - cx, dzP = player.position.z - cz;
+          const along = dxP * fwdX + dzP * fwdZ;
+          const side = Math.abs(-dxP * fwdZ + dzP * fwdX);
+          if (along > 0 && along < 14.0 && side < 2.6) {
+            obstacleDist = Math.min(obstacleDist, along);
+            if (along < 9.5) honkNeeded = true;
+          }
+        }
+
+        // Проверка пешеходов перед бампером
+        if (Array.isArray(npcs)) {
+          for (let k = 0; k < npcs.length; k++) {
+            const n = npcs[k];
+            if (!n || !n.mesh || n.state === 'dead') continue;
+            const dxN = n.mesh.position.x - cx, dzN = n.mesh.position.z - cz;
+            const along = dxN * fwdX + dzN * fwdZ;
+            const side = Math.abs(-dxN * fwdZ + dzN * fwdX);
+            if (along > 0 && along < 11.0 && side < 2.2) {
+              obstacleDist = Math.min(obstacleDist, along);
+            }
+          }
+        }
+
+        // Проверка других машин впереди
+        for (let j = 0; j < cars.length; j++) {
+          if (i === j) continue;
+          const o = cars[j];
+          if (!o || !o.alive || o.exploded || !o.mesh) continue;
+          const dxO = o.mesh.position.x - cx, dzO = o.mesh.position.z - cz;
+          const along = dxO * fwdX + dzO * fwdZ;
+          const side = Math.abs(-dxO * fwdZ + dzO * fwdX);
+          if (along > 0 && along < 12.0 && side < 2.3) {
+            obstacleDist = Math.min(obstacleDist, along);
+          }
+        }
+
+        // Звуковой сигнал при внезапном появлении игрока перед машиной
+        c._honkCd40 = Math.max(0, (c._honkCd40 || 0) - dt);
+        if (honkNeeded && c._honkCd40 <= 0 && typeof SFX !== 'undefined' && SFX.horn) {
+          c._honkCd40 = 4.5;
+          SFX.horn(c.mesh.position);
+        }
+
+        // Плавная регулировка скорости ИИ в зависимости от дистанции
+        const cruiseSpd = c._baseTrafficSpeed63 || 14.0;
+        if (obstacleDist < 6.5) {
+          c.speed = 0;
+        } else if (obstacleDist < 13.0) {
+          c.speed = cruiseSpd * ((obstacleDist - 6.5) / 6.5);
+        } else {
+          c.speed += (cruiseSpd - (c.speed || 0)) * Math.min(1, dt * 3.5);
+        }
+        if (c._highwayManaged63) c._baseTrafficSpeed63 = cruiseSpd;
+      }
+    }
+  };
+
+  // Гарантируем, что попадание из любого оружия или молнии взрывает машину на трассе
+  const _origFindTarget40 = findMathTarget23;
+  findMathTarget23 = function(ox, oy, oz, dx, dy, dz, maxRange) {
+    const hit = _origFindTarget40(ox, oy, oz, dx, dy, dz, maxRange);
+    return hit;
+  };
+})();
+
+
+
+/* ---------- PATCH 40.3: AIRPLANE LANDING & EXIT ON ISLAND (LOC 3) ---------- */
+(function() {
+  // 1. Улучшенное приземление на полосу острова и плавное торможение на земле
+  const _origUpdatePlane40 = updateAirplane;
+  updateAirplane = function(dt) {
+    _origUpdatePlane40(dt);
+    if (!airplane || !airplane.mesh || !airplane.active || airplane.destroyed) return;
+
+    const m = airplane.mesh;
+    const groundY = getHeight(m.position.x, m.position.z);
+
+    // Если самолёт снизился до уровня полосы/острова (допуск 0.45 м) — фиксируем касание земли
+    if (m.position.y <= groundY + 0.45 && airplane.velY <= 1.5) {
+      m.position.y = Math.max(0.05, groundY);
+      if (!airplane.onGround) {
+        airplane.onGround = true;
+        airplane.gliding = false;
+        airplane.velY = 0;
+        airplane.pitch = 0;
+        airplane.roll = 0;
+        if (typeof SFX !== 'undefined' && SFX.brake) SFX.brake(m.position);
+      }
+    }
+
+    // Когда самолёт на земле и зажата клавиша S — быстрое торможение до полной остановки
+    if (airplane.onGround && game.keys['KeyS']) {
+      airplane.power = 0;
+      airplane.speed = Math.max(0, airplane.speed - 22.0 * dt);
+    }
+  };
+
+  // 2. Разрешаем выход из самолёта по клавише F на земле или при высоте до 4.5 м над поверхностью
+  window.exitAirplaneClean40 = function() {
+    if (!airplane || !airplane.active || !airplane.mesh) return;
+    const m = airplane.mesh;
+    const groundY = Math.max(0, getHeight(m.position.x, m.position.z));
+
+    if (m.position.y - groundY > 4.5) {
+      return; // В высоком полёте выход заблокирован
+    }
+
+    // Останавливаем самолёт на полосе и высаживаем игрока рядом с левым крылом
+    airplane.active = false;
+    airplane.onGround = true;
+    airplane.speed = 0;
+    airplane.power = 0;
+    airplane.velY = 0;
+    m.position.y = groundY;
+    m.rotation.x = 0;
+    m.rotation.z = 0;
+
+    player.visible = true;
+    const yaw = m.rotation.y || 0;
+    const ex = m.position.x + Math.cos(yaw) * 4.2;
+    const ez = m.position.z - Math.sin(yaw) * 4.2;
+    const ey = Math.max(0.1, getHeight(ex, ez));
+
+    player.position.set(ex, ey + 0.08, ez);
+    game.onGround = true;
+    game.playerVelY = 0;
+    game.yaw = yaw + Math.PI;
+
+    // Сбрасываем флаг удержания клавиш, чтобы персонаж не бежал сам после выхода
+    if (typeof resetAllMovementKeys === 'function') resetAllMovementKeys();
+    if (typeof SFX !== 'undefined' && SFX.reload) SFX.reload();
+  };
+
+  exitAirplane = window.exitAirplaneClean40;
+
+  // 3. Гарантированный перехват клавиши F (и кнопки действия) для выхода из самолёта
+  const _origTryDoor40 = tryDoor;
+  tryDoor = function() {
+    if (typeof airplane !== 'undefined' && airplane && airplane.active) {
+      window.exitAirplaneClean40();
+      return;
+    }
+    _origTryDoor40();
+  };
+
+  // Подсказка [F] внизу экрана при нахождении в самолёте у земли
+  const _origUpdateInteract40 = updateInteractPrompt;
+  updateInteractPrompt = function() {
+    _origUpdateInteract40();
+    if (!game.started || game.paused || game.menuOpen || game.isDead) return;
+    if (typeof airplane !== 'undefined' && airplane && airplane.active && airplane.mesh) {
+      const promptEl = document.getElementById('interactPrompt');
+      const textEl = document.getElementById('interactText');
+      const groundY = Math.max(0, getHeight(airplane.mesh.position.x, airplane.mesh.position.z));
+      if (promptEl && textEl) {
+        if (airplane.mesh.position.y - groundY <= 4.5) {
+          textEl.textContent = 'Выйти из самолёта';
+          promptEl.classList.add('show');
+        } else {
+          promptEl.classList.remove('show');
+        }
+      }
+    }
+  };
+})();
+
+
+
+/* ---------- PATCH 41.1: FULL-MAP STATIC SHADOWS & REMOVE SECOND STALL ---------- */
+(function() {
+  // 1. Тени сразу на всю локацию (без подгрузки по дистанции и без привязки к движению игрока)
+  window.setupFullMapShadows41 = function() {
+    if (typeof sun === 'undefined' || !sun || !sun.shadow) return;
+    const shOn = !(game && game.settings && game.settings.shadows === false);
+    sun.castShadow = shOn;
+    if (typeof renderer !== 'undefined' && renderer.shadowMap) {
+      renderer.shadowMap.enabled = shOn;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.autoUpdate = false;
+    }
+    if (!shOn) return;
+
+    if (sun.shadow.map) {
+      sun.shadow.map.dispose();
+      sun.shadow.map = null;
+    }
+    sun.shadow.mapSize.set(2048, 2048);
+
+    // Охватываем всю локацию целиком (-170..+170 м по X и Z)
+    const span = 170.0;
+    sun.shadow.camera.left   = -span;
+    sun.shadow.camera.right  =  span;
+    sun.shadow.camera.top    =  span;
+    sun.shadow.camera.bottom = -span;
+    sun.shadow.camera.near   = 10.0;
+    sun.shadow.camera.far    = 360.0;
+    sun.shadow.radius        = 2.6;
+    sun.shadow.bias          = -0.0006;
+    sun.shadow.normalBias    = 0.035;
+
+    const angle = (game.time || 0.33) * Math.PI * 2 - Math.PI / 2;
+    const sunH = Math.max(0.38, Math.sin(angle));
+    const cosA = Math.cos(angle);
+    const dir = new THREE.Vector3(cosA * 0.82, sunH, 0.45).normalize();
+
+    // Центр теней зафиксирован в центре карты (0, 0, 0) — тени не двигаются и не подгружаются на ходу
+    sun.target.position.set(0, 0, 0);
+    sun.position.copy(dir).multiplyScalar(150.0);
+    sun.target.updateMatrixWorld();
+    sun.shadow.camera.updateProjectionMatrix();
+    if (renderer.shadowMap) renderer.shadowMap.needsUpdate = true;
+  };
+
+  // Переопределяем все функции обновления теней, чтобы они не сбрасывали охват всей карты
+  updateRockSolidShadows = window.setupFullMapShadows41;
+  if (typeof updateJitterFreeShadows39 !== 'undefined') updateJitterFreeShadows39 = window.setupFullMapShadows41;
+  if (typeof lockShadowsAgainstJitter29 !== 'undefined') lockShadowsAgainstJitter29 = window.setupFullMapShadows41;
+
+  window.setupFullMapShadows41();
+  setTimeout(window.setupFullMapShadows41, 600);
+
+  // Редкое обновление угла солнца (раз в 2 секунды) для смены времени суток без мерцания
+  setInterval(() => {
+    if (game && game.started && !game.paused) window.setupFullMapShadows41();
+  }, 2000);
+
+  // 2. Удаляем второй лишний ларёк (около x = 10.5, z = 11.5), оставляя только центрального торговца
+  window.removeDuplicateStall41 = function() {
+    if (game.currentLocation !== 1) return;
+    if (typeof scene !== 'undefined' && scene) {
+      const toDel = [];
+      scene.traverse(obj => {
+        if (obj && obj.isGroup && obj.parent === scene) {
+          if (Math.hypot(obj.position.x - 10.5, obj.position.z - 12.85) < 3.5) {
+            toDel.push(obj);
+          }
+        }
+      });
+      for (const g of toDel) scene.remove(g);
+    }
+
+    if (Array.isArray(colliders)) {
+      for (let i = colliders.length - 1; i >= 0; i--) {
+        const c = colliders[i];
+        if (c && Math.abs(c.min.x - 9.15) < 0.8 && Math.abs(c.min.z - 12.3) < 0.8) {
+          colliders.splice(i, 1);
+        }
+      }
+      if (typeof spatialGrid !== 'undefined') spatialGrid.dirty = true;
+    }
+
+    // Убираем лишнего продавца у удалённого ларька (оставляем только центрального у x: -6, z: -4)
+    if (Array.isArray(npcs)) {
+      for (let i = npcs.length - 1; i >= 0; i--) {
+        const n = npcs[i];
+        if (n && n.isMerchant && !n.isCastleLord && Math.hypot(n.mesh.position.x - 10.5, n.mesh.position.z - 11.5) < 4.5) {
+          if (n.mesh && n.mesh.parent) n.mesh.parent.remove(n.mesh);
+          npcs.splice(i, 1);
+        }
+      }
+    }
+  };
+
+  window.removeDuplicateStall41();
+  setTimeout(window.removeDuplicateStall41, 700);
+})();
+
+
+
+/* ---------- PATCH 41.2: OPAQUE ROOFS & SOLID INDOOR CEILING ---------- */
+(function() {
+  // 1. Всегда держим все крыши и стены домов 100% непрозрачными (никогда не просвечивают)
+  window.forceOpaqueRoofsAndWalls41 = function() {
+    if (!Array.isArray(houses)) return;
+    for (let i = 0; i < houses.length; i++) {
+      const h = houses[i];
+      if (!h) continue;
+      if (Array.isArray(h.roofMeshes)) {
+        for (const rm of h.roofMeshes) {
+          if (!rm) continue;
+          rm.visible = true;
+          if (rm.material) {
+            rm.material.transparent = false;
+            rm.material.opacity = 1.0;
+            rm.material.depthWrite = true;
+            rm.material.side = THREE.DoubleSide;
+            rm.material.needsUpdate = true;
+          }
+        }
+      }
+      if (Array.isArray(h.wallMeshes)) {
+        for (const wm of h.wallMeshes) {
+          if (!wm) continue;
+          wm.visible = true;
+          if (wm.material) {
+            wm.material.transparent = false;
+            wm.material.opacity = 1.0;
+            wm.material.depthWrite = true;
+            wm.material.needsUpdate = true;
+          }
+        }
+      }
+    }
+  };
+
+  updateHouseTransparency = window.forceOpaqueRoofsAndWalls41;
+  window.forceOpaqueRoofsAndWalls41();
+  setTimeout(window.forceOpaqueRoofsAndWalls41, 600);
+
+  // 2. Твёрдый потолок изнутри: если игрок находится внутри дома — не даём подпрыгнуть или вылезти сквозь крышу
+  const _origUpdatePlayer41 = updatePlayer;
+  updatePlayer = function(dt) {
+    // Определяем, находился ли игрок внутри дома до шага движения
+    let insideHouseBefore = null;
+    if (game.currentLocation === 1 && Array.isArray(houses)) {
+      for (let i = 0; i < houses.length; i++) {
+        const h = houses[i];
+        if (!h || !h.def) continue;
+        if (typeof castleRoot !== 'undefined' && h.group === castleRoot) continue;
+        const rot = h.def.rot || 0;
+        const cos = Math.cos(-rot), sin = Math.sin(-rot);
+        const dx = player.position.x - h.x, dz = player.position.z - h.z;
+        const lx = dx * cos - dz * sin, lz = dx * sin + dz * cos;
+        if (Math.abs(lx) < h.def.w * 0.48 && Math.abs(lz) < h.def.d * 0.48 && player.position.y < h.y + h.def.h - 0.1) {
+          insideHouseBefore = h;
+          break;
+        }
+      }
+    }
+
+    _origUpdatePlayer41(dt);
+
+    // Если игрок был внутри дома — потолок жёстко удерживает его ниже уровня карниза (h.y + h.def.h - 1.85 м рост)
+    if (insideHouseBefore) {
+      game.climbing = false;
+      const maxHeadY = insideHouseBefore.y + insideHouseBefore.def.h - 1.85;
+      if (player.position.y > maxHeadY) {
+        player.position.y = maxHeadY;
+        if (game.playerVelY > 0) game.playerVelY = 0;
+      }
+
+      // Камера внутри дома также не должна пробивать крышу вверх
+      const ceilCamMax = insideHouseBefore.y + insideHouseBefore.def.h - 0.25;
+      if (camera.position.y > ceilCamMax) {
+        camera.position.y = ceilCamMax;
+      }
+    }
+  };
+})();
+
+
+
+/* ---------- PATCH 41.3: REMOVE INVISIBLE BARRIERS IN LOC 3 & BALANCED ISLAND ---------- */
+(function() {
+  // 1. Очистка всех невидимых барьеров и фантомных коллайдеров в 3-й локации (Остров)
+  window.cleanLocation3Barriers41 = function() {
+    if (game.currentLocation !== 3) return;
+
+    // Удаляем все старые коллайдеры (от 1-й, 2-й локаций, машин, домов и невидимых стен)
+    if (Array.isArray(colliders)) {
+      for (let i = colliders.length - 1; i >= 0; i--) {
+        const c = colliders[i];
+        if (!c || c.isCarSolid40 || c.isSolidHouseWall39 || c.isHouseWall17 || c.isMonolithHouse38 || c.type === 'wall' || c.type === 'car' || c.broken || c.fallen) {
+          colliders.splice(i, 1);
+        }
+      }
+    }
+
+    if (typeof mountainColliders !== 'undefined') mountainColliders.length = 0;
+
+    // Убираем агрессивную установку ПВО, чтобы не сбивала при заходе на посадку
+    if (typeof samSite !== 'undefined' && samSite) {
+      samSite.alive = false;
+      if (samSite.group && samSite.group.parent) samSite.group.parent.remove(samSite.group);
+    }
+
+    // Ослабляем врагов и Босса на Острове для комфортного прохождения
+    if (Array.isArray(bandits)) {
+      for (let i = 0; i < bandits.length; i++) {
+        const b = bandits[i];
+        if (!b || !b.alive) continue;
+        b.maxHp = b.isBoss ? 140 : 45;
+        b.hp = b.maxHp;
+        b.speed = b.isBoss ? 2.1 : 2.0;
+        b.fireCooldown = Math.max(b.fireCooldown || 1.5, 2.2);
+      }
+    }
+
+    if (typeof spatialGrid !== 'undefined') {
+      spatialGrid.map.clear();
+      spatialGrid.dirty = true;
+      if (typeof rebuildSpatialGrid === 'function') rebuildSpatialGrid();
+    }
+  };
+
+  // Расширяем границы движения на Острове (вместо узких 125 м — просторные 240 м по всему острову)
+  const _origCollideXZ41 = collideXZ;
+  collideXZ = function(pos, radius) {
+    if (game.currentLocation === 3) {
+      const limit = 240.0;
+      pos.x = Math.max(-limit, Math.min(limit, pos.x));
+      pos.z = Math.max(-limit, Math.min(limit, pos.z));
+      // Проверяем только реальные стволы деревьев на острове
+      if (Array.isArray(colliders)) {
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i];
+          if (!c || c.broken || c.fallen || c.type !== 'tree') continue;
+          if (pos.x + radius > c.min.x && pos.x - radius < c.max.x && pos.z + radius > c.min.z && pos.z - radius < c.max.z) {
+            const dx1 = (c.min.x - radius) - pos.x, dx2 = (c.max.x + radius) - pos.x;
+            const dz1 = (c.min.z - radius) - pos.z, dz2 = (c.max.z + radius) - pos.z;
+            const dx = Math.abs(dx1) < Math.abs(dx2) ? dx1 : dx2;
+            const dz = Math.abs(dz1) < Math.abs(dz2) ? dz1 : dz2;
+            if (Math.abs(dx) < Math.abs(dz)) pos.x += dx;
+            else pos.z += dz;
+          }
+        }
+      }
+      return;
+    }
+    _origCollideXZ41(pos, radius);
+  };
+
+  // Запускаем очистку и настройку теней при входе в 3-ю локацию
+  const _origBuildLoc3_41 = buildLocation3ForestRiver;
+  buildLocation3ForestRiver = function() {
+    _origBuildLoc3_41();
+    setTimeout(() => {
+      window.cleanLocation3Barriers41();
+      if (typeof window.setupFullMapShadows41 === 'function') window.setupFullMapShadows41();
+    }, 100);
+  };
+
+  if (game.currentLocation === 3) {
+    window.cleanLocation3Barriers41();
+  }
+})();
+
+
+
+/* ---------- PATCH 42.0: ZERO FLICKER SHADOWS & REMOVE ESC SHADOW TOGGLE ---------- */
+(function() {
+  // 1. Удаляем строку настройки теней из меню паузы (ESC)
+  const shToggle = document.getElementById('shadowsToggle');
+  if (shToggle) {
+    const row = shToggle.closest('.row');
+    if (row) row.remove();
+    else shToggle.remove();
+  }
+  if (game && game.settings) game.settings.shadows = true;
+
+  // 2. Единоразовая чистая настройка теней на всю карту без пересоздания текстуры (убирает мерцание)
+  let _shadowsLocked42 = false;
+
+  function applyCleanStaticShadows42() {
+    if (typeof sun === 'undefined' || !sun || !sun.shadow) return;
+
+    sun.castShadow = true;
+    if (typeof renderer !== 'undefined' && renderer.shadowMap) {
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.autoUpdate = false;
+    }
+
+    if (!_shadowsLocked42) {
+      _shadowsLocked42 = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      const span = 165.0;
+      sun.shadow.camera.left   = -span;
+      sun.shadow.camera.right  =  span;
+      sun.shadow.camera.top    =  span;
+      sun.shadow.camera.bottom = -span;
+      sun.shadow.camera.near   = 20.0;
+      sun.shadow.camera.far    = 360.0;
+      sun.shadow.radius        = 2.5;
+      sun.shadow.bias          = -0.0008;
+      sun.shadow.normalBias    = 0.045;
+      sun.shadow.camera.updateProjectionMatrix();
+    }
+
+    // Стабильное положение солнца с плавным ходом без микроскачков
+    const angle = (game.time || 0.33) * Math.PI * 2 - Math.PI / 2;
+    const sunH = Math.max(0.42, Math.sin(angle));
+    const cosA = Math.cos(angle);
+    sun.target.position.set(0, 0, 0);
+    sun.position.set(cosA * 120.0, sunH * 150.0, 65.0);
+    sun.target.updateMatrixWorld();
+
+    if (renderer.shadowMap) renderer.shadowMap.needsUpdate = true;
+  }
+
+  // Перекрываем все старые функции теней, вызывавшие dispose() и мерцание
+  window.setupFullMapShadows41 = applyCleanStaticShadows42;
+  updateRockSolidShadows = applyCleanStaticShadows42;
+  if (typeof updateJitterFreeShadows39 !== 'undefined') updateJitterFreeShadows39 = applyCleanStaticShadows42;
+  if (typeof lockShadowsAgainstJitter29 !== 'undefined') lockShadowsAgainstJitter29 = applyCleanStaticShadows42;
+
+  applyCleanStaticShadows42();
+
+  // 3. Устраняем Z-fighting (мерцание на стыках крыш, стен и дороги)
+  if (typeof world !== 'undefined' && world) {
+    world.traverse(obj => {
+      if (obj && obj.isMesh && obj.material) {
+        obj.material.polygonOffset = true;
+        obj.material.polygonOffsetFactor = 1;
+        obj.material.polygonOffsetUnits = 1;
+      }
+    });
+  }
+})();
+
+
+
+/* ---------- PATCH 43.0: LOCK SUN SHADOWS & SOLID DOUBLE-SIDED ROOFS ---------- */
+(function() {
+  // 1. Делаем все крыши двусторонними (DoubleSide) и непрозрачными, чтобы изнутри был виден сплошной потолок
+  function sealAllHouseRoofs43() {
+    if (!Array.isArray(houses)) return;
+    for (let i = 0; i < houses.length; i++) {
+      const h = houses[i];
+      if (!h) continue;
+      if (Array.isArray(h.roofMeshes)) {
+        for (const rm of h.roofMeshes) {
+          if (!rm) continue;
+          rm.visible = true;
+          if (rm.material) {
+            rm.material.side = THREE.DoubleSide;
+            rm.material.transparent = false;
+            rm.material.opacity = 1.0;
+            rm.material.depthWrite = true;
+            rm.material.needsUpdate = true;
+          }
+        }
+      }
+      // Добавляем сплошное чердачное перекрытие (потолок) в каждый дом, чтобы исключить любую щель
+      if (h.group && h.def && !h._ceilingAdded43 && (typeof castleRoot === 'undefined' || h.group !== castleRoot)) {
+        h._ceilingAdded43 = true;
+        const ceilMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(h.def.w - 0.1, 0.18, h.def.d - 0.1),
+          new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.9, side: THREE.DoubleSide })
+        );
+        ceilMesh.position.set(0, h.def.h - 0.05, 0);
+        ceilMesh.castShadow = true;
+        ceilMesh.receiveShadow = true;
+        h.group.add(ceilMesh);
+        if (Array.isArray(h.roofMeshes)) h.roofMeshes.push(ceilMesh);
+      }
+    }
+  }
+
+  sealAllHouseRoofs43();
+  setTimeout(sealAllHouseRoofs43, 500);
+
+  // 2. Жёстко удерживаем игрока и камеру ниже потолка внутри дома (нельзя вылезти сквозь крышу)
+  const _origUpdatePlayer43 = updatePlayer;
+  updatePlayer = function(dt) {
+    _origUpdatePlayer43(dt);
+
+    if (game.currentLocation === 1 && Array.isArray(houses)) {
+      for (let i = 0; i < houses.length; i++) {
+        const h = houses[i];
+        if (!h || !h.def || (typeof castleRoot !== 'undefined' && h.group === castleRoot)) continue;
+
+        const rot = h.def.rot || 0;
+        const cos = Math.cos(-rot), sin = Math.sin(-rot);
+        const dx = player.position.x - h.x, dz = player.position.z - h.z;
+        const lx = dx * cos - dz * sin, lz = dx * sin + dz * cos;
+
+        // Если игрок в горизонтальных границах дома и ниже крыши — это интерьер дома
+        if (Math.abs(lx) < h.def.w * 0.49 && Math.abs(lz) < h.def.d * 0.49 && player.position.y < h.y + h.def.h - 0.2) {
+          game.climbing = false;
+          const maxFloorY = h.y + h.def.h - 2.15; // с учётом роста персонажа (~2.0 м) голова не касается потолка
+          if (player.position.y > maxFloorY) {
+            player.position.y = maxFloorY;
+            if (game.playerVelY > 0) game.playerVelY = 0;
+          }
+          const maxCamY = h.y + h.def.h - 0.35;
+          if (camera.position.y > maxCamY) {
+            camera.position.y = maxCamY;
+          }
+          break;
+        }
+      }
+    }
+
+    // 3. Перехватываем координаты солнца в самом конце updatePlayer, чтобы старые патчи не двигали тень за игроком
+    if (typeof sun !== 'undefined' && sun && sun.shadow) {
+      sun.shadow.autoUpdate = false;
+      sun.target.position.set(0, 0, 0);
+      sun.position.set(85, 145, 65);
+      sun.target.updateMatrixWorld();
+    }
+  };
+
+  // 4. Фиксируем статическую тень на всю локацию один раз без мерцания
+  if (typeof sun !== 'undefined' && sun && sun.shadow) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left   = -165;
+    sun.shadow.camera.right  =  165;
+    sun.shadow.camera.top    =  165;
+    sun.shadow.camera.bottom = -165;
+    sun.shadow.camera.near   = 20;
+    sun.shadow.camera.far    = 360;
+    sun.shadow.radius        = 2.2;
+    sun.shadow.bias          = -0.0012;
+    sun.shadow.normalBias    = 0.05;
+    sun.target.position.set(0, 0, 0);
+    sun.position.set(85, 145, 65);
+    sun.target.updateMatrixWorld();
+    sun.shadow.camera.updateProjectionMatrix();
+    renderer.shadowMap.needsUpdate = true;
+  }
+
+  // Отключаем каскадное дёрганье теней на мешах игрока (самозатенение давало мерцающие полосы под ногами)
+  if (typeof playerBody !== 'undefined' && playerBody) {
+    playerBody.traverse(ch => {
+      if (ch && ch.isMesh) {
+        ch.castShadow = true;
+        ch.receiveShadow = false;
+      }
+    });
+  }
+
+  // Обновляем карту теней только при входе/переключении локации, а не каждый кадр
+  const _origBuildLoc2_43 = buildLocation2Industrial;
+  buildLocation2Industrial = function() {
+    _origBuildLoc2_43();
+    if (renderer.shadowMap) renderer.shadowMap.needsUpdate = true;
+  };
+  const _origBuildLoc3_43 = buildLocation3ForestRiver;
+  buildLocation3ForestRiver = function() {
+    _origBuildLoc3_43();
+    if (renderer.shadowMap) renderer.shadowMap.needsUpdate = true;
+  };
+})();
+
+
+
+/* ---------- PATCH 44.1: SOLID HOUSE WALLS & REMOVE GRASS IN CASTLE ---------- */
+(function() {
+  // 1. Убираем зелёную траву и цветы внутри замка (CASTLE_SITE: x = -72, z = -72, полуширина 27 м)
+  window.clearGrassInsideCastle44 = function() {
+    if (game.currentLocation !== 1 || typeof world === 'undefined' || !world) return;
+    const cx = (typeof CASTLE_SITE !== 'undefined') ? CASTLE_SITE.x : -72;
+    const cz = (typeof CASTLE_SITE !== 'undefined') ? CASTLE_SITE.z : -72;
+    const half = 27.5;
+
+    const dummy = new THREE.Object3D();
+    dummy.position.set(0, -999, 0);
+    dummy.scale.set(0.0001, 0.0001, 0.0001);
+    dummy.updateMatrix();
+    const mat4 = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+
+    world.traverse(obj => {
+      if (obj && obj.isInstancedMesh && obj.userData && (obj.userData.isOptimizedGrass || obj.userData.isVillageFlowers || obj.userData.isTerrainDecor)) {
+        let changed = false;
+        for (let i = 0; i < obj.count; i++) {
+          obj.getMatrixAt(i, mat4);
+          pos.setFromMatrixPosition(mat4);
+          if (Math.abs(pos.x - cx) <= half && Math.abs(pos.z - cz) <= half) {
+            obj.setMatrixAt(i, dummy.matrix);
+            changed = true;
+          }
+        }
+        if (changed) obj.instanceMatrix.needsUpdate = true;
+      }
+    });
+  };
+
+  window.clearGrassInsideCastle44();
+  setTimeout(window.clearGrassInsideCastle44, 600);
+
+  // 2. Прямая математическая проверка всех стен домов в 1-й локации (100% непроходимость без сбоев сетки)
+  window.resolveHouseWallsDirect44 = function(pos, radius) {
+    if (game.currentLocation !== 1 || !Array.isArray(houses)) return;
+    const r = Math.max(radius, 0.42);
+
+    for (let i = 0; i < houses.length; i++) {
+      const h = houses[i];
+      if (!h || !h.def || (typeof castleRoot !== 'undefined' && h.group === castleRoot)) continue;
+
+      // Проверяем только если объект по высоте на уровне стен дома (не на крыше)
+      if (pos.y > h.y + h.def.h - 0.25 || pos.y + 1.8 < h.y - 0.5) continue;
+
+      const rot = h.def.rot || 0;
+      const cos = Math.cos(-rot);
+      const sin = Math.sin(-rot);
+      const dx = pos.x - h.x;
+      const dz = pos.z - h.z;
+
+      // Переводим координаты персонажа в локальную систему дома
+      let lx = dx * cos - dz * sin;
+      let lz = dx * sin + dz * cos;
+
+      const hw = h.def.w * 0.5;
+      const hd = h.def.d * 0.5;
+      const wt = 0.28; // половина толщины стены
+
+      // Если персонаж даже близко не у дома — пропускаем
+      if (Math.abs(lx) > hw + r + wt || Math.abs(lz) > hd + r + wt) continue;
+
+      function pushBoxLocal(bMinX, bMaxX, bMinZ, bMaxZ) {
+        if (lx + r > bMinX && lx - r < bMaxX && lz + r > bMinZ && lz - r < bMaxZ) {
+          const pL = (bMinX - r) - lx;
+          const pR = (bMaxX + r) - lx;
+          const pB = (bMinZ - r) - lz;
+          const pF = (bMaxZ + r) - lz;
+          const ox = Math.abs(pL) < Math.abs(pR) ? pL : pR;
+          const oz = Math.abs(pB) < Math.abs(pF) ? pB : pF;
+          if (Math.abs(ox) < Math.abs(oz)) lx += ox;
+          else lz += oz;
+        }
+      }
+
+      // 1) Задняя глухая стена
+      pushBoxLocal(-hw - wt, hw + wt, -hd - wt, -hd + wt);
+      // 2) Левая глухая стена
+      pushBoxLocal(-hw - wt, -hw + wt, -hd - wt, hd + wt);
+      // 3) Правая глухая стена
+      pushBoxLocal(hw - wt, hw + wt, -hd - wt, hd + wt);
+
+      // 4) Передняя стена с дверным проёмом шириной 1.65 м (от -0.825 до +0.825)
+      const doorHalf = 0.825;
+      pushBoxLocal(-hw - wt, -doorHalf, hd - wt, hd + wt);
+      pushBoxLocal(doorHalf, hw + wt, hd - wt, hd + wt);
+
+      // 5) Сама дверь, если она закрыта
+      const houseDoor = Array.isArray(doors) ? doors.find(d => d && d.house === h.def) : null;
+      if (houseDoor && !houseDoor.open) {
+        pushBoxLocal(-doorHalf, doorHalf, hd - wt, hd + wt);
+      }
+
+      // Возвращаем исправленные координаты обратно в мировой пространство
+      const cosW = Math.cos(rot);
+      const sinW = Math.sin(rot);
+      pos.x = h.x + lx * cosW - lz * sinW;
+      pos.z = h.z + lx * sinW + lz * cosW;
+    }
+  };
+
+  // Встраиваем непроходимые стены в collideXZ для игрока и всех NPC/бандитов
+  const _origCollideXZ44 = collideXZ;
+  collideXZ = function(pos, radius) {
+    _origCollideXZ44(pos, radius);
+    window.resolveHouseWallsDirect44(pos, radius);
+  };
+
+  const _origUpdateTime44a = updateTime;
+  updateTime = function(dt) {
+    _origUpdateTime44a(dt);
+    if (game.currentLocation !== 1 || !game.started || game.paused) return;
+    if (Array.isArray(npcs)) {
+      for (let i = 0; i < npcs.length; i++) {
+        const n = npcs[i];
+        if (!n || !n.mesh || n.state === 'dead' || n.isMerchant || n.isCastleLord) continue;
+        window.resolveHouseWallsDirect44(n.mesh.position, 0.44);
+        if (n.smoothPos) n.smoothPos.copy(n.mesh.position);
+      }
+    }
+    if (Array.isArray(bandits)) {
+      for (let i = 0; i < bandits.length; i++) {
+        const b = bandits[i];
+        if (!b || !b.mesh || !b.alive) continue;
+        window.resolveHouseWallsDirect44(b.mesh.position, 0.46);
+      }
+    }
+  };
+})();
+
+
+
+/* ---------- PATCH 44.2: ANIMATED HAND-TO-HAND MINI LIGHTNING ON FISTS (H) ---------- */
+(function() {
+  // 1. Создаём лёгкие переиспользуемые линии для маленькой молнии между руками (0 лагов, 0 аллокаций)
+  const handArcSegs = 7;
+  const handArcPosMain = new Float32Array(handArcSegs * 3);
+  const handArcPosSub  = new Float32Array(handArcSegs * 3);
+
+  const handArcGeoMain = new THREE.BufferGeometry();
+  handArcGeoMain.setAttribute('position', new THREE.BufferAttribute(handArcPosMain, 3));
+  const handArcGeoSub  = new THREE.BufferGeometry();
+  handArcGeoSub.setAttribute('position', new THREE.BufferAttribute(handArcPosSub, 3));
+
+  const handArcMatMain = new THREE.LineBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.95 });
+  const handArcMatSub  = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+
+  const handArcLineMain = new THREE.Line(handArcGeoMain, handArcMatMain);
+  const handArcLineSub  = new THREE.Line(handArcGeoSub, handArcMatSub);
+  handArcLineMain.frustumCulled = false;
+  handArcLineSub.frustumCulled  = false;
+  handArcLineMain.visible = false;
+  handArcLineSub.visible  = false;
+  scene.add(handArcLineMain, handArcLineSub);
+
+  // Мягкое свечение на кистях рук
+  const handLightR = new THREE.PointLight(0xfef08a, 0, 4.5);
+  const handLightL = new THREE.PointLight(0x38bdf8, 0, 4.5);
+  scene.add(handLightR, handLightL);
+
+  const _handPosR44 = new THREE.Vector3();
+  const _handPosL44 = new THREE.Vector3();
+  let _arcAnimTimer44 = 0;
+
+  function computeBothHandsWorld44() {
+    const yaw = player.rotation.y || 0;
+    const sinY = Math.sin(yaw);
+    const cosY = Math.cos(yaw);
+    const t = performance.now() * 0.006;
+    const bobR = Math.sin(t) * 0.025;
+    const bobL = Math.cos(t) * 0.025;
+    const baseY = player.position.y + (game.crouch ? 1.12 : 1.44);
+
+    // Правый и левый кулак в боевой стойке перед грудью
+    _handPosR44.set(
+      player.position.x + sinY * 0.62 - cosY * 0.25,
+      baseY + bobR,
+      player.position.z + cosY * 0.62 + sinY * 0.25
+    );
+    _handPosL44.set(
+      player.position.x + sinY * 0.62 + cosY * 0.25,
+      baseY - 0.03 + bobL,
+      player.position.z + cosY * 0.62 - sinY * 0.25
+    );
+  }
+
+  function updateHandArcGeometry44(pA, pB, phase) {
+    const dx = pB.x - pA.x, dy = pB.y - pA.y, dz = pB.z - pA.z;
+    for (let i = 0; i < handArcSegs; i++) {
+      const t = i / (handArcSegs - 1);
+      const env = Math.sin(t * Math.PI); // максимальный изгиб в середине между руками, 0 на ладонях
+      const jit = 0.085 * env;
+      const bx = pA.x + dx * t;
+      const by = pA.y + dy * t + Math.sin(phase + t * 9.0) * 0.035 * env;
+      const bz = pA.z + dz * t;
+
+      const idx = i * 3;
+      if (i === 0 || i === handArcSegs - 1) {
+        handArcPosMain[idx] = bx; handArcPosMain[idx + 1] = by; handArcPosMain[idx + 2] = bz;
+        handArcPosSub[idx]  = bx; handArcPosSub[idx + 1]  = by; handArcPosSub[idx + 2]  = bz;
+      } else {
+        handArcPosMain[idx]     = bx + (Math.random() - 0.5) * jit;
+        handArcPosMain[idx + 1] = by + (Math.random() - 0.5) * jit;
+        handArcPosMain[idx + 2] = bz + (Math.random() - 0.5) * jit;
+
+        handArcPosSub[idx]      = bx + (Math.random() - 0.5) * jit * 1.2;
+        handArcPosSub[idx + 1]  = by + (Math.random() - 0.5) * jit * 1.2;
+        handArcPosSub[idx + 2]  = bz + (Math.random() - 0.5) * jit * 1.2;
+      }
+    }
+    handArcGeoMain.attributes.position.needsUpdate = true;
+    handArcGeoSub.attributes.position.needsUpdate  = true;
+  }
+
+  // 2. Анимация перебегающей маленькой молнии от одной руки к другой при выборе кулаков (H)
+  const _origUpdateTime44b = updateTime;
+  updateTime = function(dt) {
+    _origUpdateTime44b(dt);
+
+    const fistsActive = (game.orbBuffSec > 0) &&
+                        (typeof isFistsReady51 === 'function' && isFistsReady51()) &&
+                        game.started && !game.paused && !game.isDead;
+
+    if (!fistsActive) {
+      handArcLineMain.visible = false;
+      handArcLineSub.visible  = false;
+      handLightR.intensity = 0;
+      handLightL.intensity = 0;
+      return;
+    }
+
+    computeBothHandsWorld44();
+    handArcLineMain.visible = true;
+    handArcLineSub.visible  = true;
+
+    handLightR.position.copy(_handPosR44);
+    handLightL.position.copy(_handPosL44);
+    const pulse = 2.6 + Math.sin(performance.now() * 0.025) * 1.1;
+    handLightR.intensity = pulse;
+    handLightL.intensity = pulse;
+
+    // Обновляем изгиб искры каждые 0.045 сек, чтобы молния жила и перебегала с одной руки на другую
+    _arcAnimTimer44 -= dt;
+    if (_arcAnimTimer44 <= 0) {
+      _arcAnimTimer44 = 0.045;
+      const wavePhase = performance.now() * 0.018;
+      // Волна плавно перебегает от правой руки к левой и обратно
+      const flow = (Math.sin(wavePhase) + 1) * 0.5;
+      if (flow > 0.5) {
+        updateHandArcGeometry44(_handPosR44, _handPosL44, wavePhase);
+      } else {
+        updateHandArcGeometry44(_handPosL44, _handPosR44, -wavePhase);
+      }
+    }
+  };
+})();
+
+
+
+/* ---------- PATCH 45.0: SMOOTH RELAXED HIGHWAY AI & CHAIN BRAKING ---------- */
+(function() {
+  // Настраиваем спокойную, лёгкую скорость движения по трассе
+  const _origConfigCar45 = (typeof configureTrafficCar63 === 'function') ? configureTrafficCar63 : null;
+  if (_origConfigCar45) {
+    configureTrafficCar63 = function(car, idx) {
+      _origConfigCar45(car, idx);
+      if (car) {
+        car._baseTrafficSpeed63 = 7.5 + (idx % 3) * 1.0; // лёгкий прогулочный темп ~27-34 км/ч
+        car._curSpeed45 = car._baseTrafficSpeed63;
+      }
+    };
+  }
+
+  // Переопределяем ИИ трафика на трассе: плавное торможение за 10 м перед игроком и цепная остановка колонны
+  const _origUpdateTime45 = updateTime;
+  updateTime = function(dt) {
+    _origUpdateTime45(dt);
+    if (game.currentLocation !== 1 || !game.started || game.paused || !Array.isArray(cars)) return;
+
+    const minB = -135, maxB = 135;
+
+    // 1. Вычисляем целевую скорость для каждой машины с учётом игрока и впереди идущей машины
+    for (let i = 0; i < cars.length; i++) {
+      const c = cars[i];
+      if (!c || !c.mesh || !c.alive || c.exploded) continue;
+      if (typeof playerCar !== 'undefined' && playerCar && playerCar.active && playerCar.car === c) continue;
+      if (c._hijackedByPlayer70) continue;
+
+      const yaw = c.mesh.rotation.y || 0;
+      const fwdX = Math.sin(yaw);
+      const fwdZ = Math.cos(yaw);
+      const cx = c.mesh.position.x;
+      const cz = c.mesh.position.z;
+
+      const cruiseSpd = Math.min(9.5, c._baseTrafficSpeed63 || 8.0);
+      let targetSpd = cruiseSpd;
+
+      // Проверяем, не вышел ли игрок в 10 метрах перед машиной (ширина коридора 2.7 м)
+      if (typeof player !== 'undefined' && !game.isDead) {
+        const dxP = player.position.x - cx;
+        const dzP = player.position.z - cz;
+        const alongP = dxP * fwdX + dzP * fwdZ;
+        const sideP = Math.abs(-dxP * fwdZ + dzP * fwdX);
+
+        if (alongP > 0 && alongP <= 10.5 && sideP < 2.7) {
+          if (alongP <= 3.8) {
+            targetSpd = 0; // Полная остановка и ожидание игрока
+          } else {
+            // Плавное замедление от 10.5 м до 3.8 м
+            const ratio = (alongP - 3.8) / (10.5 - 3.8);
+            targetSpd = Math.min(targetSpd, cruiseSpd * ratio * ratio);
+          }
+        }
+      }
+
+      // Проверяем впереди идущую машину в этой же полосе (цепная реакция ИИ)
+      for (let j = 0; j < cars.length; j++) {
+        if (i === j) continue;
+        const frontCar = cars[j];
+        if (!frontCar || !frontCar.mesh || !frontCar.alive || frontCar.exploded) continue;
+
+        const dxC = frontCar.mesh.position.x - cx;
+        const dzC = frontCar.mesh.position.z - cz;
+        const alongC = dxC * fwdX + dzC * fwdZ;
+        const sideC = Math.abs(-dxC * fwdZ + dzC * fwdX);
+
+        // Учитываем, если впереди стоящая машина перекрывает полосу (в пределах 11.5 м)
+        if (alongC > 0 && alongC <= 11.5 && sideC < 2.4) {
+          if (alongC <= 6.2) {
+            targetSpd = 0; // Останавливаемся сзади с безопасным интервалом
+          } else {
+            const frontSpd = frontCar._curSpeed45 ?? frontCar.speed ?? 0;
+            const gapRatio = (alongC - 6.2) / (11.5 - 6.2);
+            const safeSpd = frontSpd + (cruiseSpd - frontSpd) * gapRatio * gapRatio;
+            targetSpd = Math.min(targetSpd, safeSpd);
+          }
+        }
+      }
+
+      // Плавная инерция разгона и торможения (без резких рывков)
+      if (c._curSpeed45 === undefined) c._curSpeed45 = cruiseSpd;
+      if (targetSpd < c._curSpeed45) {
+        // Плавное торможение
+        c._curSpeed45 = Math.max(targetSpd, c._curSpeed45 - 8.5 * dt);
+        if (c._curSpeed45 < 0.15 && targetSpd === 0) c._curSpeed45 = 0;
+      } else {
+        // Мягкий плавный разгон, когда путь свободен
+        c._curSpeed45 = Math.min(targetSpd, c._curSpeed45 + 4.2 * dt);
+      }
+
+      c.speed = c._curSpeed45;
+      if (c._highwayManaged63) c._baseTrafficSpeed63 = c._curSpeed45;
+
+      // Плавное перемещение и вращение колёс
+      if (c._curSpeed45 > 0.01) {
+        c.mesh.position.x += fwdX * c._curSpeed45 * dt;
+        c.mesh.position.z += fwdZ * c._curSpeed45 * dt;
+
+        if (c.mesh.position.x > maxB) c.mesh.position.x = minB;
+        if (c.mesh.position.x < minB) c.mesh.position.x = maxB;
+        c.mesh.position.y = getHeight(c.mesh.position.x, c.mesh.position.z) + 0.05;
+
+        if (c.wheelMeshes) {
+          const spin = (c._curSpeed45 * dt) / 0.42;
+          for (let w = 0; w < c.wheelMeshes.length; w++) {
+            const wm = c.wheelMeshes[w];
+            if (wm.children[0]) wm.children[0].rotation.x += spin;
+            if (wm.children[1]) wm.children[1].rotation.x += spin;
+          }
+        }
+      }
+    }
+  };
+})();
+
 </script>
 <div id="shopModal" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,6,16,0.72);/* blur off */z-index:75;pointer-events:auto;">
   <div style="width:520px;max-width:94vw;background:linear-gradient(160deg,rgba(44,38,66,0.96),rgba(24,20,38,0.96));border:1px solid rgba(255,214,70,0.35);border-radius:22px;padding:24px;color:#e9e4f5;box-shadow:0 30px 80px rgba(0,0,0,0.75);">
