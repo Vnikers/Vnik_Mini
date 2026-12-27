@@ -383,62 +383,69 @@
     transform: rotateX(62deg);
     transform-origin: bottom center;
     background:
-      radial-gradient(circle at 50% 52%, transparent 34%, rgba(56, 189, 248, 0.25) 36%, rgba(56, 189, 248, 0.25) 48%, transparent 50%),
+      linear-gradient(90deg, transparent 36%, rgba(30, 41, 59, 0.65) 38%, rgba(30, 41, 59, 0.65) 62%, transparent 64%),
       repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.12) 0px, rgba(148, 163, 184, 0.12) 1px, transparent 1px, transparent 16px),
       repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.12) 0px, rgba(148, 163, 184, 0.12) 1px, transparent 1px, transparent 18px),
       #0a101d;
     z-index: 2;
   }
-  .zb-road-ring {
-    position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%) scaleY(0.45);
-    width: 210px; height: 90px; border-radius: 50%;
-    border: 14px solid rgba(30, 41, 59, 0.85);
-    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.3), inset 0 0 0 1px rgba(56, 189, 248, 0.2);
-    z-index: 2;
-  }
+
+  /* Большая чёрная машина, приезжающая издали и уезжающая с дымком */
   .zb-car {
-    position: absolute; width: 32px; height: 15px; z-index: 4;
-    background: linear-gradient(180deg, #f43f5e 0%, #9f1239 100%);
-    border: 1px solid #090d16; border-radius: 5px 8px 3px 3px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.75), 0 0 8px rgba(244, 63, 94, 0.45);
-    animation: zbCarOrbit 6s cubic-bezier(.4, 0, .2, 1) infinite;
+    position: absolute; width: 54px; height: 22px; z-index: 4;
+    background: linear-gradient(180deg, #27272a 0%, #09090b 65%, #000000 100%);
+    border: 1px solid #3f3f46; border-radius: 6px 11px 3px 3px;
+    box-shadow: 0 8px 14px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    animation: zbCarArriveLeave 7s cubic-bezier(.25, .8, .25, 1) infinite;
   }
   .zb-car::before {
-    content: ""; position: absolute; top: -4px; left: 6px; width: 16px; height: 5px;
-    background: #fda4af; border-radius: 3px 4px 0 0; border: 1px solid #090d16;
+    content: ""; position: absolute; top: -6px; left: 8px; width: 28px; height: 7px;
+    background: linear-gradient(180deg, #18181b, #09090b);
+    border-radius: 4px 6px 0 0; border: 1px solid #52525b;
+    box-shadow: inset 2px 1px 0 rgba(125, 211, 252, 0.35);
   }
   .zb-car::after {
-    content: ""; position: absolute; bottom: -2px; left: 4px; width: 6px; height: 6px;
-    background: #0f172a; border-radius: 50%; box-shadow: 17px 0 0 #0f172a;
+    content: ""; position: absolute; bottom: -3px; left: 7px; width: 9px; height: 9px;
+    background: #09090b; border: 1.5px solid #71717a; border-radius: 50%;
+    box-shadow: 29px 0 0 -1.5px #09090b, 29px 0 0 0 #71717a;
   }
-  .zb-drop-enemy {
-    position: absolute; bottom: 48px; right: 54px; width: 11px; height: 16px;
-    background: #fb7185; border: 1px solid #0f172a; border-radius: 4px 4px 2px 2px;
-    z-index: 5; opacity: 0;
-    animation: zbEnemyDrop 6s ease-in-out infinite;
+  .zb-headlight {
+    position: absolute; bottom: 5px; right: -2px; width: 4px; height: 4px;
+    background: #fef08a; border-radius: 50%;
+    box-shadow: 0 0 8px #fef08a, 8px 0 14px rgba(254, 240, 138, 0.65);
   }
-  .zb-drop-enemy::before {
-    content: ""; position: absolute; top: -5px; left: 2px; width: 5px; height: 5px;
-    background: #fecdd3; border-radius: 50%;
+
+  /* Дымок при торможении и отъезде машины */
+  .zb-exhaust {
+    position: absolute; bottom: 3px; left: -6px; width: 10px; height: 10px;
+    border-radius: 50%; background: rgba(203, 213, 225, 0.75);
+    filter: blur(2px); opacity: 0; pointer-events: none;
   }
-  .zb-mob {
+  .zb-exhaust.s1 { animation: zbSmokePuff 7s ease-out infinite; }
+  .zb-exhaust.s2 { animation: zbSmokePuff2 7s ease-out infinite; }
+
+  /* Два бандита, выходящих из чёрной машины */
+  .zb-bandit {
     position: absolute; width: 12px; height: 17px;
-    background: #ef4444; border: 1px solid #090d16; border-radius: 4px 4px 2px 2px;
-    box-shadow: 0 3px 6px rgba(0,0,0,.6); z-index: 5;
+    background: linear-gradient(180deg, #3f3f46, #18181b);
+    border: 1px solid #090d16; border-radius: 4px 4px 2px 2px;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, .75); z-index: 5; opacity: 0;
   }
-  .zb-mob::before {
+  .zb-bandit::before {
     content: ""; position: absolute; top: -6px; left: 2px; width: 6px; height: 6px;
     background: #fca5a5; border-radius: 50%;
   }
-  .zb-mob.m-left { bottom: 28px; left: 54px; animation: zbMobLeftHit 6s ease-in-out infinite; }
-  .zb-mob.m-right { bottom: 30px; right: 48px; animation: zbMobRightShot 6s ease-in-out infinite; }
+  .zb-bandit.b1 { animation: zbBanditOne 7s ease-in-out infinite; }
+  .zb-bandit.b2 { animation: zbBanditTwo 7s ease-in-out infinite; }
+
+  /* Герой 3-го лица */
   .zb-player {
-    position: absolute; bottom: 23px; left: 50%; transform: translateX(-50%);
+    position: absolute; bottom: 22px; left: 32%; transform: translateX(-50%);
     width: 17px; height: 25px; z-index: 6;
     background: linear-gradient(180deg, #38bdf8 0%, #1d4ed8 100%);
     border: 1px solid #090d16; border-radius: 6px 6px 3px 3px;
     box-shadow: 0 6px 12px rgba(0, 0, 0, 0.8), 0 0 12px rgba(56, 189, 248, 0.5);
-    animation: zbPlayerAction 6s ease-in-out infinite;
+    animation: zbPlayerFight 7s ease-in-out infinite;
   }
   .zb-player::before {
     content: ""; position: absolute; top: -8px; left: 3px; width: 9px; height: 9px;
@@ -448,104 +455,113 @@
     content: ""; position: absolute; top: -15px; left: 4px; width: 2.5px; height: 8px;
     background: #e0f2fe; border-radius: 2px; box-shadow: 4.5px 0 0 #e0f2fe;
   }
+
+  /* Бита и взмах */
   .zb-bat {
-    position: absolute; top: 6px; left: -12px; width: 15px; height: 3.5px;
+    position: absolute; top: 6px; right: -12px; width: 15px; height: 3.5px;
     background: linear-gradient(90deg, #f59e0b, #fde047);
-    border-radius: 2px; transform-origin: right center;
+    border-radius: 2px; transform-origin: left center;
     box-shadow: 0 0 8px rgba(250, 204, 21, 0.8);
-    animation: zbBatSwing 6s ease-in-out infinite;
+    animation: zbBatHit 7s ease-in-out infinite;
   }
   .zb-slash {
-    position: absolute; bottom: 24px; left: calc(50% - 34px); width: 28px; height: 22px;
-    border-left: 3px solid #fef08a; border-top: 2px solid rgba(254, 240, 138, 0.6);
+    position: absolute; bottom: 24px; left: calc(32% + 8px); width: 26px; height: 22px;
+    border-right: 3px solid #fef08a; border-top: 2px solid rgba(254, 240, 138, 0.65);
     border-radius: 50%; opacity: 0; z-index: 7;
     filter: drop-shadow(0 0 6px #facc15);
-    animation: zbSlashFx 6s ease-out infinite;
+    animation: zbSlashFx 7s ease-out infinite;
   }
+
+  /* Пистолет, вспышка и пуля */
   .zb-gun {
     position: absolute; top: 8px; right: -8px; width: 9px; height: 4px;
     background: #cbd5e1; border-radius: 1px; opacity: 0;
-    animation: zbGunShow 6s linear infinite;
+    animation: zbGunDraw 7s linear infinite;
   }
   .zb-muzzle {
-    position: absolute; bottom: 35px; left: calc(50% + 16px); width: 8px; height: 8px;
+    position: absolute; bottom: 34px; left: calc(32% + 16px); width: 8px; height: 8px;
     background: radial-gradient(circle, #ffffff 20%, #fde047 65%, transparent 100%);
     border-radius: 50%; opacity: 0; z-index: 7;
-    animation: zbMuzzleFlash 6s linear infinite;
+    animation: zbMuzzleFx 7s linear infinite;
   }
   .zb-bullet {
-    position: absolute; bottom: 38px; left: calc(50% + 18px); width: 12px; height: 2px;
+    position: absolute; bottom: 37px; left: calc(32% + 18px); width: 13px; height: 2px;
     background: #fef08a; box-shadow: 0 0 8px #facc15; border-radius: 2px;
     opacity: 0; z-index: 7;
-    animation: zbBulletFly 6s linear infinite;
+    animation: zbBulletShot 7s linear infinite;
   }
-  @keyframes zbCarOrbit {
-    0%   { bottom: 54px; left: 26px; transform: scale(0.75); }
-    25%  { bottom: 56px; left: 165px; transform: scale(0.78); }
-    45%  { bottom: 56px; left: 165px; transform: scale(0.78); }
-    72%  { bottom: 20px; left: 195px; transform: scale(1.05); }
-    90%  { bottom: 20px; left: 30px; transform: scale(1.05); }
-    100% { bottom: 54px; left: 26px; transform: scale(0.75); }
+
+  @keyframes zbCarArriveLeave {
+    0%   { bottom: 72px; left: 48%; transform: scale(0.28); opacity: 0; }
+    10%  { opacity: 1; }
+    24%  { bottom: 34px; left: 56%; transform: scale(1.02); opacity: 1; }
+    27%  { bottom: 33px; left: 57%; transform: scale(1.03) rotate(-2deg); }
+    30%, 72% { bottom: 34px; left: 56%; transform: scale(1.02) rotate(0deg); opacity: 1; }
+    88%  { bottom: 26px; left: 112%; transform: scale(1.15); opacity: 1; }
+    92%, 100% { bottom: 26px; left: 115%; transform: scale(1.15); opacity: 0; }
   }
-  @keyframes zbEnemyDrop {
-    0%, 26% { opacity: 0; transform: translate(0, -6px) scale(0.8); }
-    32%     { opacity: 1; transform: translate(-6px, 4px) scale(0.9); }
-    52%     { opacity: 1; transform: translate(-24px, 14px) scale(1); }
-    78%     { opacity: 1; transform: translate(-34px, 18px) scale(1); }
-    84%, 100% { opacity: 0; transform: translate(-38px, 22px) rotate(65deg); }
+  @keyframes zbSmokePuff {
+    0%, 22%  { opacity: 0; transform: translate(0, 0) scale(0.5); }
+    26%      { opacity: 0.85; transform: translate(-10px, -4px) scale(1.3); }
+    34%      { opacity: 0; transform: translate(-22px, -12px) scale(2.1); }
+    70%      { opacity: 0; transform: translate(0, 0) scale(0.6); }
+    75%      { opacity: 0.9; transform: translate(-12px, -3px) scale(1.5); }
+    85%      { opacity: 0; transform: translate(-28px, -14px) scale(2.4); }
+    100%     { opacity: 0; }
   }
-  @keyframes zbPlayerAction {
-    0%, 100% { transform: translateX(-50%) translateY(0); }
-    14%      { transform: translateX(-56%) translateY(-2px); }
-    20%      { transform: translateX(-48%) translateY(0); }
-    58%      { transform: translateX(-46%) translateY(-1px); }
-    76%      { transform: translateX(-47%) translateY(0); }
+  @keyframes zbSmokePuff2 {
+    0%, 72%  { opacity: 0; transform: translate(0, 0) scale(0.5); }
+    78%      { opacity: 0.8; transform: translate(-8px, -5px) scale(1.4); }
+    88%      { opacity: 0; transform: translate(-24px, -16px) scale(2.3); }
+    100%     { opacity: 0; }
   }
-  @keyframes zbBatSwing {
-    0%, 8%   { opacity: 1; transform: rotate(35deg); }
-    15%      { opacity: 1; transform: rotate(-75deg) scaleX(1.25); }
-    24%      { opacity: 1; transform: rotate(25deg); }
-    48%, 88% { opacity: 0; }
-    92%, 100%{ opacity: 1; transform: rotate(35deg); }
+  @keyframes zbBanditOne {
+    0%, 30%  { opacity: 0; bottom: 36px; left: 62%; transform: scale(0.85); }
+    35%      { opacity: 1; bottom: 30px; left: 58%; transform: scale(1); }
+    45%      { opacity: 1; bottom: 24px; left: 43%; transform: scale(1); }
+    50%      { opacity: 1; bottom: 28px; left: 50%; transform: rotate(65deg); }
+    56%, 100%{ opacity: 0; bottom: 22px; left: 54%; transform: rotate(85deg); }
+  }
+  @keyframes zbBanditTwo {
+    0%, 33%  { opacity: 0; bottom: 38px; left: 66%; transform: scale(0.85); }
+    39%      { opacity: 1; bottom: 32px; left: 65%; transform: scale(1); }
+    58%      { opacity: 1; bottom: 27px; left: 58%; transform: scale(1); }
+    64%      { opacity: 1; bottom: 29px; left: 63%; transform: rotate(55deg); }
+    70%, 100%{ opacity: 0; bottom: 23px; left: 66%; transform: rotate(85deg); }
+  }
+  @keyframes zbPlayerFight {
+    0%, 38%  { transform: translateX(-50%) translateY(0); }
+    46%      { transform: translateX(-35%) translateY(-2px); }
+    52%      { transform: translateX(-50%) translateY(0); }
+    60%      { transform: translateX(-54%) translateY(-1px); }
+    66%, 100%{ transform: translateX(-50%) translateY(0); }
+  }
+  @keyframes zbBatHit {
+    0%, 40%  { opacity: 1; transform: rotate(-45deg); }
+    47%      { opacity: 1; transform: rotate(65deg) scaleX(1.25); }
+    53%      { opacity: 1; transform: rotate(-20deg); }
+    55%, 92% { opacity: 0; }
+    96%, 100%{ opacity: 1; transform: rotate(-45deg); }
   }
   @keyframes zbSlashFx {
-    0%, 12%  { opacity: 0; transform: scale(0.6) rotate(-20deg); }
-    16%      { opacity: 1; transform: scale(1.1) rotate(0deg); }
-    24%, 100%{ opacity: 0; transform: scale(1.25) rotate(15deg); }
+    0%, 44%  { opacity: 0; transform: scale(0.6) rotate(-15deg); }
+    48%      { opacity: 1; transform: scale(1.15) rotate(5deg); }
+    54%, 100%{ opacity: 0; transform: scale(1.3) rotate(20deg); }
   }
-  @keyframes zbMobLeftHit {
-    0%, 14%  { transform: translateX(18px); opacity: 1; }
-    20%      { transform: translateX(-16px) translateY(-6px) rotate(-55deg); opacity: 1; }
-    28%, 65% { transform: translateX(-22px) translateY(2px) rotate(-80deg); opacity: 0; }
-    75%      { transform: translateX(0); opacity: 0; }
-    85%, 100%{ transform: translateX(18px); opacity: 1; }
+  @keyframes zbGunDraw {
+    0%, 54%  { opacity: 0; }
+    56%, 82% { opacity: 1; }
+    85%, 100%{ opacity: 0; }
   }
-  @keyframes zbGunShow {
-    0%, 48%  { opacity: 0; }
-    52%, 86% { opacity: 1; }
-    90%, 100%{ opacity: 0; }
+  @keyframes zbMuzzleFx {
+    0%, 59%  { opacity: 0; transform: scale(0.5); }
+    61%      { opacity: 1; transform: scale(1.35); }
+    64%, 100%{ opacity: 0; }
   }
-  @keyframes zbMuzzleFlash {
-    0%, 56%  { opacity: 0; transform: scale(0.5); }
-    58%      { opacity: 1; transform: scale(1.3); }
-    61%, 74% { opacity: 0; }
-    76%      { opacity: 1; transform: scale(1.3); }
-    79%, 100%{ opacity: 0; }
-  }
-  @keyframes zbBulletFly {
-    0%, 56%  { opacity: 0; transform: translateX(0); }
-    58%      { opacity: 1; transform: translateX(4px); }
-    64%      { opacity: 0; transform: translateX(52px); }
-    74%      { opacity: 0; transform: translateX(0); }
-    76%      { opacity: 1; transform: translateX(4px); }
-    82%, 100%{ opacity: 0; transform: translateX(54px); }
-  }
-  @keyframes zbMobRightShot {
-    0%, 50%  { transform: translateX(0); opacity: 1; }
-    62%      { transform: translateX(5px) rotate(12deg); opacity: 1; }
-    68%      { transform: translateX(14px) translateY(4px) rotate(75deg); opacity: 0; }
-    88%      { transform: translateX(0); opacity: 0; }
-    95%, 100%{ transform: translateX(0); opacity: 1; }
+  @keyframes zbBulletShot {
+    0%, 59%  { opacity: 0; transform: translateX(0); }
+    61%      { opacity: 1; transform: translateX(4px); }
+    66%, 100%{ opacity: 0; transform: translateX(62px); }
   }
 
   /* === ПРЕВЬЮ ДЛЯ Battle's Next === */
@@ -876,11 +892,13 @@
       <div class="game-preview p-zayabrenny">
         <div class="zb-skyline"></div>
         <div class="zb-ground-3d"></div>
-        <div class="zb-road-ring"></div>
-        <div class="zb-car"></div>
-        <div class="zb-drop-enemy"></div>
-        <div class="zb-mob m-left"></div>
-        <div class="zb-mob m-right"></div>
+        <div class="zb-car">
+          <div class="zb-headlight"></div>
+          <div class="zb-exhaust s1"></div>
+          <div class="zb-exhaust s2"></div>
+        </div>
+        <div class="zb-bandit b1"></div>
+        <div class="zb-bandit b2"></div>
         <div class="zb-player">
           <div class="zb-bat"></div>
           <div class="zb-gun"></div>
