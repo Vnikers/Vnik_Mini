@@ -780,11 +780,11 @@ function drawForest() {
 }
 
 function getRoadParams() {
-    const horizonY = firstPerson ? H * 0.27 : H * 0.33;
+    const horizonY = firstPerson ? H * 0.36 : H * 0.33;
     // Расширяем дорогу у низа экрана: по краям остаётся узкая обочина (~0.4 ширины полосы)
     const baseRoadW = Math.max(W * 1.14, Math.min(H * 1.25, W * 1.45));
-    const roadBottomWidth = baseRoadW * (firstPerson ? 1.30 : 1.0);
-    const roadTopWidth = baseRoadW * 0.095;
+    const roadBottomWidth = baseRoadW * (firstPerson ? 1.42 : 1.0);
+    const roadTopWidth = baseRoadW * 0.088;
     return { horizonY, roadBottomWidth, roadTopWidth };
 }
 
@@ -1146,161 +1146,146 @@ function drawPoliceCar(x, y, scale, alpha = 1) {
     ctx.translate(x, y);
     ctx.scale(scale, scale);
 
-    const w = 52, roofH = 16, topY = -21;
-    const depthY = -16, fScale = 0.85, fw = w * fScale;
+    const w = 55, roofH = 14, topY = -19;
+    const depthY = -16, fScale = 0.84, fw = w * fScale;
     const flash = Math.sin(Date.now() * 0.022) > 0;
 
     // 1. Тень и отсвет мигалок на асфальте
     ctx.beginPath();
-    ctx.ellipse(0, 9, w * 1.18, 16, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+    ctx.ellipse(0, 9, w * 1.22, 16, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
     ctx.fill();
 
     ctx.beginPath();
-    ctx.ellipse(-22, 10, w * 0.7, 12, 0, 0, Math.PI * 2);
-    ctx.fillStyle = flash ? 'rgba(255, 30, 30, 0.25)' : 'rgba(30, 110, 255, 0.25)';
+    ctx.ellipse(-24, 10, w * 0.72, 12, 0, 0, Math.PI * 2);
+    ctx.fillStyle = flash ? 'rgba(255, 35, 35, 0.28)' : 'rgba(30, 130, 255, 0.28)';
     ctx.fill();
     ctx.beginPath();
-    ctx.ellipse(22, 10, w * 0.7, 12, 0, 0, Math.PI * 2);
-    ctx.fillStyle = flash ? 'rgba(30, 110, 255, 0.25)' : 'rgba(255, 30, 30, 0.25)';
+    ctx.ellipse(24, 10, w * 0.72, 12, 0, 0, Math.PI * 2);
+    ctx.fillStyle = flash ? 'rgba(30, 130, 255, 0.28)' : 'rgba(255, 35, 35, 0.28)';
     ctx.fill();
 
-    // 2. Передние и задние широкие колёса
-    ctx.fillStyle = '#0c0c10';
+    // 2. Широкие низкопрофильные колёса
+    ctx.fillStyle = '#090a0d';
     if (ctx.roundRect) {
         ctx.beginPath();
         ctx.roundRect(-fw - 4, -2 + depthY, 10, 15, 3);
         ctx.roundRect(fw - 6, -2 + depthY, 10, 15, 3);
-        ctx.roundRect(-w - 5, -3, 13, 21, 4);
-        ctx.roundRect(w - 8, -3, 13, 21, 4);
+        ctx.roundRect(-w - 5, -3, 14, 21, 4);
+        ctx.roundRect(w - 9, -3, 14, 21, 4);
         ctx.fill();
     }
 
-    // 3. Единый псевдо-3D корпус (чёрные крылья + белый капот)
+    // 3. Агрессивный кузов-перехватчик (матовый графит + золотая полоса)
     ctx.beginPath();
-    ctx.moveTo(-w * 0.96, 11);
-    ctx.lineTo(-fw * 0.96, 11 * fScale + depthY);
-    ctx.lineTo(-fw * 0.82, topY * fScale + depthY);
-    ctx.quadraticCurveTo(0, (topY - 4) * fScale + depthY, fw * 0.82, topY * fScale + depthY);
-    ctx.lineTo(fw * 0.96, 11 * fScale + depthY);
-    ctx.lineTo(w * 0.96, 11);
+    ctx.moveTo(-w * 0.98, 11);
+    ctx.lineTo(-fw * 0.98, 11 * fScale + depthY);
+    ctx.lineTo(-fw * 0.84, topY * fScale + depthY);
+    ctx.quadraticCurveTo(0, (topY - 4) * fScale + depthY, fw * 0.84, topY * fScale + depthY);
+    ctx.lineTo(fw * 0.98, 11 * fScale + depthY);
+    ctx.lineTo(w * 0.98, 11);
     ctx.closePath();
     const bodyGrad = ctx.createLinearGradient(0, topY + depthY, 0, 10);
-    bodyGrad.addColorStop(0, '#14161d');
-    bodyGrad.addColorStop(1, '#090a0e');
+    bodyGrad.addColorStop(0, '#1f232e');
+    bodyGrad.addColorStop(1, '#0b0c10');
     ctx.fillStyle = bodyGrad;
     ctx.fill();
 
-    // Белый капот в перспективе
-    ctx.beginPath();
-    ctx.moveTo(-w * 0.56, topY);
-    ctx.lineTo(-fw * 0.56, topY * fScale + depthY);
-    ctx.quadraticCurveTo(0, (topY - 3) * fScale + depthY, fw * 0.56, topY * fScale + depthY);
-    ctx.lineTo(w * 0.56, topY);
-    ctx.closePath();
-    ctx.fillStyle = '#eef2f7';
-    ctx.fill();
-
-    // 4. 3D-кабина и белая крыша
+    // 4. Низкая обтекаемая кабина с золотым акцентом на крыше
     const rTopRearY = topY - roofH;
     const rFrontBaseY = topY * fScale + depthY * 0.78;
     const rTopFrontY = rFrontBaseY - roofH * 0.82;
 
-    ctx.fillStyle = '#0d1422';
+    ctx.fillStyle = '#0a0f1a';
     ctx.beginPath();
-    ctx.moveTo(-w * 0.72, topY); ctx.lineTo(-w * 0.42, rTopRearY);
-    ctx.lineTo(-fw * 0.42, rTopFrontY); ctx.lineTo(-fw * 0.72, rFrontBaseY);
+    ctx.moveTo(-w * 0.74, topY); ctx.lineTo(-w * 0.44, rTopRearY);
+    ctx.lineTo(-fw * 0.44, rTopFrontY); ctx.lineTo(-fw * 0.74, rFrontBaseY);
     ctx.closePath(); ctx.fill();
 
     ctx.beginPath();
-    ctx.moveTo(w * 0.72, topY); ctx.lineTo(w * 0.42, rTopRearY);
-    ctx.lineTo(fw * 0.42, rTopFrontY); ctx.lineTo(fw * 0.72, rFrontBaseY);
+    ctx.moveTo(w * 0.74, topY); ctx.lineTo(w * 0.44, rTopRearY);
+    ctx.lineTo(fw * 0.44, rTopFrontY); ctx.lineTo(fw * 0.74, rFrontBaseY);
     ctx.closePath(); ctx.fill();
 
     ctx.beginPath();
-    ctx.moveTo(-w * 0.42, rTopRearY);
-    ctx.quadraticCurveTo(0, rTopRearY - 3, w * 0.42, rTopRearY);
-    ctx.lineTo(fw * 0.42, rTopFrontY);
-    ctx.quadraticCurveTo(0, rTopFrontY - 2, -fw * 0.42, rTopFrontY);
+    ctx.moveTo(-w * 0.44, rTopRearY);
+    ctx.quadraticCurveTo(0, rTopRearY - 3, w * 0.44, rTopRearY);
+    ctx.lineTo(fw * 0.44, rTopFrontY);
+    ctx.quadraticCurveTo(0, rTopFrontY - 2, -fw * 0.44, rTopFrontY);
     ctx.closePath();
-    ctx.fillStyle = '#f4f7fb';
+    ctx.fillStyle = '#181b24';
     ctx.fill();
-
-    // 5. Гладкий задний фасад (чёрный низ + белая крышка багажника)
-    ctx.beginPath();
-    ctx.moveTo(-w * 0.86, 13);
-    ctx.quadraticCurveTo(-w * 1.05, 8, -w * 1.0, -4);
-    ctx.quadraticCurveTo(-w * 0.92, topY + 6, -w * 0.72, topY);
-    ctx.quadraticCurveTo(0, topY - 3, w * 0.72, topY);
-    ctx.quadraticCurveTo(w * 0.92, topY + 6, w * 1.0, -4);
-    ctx.quadraticCurveTo(w * 1.05, 8, w * 0.86, 13);
-    ctx.closePath();
-    ctx.fillStyle = '#12141b';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.strokeStyle = 'rgba(255, 204, 102, 0.45)';
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Белая вставка крышки багажника
+    // 5. Задний фасад купе-седана
     ctx.beginPath();
-    ctx.moveTo(-w * 0.68, -6);
-    ctx.lineTo(-w * 0.62, topY + 1);
-    ctx.quadraticCurveTo(0, topY - 2, w * 0.62, topY + 1);
-    ctx.lineTo(w * 0.68, -6);
+    ctx.moveTo(-w * 0.88, 13);
+    ctx.quadraticCurveTo(-w * 1.06, 8, -w * 1.02, -4);
+    ctx.quadraticCurveTo(-w * 0.94, topY + 5, -w * 0.74, topY);
+    ctx.quadraticCurveTo(0, topY - 3, w * 0.74, topY);
+    ctx.quadraticCurveTo(w * 0.94, topY + 5, w * 1.02, -4);
+    ctx.quadraticCurveTo(w * 1.06, 8, w * 0.88, 13);
     ctx.closePath();
-    ctx.fillStyle = '#eef2f7';
+    ctx.fillStyle = '#141720';
     ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 204, 102, 0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
 
-    // Надпись POLICE на багажнике
-    ctx.fillStyle = '#101420';
-    ctx.font = '900 7px sans-serif';
+    // Фирменная плашка PROFFY CAR на крышке багажника
+    ctx.fillStyle = '#0b0d13';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-w * 0.68, -15.5, w * 1.36, 9.5, 2.5);
+    else ctx.rect(-w * 0.68, -15.5, w * 1.36, 9.5);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 204, 102, 0.5)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffcc66';
+    ctx.font = '900 6.5px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('POLICE', 0, -9);
+    ctx.fillText('PROFFY CAR', 0, -8.5);
 
-    // 6. Тонированное заднее стекло с бликом
+    // 6. Тонированное заднее стекло
     ctx.beginPath();
-    ctx.moveTo(-w * 0.66, topY + 1);
-    ctx.quadraticCurveTo(-w * 0.52, rTopRearY + 1, -w * 0.40, rTopRearY + 1);
-    ctx.quadraticCurveTo(0, rTopRearY - 1, w * 0.40, rTopRearY + 1);
-    ctx.quadraticCurveTo(w * 0.52, rTopRearY + 1, w * 0.66, topY + 1);
+    ctx.moveTo(-w * 0.68, topY + 1);
+    ctx.quadraticCurveTo(-w * 0.54, rTopRearY + 1, -w * 0.42, rTopRearY + 1);
+    ctx.quadraticCurveTo(0, rTopRearY - 1, w * 0.42, rTopRearY + 1);
+    ctx.quadraticCurveTo(w * 0.54, rTopRearY + 1, w * 0.68, topY + 1);
     ctx.closePath();
-    ctx.fillStyle = '#131d30';
+    ctx.fillStyle = '#0f1626';
     ctx.fill();
 
-    // 7. Диффузор, 4 выхлопных патрубка и LED-фонари
-    ctx.fillStyle = '#09090d';
-    ctx.fillRect(-w * 0.62, 6, w * 1.24, 7);
-    [-15, -5, 5, 15].forEach(ex => {
-        ctx.fillStyle = '#aab';
-        ctx.beginPath(); ctx.arc(ex, 9.5, 2.3, 0, Math.PI * 2); ctx.fill();
+    // 7. Спортивный диффузор, 4 патрубка и сплошной LED-монофонарь
+    ctx.fillStyle = '#08090c';
+    ctx.fillRect(-w * 0.66, 5.5, w * 1.32, 7.5);
+    [-17, -6, 6, 17].forEach(ex => {
+        ctx.fillStyle = '#ffcc66';
+        ctx.beginPath(); ctx.arc(ex, 9.2, 2.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#111';
+        ctx.beginPath(); ctx.arc(ex, 9.2, 1.3, 0, Math.PI * 2); ctx.fill();
     });
 
-    ctx.fillStyle = '#ff2a2a';
-    ctx.fillRect(-w * 0.86, -4, w * 0.36, 4);
-    ctx.fillRect(w * 0.50, -4, w * 0.36, 4);
+    ctx.fillStyle = '#ff2233';
+    ctx.fillRect(-w * 0.88, -3.5, w * 1.76, 3);
 
-    // 8. Аэродинамическая люстра-мигалка на крыше
-    const barY = rTopRearY - 4;
-    ctx.fillStyle = '#181a22';
-    if (ctx.roundRect) {
-        ctx.beginPath();
-        ctx.roundRect(-24, barY - 3, 48, 5, 2.5);
-        ctx.fill();
-    }
-
+    // 8. Тонкая скрытая LED-люстра под стеклом и на крыше
+    const barY = rTopRearY - 3;
     ctx.save();
-    ctx.shadowBlur = 26;
+    ctx.shadowBlur = 24;
     ctx.shadowColor = flash ? '#ff1e1e' : '#1e78ff';
     ctx.fillStyle = flash ? '#ff2a2a' : '#2277ff';
-    ctx.fillRect(-22, barY - 3, 19, 4.5);
+    ctx.fillRect(-24, barY - 2, 20, 3.5);
 
     ctx.shadowColor = flash ? '#1e78ff' : '#ff1e1e';
     ctx.fillStyle = flash ? '#2277ff' : '#ff2a2a';
-    ctx.fillRect(3, barY - 3, 19, 4.5);
+    ctx.fillRect(4, barY - 2, 20, 3.5);
 
-    // Яркий центр вспышки
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(flash ? -17 : 8, barY - 2, 9, 2.5);
+    ctx.fillRect(flash ? -18 : 10, barY - 1.5, 8, 2);
     ctx.restore();
 
     ctx.restore();
@@ -1566,102 +1551,136 @@ function drawAnalogDial(cx, cy, r, valueRatio, maxLabel, unitLabel, accentColor)
 function drawCockpit() {
     const carDef = cars[save.selectedCar];
     const isMobile = W < 700;
-    const dashH = isMobile ? Math.min(115, H * 0.18) : Math.min(155, H * 0.21);
+    const dashH = isMobile ? Math.min(96, H * 0.15) : Math.min(130, H * 0.175);
     const dashTop = H - dashH;
-    const steerShift = wheelAngle * 8;
+    const steerShift = wheelAngle * 10;
 
     ctx.save();
 
-    // 1. Лёгкий блик лобового стекла
-    const glassSheen = ctx.createLinearGradient(0, 0, W * 0.65, H * 0.7);
-    glassSheen.addColorStop(0, 'rgba(170, 215, 255, 0.04)');
-    glassSheen.addColorStop(0.5, 'rgba(170, 215, 255, 0.02)');
+    // 1. Тонировка верхней кромки лобового стекла и лёгкий блик
+    const sunStrip = ctx.createLinearGradient(0, 0, 0, H * 0.11);
+    sunStrip.addColorStop(0, 'rgba(6, 8, 14, 0.72)');
+    sunStrip.addColorStop(1, 'rgba(6, 8, 14, 0)');
+    ctx.fillStyle = sunStrip;
+    ctx.fillRect(0, 0, W, H * 0.11);
+
+    const glassSheen = ctx.createLinearGradient(0, 0, W * 0.7, H * 0.65);
+    glassSheen.addColorStop(0, 'rgba(180, 220, 255, 0.035)');
     glassSheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = glassSheen;
     ctx.fillRect(0, 0, W, dashTop);
 
-    // 2. Низкий капот перед стеклом
-    const hoodTop = dashTop - H * 0.01;
+    // 2. Длинный скульптурный капот спортивного седана в перспективе
+    const hoodTop = dashTop - H * 0.042;
     ctx.beginPath();
-    ctx.moveTo(W * 0.26 - steerShift * 0.3, dashTop + 8);
-    ctx.quadraticCurveTo(W * 0.50 - steerShift * 0.15, hoodTop - 2, W * 0.74 - steerShift * 0.3, dashTop + 8);
+    ctx.moveTo(W * 0.16 - steerShift * 0.35, dashTop + 8);
+    ctx.lineTo(W * 0.31 - steerShift * 0.75, hoodTop);
+    ctx.quadraticCurveTo(W * 0.50 - steerShift * 0.65, hoodTop - 5, W * 0.69 - steerShift * 0.75, hoodTop);
+    ctx.lineTo(W * 0.84 - steerShift * 0.35, dashTop + 8);
     ctx.closePath();
-    const hoodGrad = ctx.createLinearGradient(0, hoodTop - 2, 0, dashTop + 8);
+
+    const hoodGrad = ctx.createLinearGradient(0, hoodTop - 5, 0, dashTop + 8);
     hoodGrad.addColorStop(0, carDef.color);
-    hoodGrad.addColorStop(1, '#08080c');
+    hoodGrad.addColorStop(0.75, '#12141c');
+    hoodGrad.addColorStop(1, '#07080c');
     ctx.fillStyle = hoodGrad;
     ctx.fill();
+
+    // Продольные рёбра жёсткости на капоте
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.28 - steerShift * 0.4, dashTop + 2);
+    ctx.lineTo(W * 0.36 - steerShift * 0.72, hoodTop + 1);
+    ctx.moveTo(W * 0.72 - steerShift * 0.4, dashTop + 2);
+    ctx.lineTo(W * 0.64 - steerShift * 0.72, hoodTop + 1);
+    ctx.stroke();
 
     // 3. Дворники во время дождя
     const weather = weathers[save.selectedWeather];
     if (weather && weather.id === 'rain') {
         const swing = Math.sin((Date.now() * 0.0045) % (Math.PI * 2));
         const angle = -0.25 + swing * 0.85;
-        const wiperLen = Math.min(W * 0.24, H * 0.34);
+        const wiperLen = Math.min(W * 0.24, H * 0.32);
         [W * 0.34, W * 0.62].forEach(pivotX => {
             ctx.save();
             ctx.translate(pivotX, dashTop + 4);
             ctx.rotate(angle);
-            ctx.strokeStyle = '#15151a'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
-            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-wiperLen * 0.15, -wiperLen); ctx.stroke();
+            ctx.strokeStyle = '#121318';
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-wiperLen * 0.15, -wiperLen);
+            ctx.stroke();
             ctx.restore();
         });
     }
 
-    // 4. Узкие передние стойки
-    ctx.fillStyle = 'rgba(10, 10, 15, 0.88)';
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W * 0.02, 0); ctx.lineTo(0, H * 0.65); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(W, 0); ctx.lineTo(W * 0.98, 0); ctx.lineTo(W, H * 0.65); ctx.closePath(); ctx.fill();
+    // 4. Наклонные стойки и безрамочное салонное зеркало
+    ctx.fillStyle = 'rgba(9, 10, 14, 0.92)';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W * 0.032, 0); ctx.lineTo(0, H * 0.58); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(W, 0); ctx.lineTo(W * 0.968, 0); ctx.lineTo(W, H * 0.58); ctx.closePath(); ctx.fill();
 
-    // 5. Салонное зеркало заднего вида
-    const mw = isMobile ? 80 : 108, mh = isMobile ? 18 : 22;
-    ctx.fillStyle = '#12121a';
-    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-    ctx.lineWidth = 1.5;
+    const mw = isMobile ? 76 : 104, mh = isMobile ? 16 : 20;
+    ctx.fillStyle = '#0e1017';
+    ctx.strokeStyle = 'rgba(255, 204, 102, 0.28)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(W / 2 - mw / 2, 8, mw, mh, 6);
-    else ctx.rect(W / 2 - mw / 2, 8, mw, mh);
-    ctx.fill(); ctx.stroke();
+    if (ctx.roundRect) ctx.roundRect(W / 2 - mw / 2, 10, mw, mh, 7);
+    else ctx.rect(W / 2 - mw / 2, 10, mw, mh);
+    ctx.fill();
+    ctx.stroke();
 
     ctx.fillStyle = policeActive
-        ? (Math.sin(Date.now() * 0.025) > 0 ? 'rgba(255, 30, 30, 0.85)' : 'rgba(30, 100, 255, 0.85)')
-        : '#1b2230';
-    ctx.fillRect(W / 2 - mw / 2 + 3, 11, mw - 6, mh - 6);
+        ? (Math.sin(Date.now() * 0.025) > 0 ? 'rgba(255, 30, 30, 0.88)' : 'rgba(30, 110, 255, 0.88)')
+        : '#182030';
+    ctx.fillRect(W / 2 - mw / 2 + 2.5, 12.5, mw - 5, mh - 5);
 
-    // 6. Основная панель торпедо
+    // 5. Многоуровневая торпедо и атмосферная подсветка
     ctx.beginPath();
-    ctx.moveTo(0, dashTop + 14);
-    ctx.quadraticCurveTo(W * 0.30, dashTop - 8, W * 0.50, dashTop + 4);
-    ctx.quadraticCurveTo(W * 0.75, dashTop + 8, W, dashTop + 16);
+    ctx.moveTo(0, dashTop + 12);
+    ctx.quadraticCurveTo(W * 0.29, dashTop - 10, W * 0.48, dashTop + 4);
+    ctx.quadraticCurveTo(W * 0.74, dashTop + 6, W, dashTop + 14);
     ctx.lineTo(W, H);
     ctx.lineTo(0, H);
     ctx.closePath();
-    const dashGrad = ctx.createLinearGradient(0, dashTop - 8, 0, H);
-    dashGrad.addColorStop(0, '#1d1f28');
-    dashGrad.addColorStop(0.25, '#111319');
-    dashGrad.addColorStop(1, '#07080b');
+
+    const dashGrad = ctx.createLinearGradient(0, dashTop - 10, 0, H);
+    dashGrad.addColorStop(0, '#191b24');
+    dashGrad.addColorStop(0.22, '#0f1117');
+    dashGrad.addColorStop(1, '#06070a');
     ctx.fillStyle = dashGrad;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,204,102,0.25)';
-    ctx.lineWidth = 1.2;
+
+    const ambientColor = isNitroActive ? '#ff5533' : (policeActive ? '#ff2244' : '#ffcc66');
+    ctx.save();
+    ctx.shadowColor = ambientColor;
+    ctx.shadowBlur = 10;
+    ctx.strokeStyle = ambientColor;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.02, dashTop + 16);
+    ctx.quadraticCurveTo(W * 0.29, dashTop - 5, W * 0.48, dashTop + 9);
+    ctx.quadraticCurveTo(W * 0.74, dashTop + 11, W * 0.98, dashTop + 18);
     ctx.stroke();
+    ctx.restore();
+    // 6. Приборный щиток водителя
+    const wheelX = isMobile ? W * 0.29 : W * 0.28;
+    const hoodW = isMobile ? Math.min(152, W * 0.43) : 214;
+    const hoodH = isMobile ? 50 : 62;
+    const hoodY = dashTop - (isMobile ? 20 : 25);
 
-    // 7. Приборный щиток со стрелками (поднят над рулём, чтобы обод не перекрывал шкалы)
-    const wheelX = isMobile ? W * 0.30 : W * 0.29;
-    const hoodW = isMobile ? Math.min(156, W * 0.44) : 216;
-    const hoodH = isMobile ? 54 : 68;
-    const hoodY = dashTop - (isMobile ? 22 : 28);
-
-    ctx.fillStyle = '#0f1117';
+    ctx.fillStyle = '#0b0d13';
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(wheelX - hoodW / 2, hoodY, hoodW, hoodH, 16);
     else ctx.rect(wheelX - hoodW / 2, hoodY, hoodW, hoodH);
     ctx.fill();
-    ctx.strokeStyle = isNitroActive ? '#ff6644' : 'rgba(255,204,102,0.45)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = isNitroActive ? '#ff6644' : 'rgba(255, 204, 102, 0.45)';
+    ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    const dialR = isMobile ? 20 : 26;
+    const dialR = isMobile ? 18 : 24;
     const dialY = hoodY + hoodH * 0.52;
     const maxSpd = getMaxSpeed();
     const speedRatio = speed / maxSpd;
@@ -1672,186 +1691,164 @@ function drawCockpit() {
     drawAnalogDial(wheelX + hoodW * 0.29, dialY, dialR, speedRatio, '320', 'KM/H', '#ffcc66');
 
     const gear = speed < 2 ? 'N' : Math.min(6, Math.floor(speed / 45) + 1);
-    ctx.fillStyle = '#07090d';
-    ctx.fillRect(wheelX - 21, dialY - 15, 42, 30);
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.strokeRect(wheelX - 21, dialY - 15, 42, 30);
+    ctx.fillStyle = '#06080c';
+    ctx.fillRect(wheelX - 20, dialY - 14, 40, 28);
+    ctx.strokeStyle = 'rgba(255, 204, 102, 0.22)';
+    ctx.strokeRect(wheelX - 20, dialY - 14, 40, 28);
 
     ctx.fillStyle = isNitroActive ? '#ff7755' : '#66ff99';
-    ctx.font = `bold ${isMobile ? 10 : 11}px monospace`;
+    ctx.font = `bold ${isMobile ? 9 : 11}px monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText('G' + gear, wheelX, dialY - 3);
+    ctx.fillText('G' + gear, wheelX, dialY - 2);
 
     ctx.fillStyle = '#ffcc66';
-    ctx.font = `bold ${isMobile ? 11 : 12}px monospace`;
+    ctx.font = `bold ${isMobile ? 10 : 12}px monospace`;
     ctx.fillText(Math.floor(speed), wheelX, dialY + 10);
 
-    // 8. Раздельные модули центральной консоли:
-    // А) Верхний ярус: два отдельных дефлектора обдува
-    const modW = isMobile ? Math.min(136, W * 0.42) : Math.min(220, W * 0.24);
-    const modX = isMobile ? W * 0.74 - modW / 2 : W * 0.54;
-    const ventY = dashTop + 10;
-    const ventH = isMobile ? 16 : 22;
-    const singleVentW = (modW - 8) / 2;
+    // 7. Парящий широкоформатный экран мультимедиа и центральная консоль
+    const modW = isMobile ? Math.min(138, W * 0.42) : Math.min(230, W * 0.25);
+    const modX = isMobile ? W * 0.74 - modW / 2 : W * 0.53;
+    const scrY = dashTop - (isMobile ? 10 : 14);
+    const scrH = isMobile ? 36 : 46;
 
-    [modX, modX + singleVentW + 8].forEach(vx => {
-        ctx.fillStyle = '#0a0c10';
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(vx, ventY, singleVentW, ventH, 4);
-        else ctx.rect(vx, ventY, singleVentW, ventH);
-        ctx.fill();
-        ctx.strokeStyle = '#333847';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-
-        ctx.strokeStyle = '#454c5e';
-        ctx.lineWidth = 1;
-        for (let l = 1; l <= 3; l++) {
-            const ly = ventY + (ventH / 4) * l;
-            ctx.beginPath(); ctx.moveTo(vx + 3, ly); ctx.lineTo(vx + singleVentW - 3, ly); ctx.stroke();
-        }
-    });
-
-    // Б) Средний ярус: отдельная компактная 1-DIN магнитола с тонким эквалайзером
-    const radioY = ventY + ventH + 8;
-    const radioH = isMobile ? 24 : 30;
-    ctx.fillStyle = '#080a0f';
+    ctx.fillStyle = '#07090e';
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(modX, radioY, modW, radioH, 5);
-    else ctx.rect(modX, radioY, modW, radioH);
+    if (ctx.roundRect) ctx.roundRect(modX, scrY, modW, scrH, 8);
+    else ctx.rect(modX, scrY, modW, scrH);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(102, 255, 153, 0.35)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255, 204, 102, 0.42)';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    // Энкодер громкости слева на магнитоле
-    ctx.beginPath();
-    ctx.arc(modX + 12, radioY + radioH / 2, isMobile ? 5 : 6.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#1f232e';
-    ctx.fill();
-    ctx.strokeStyle = '#555d70';
-    ctx.stroke();
+    ctx.fillStyle = '#ffcc66';
+    ctx.font = `800 ${isMobile ? 8 : 9}px sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.fillText(carDef.name.toUpperCase(), modX + 8, scrY + 13);
 
-    // Компактный дисплей эквалайзера справа от ручки громкости
-    const eqX = modX + 24;
-    const eqW = modW - 30;
-    const bars = isMobile ? 10 : 14;
+    ctx.fillStyle = '#7c859e';
+    ctx.font = `600 ${isMobile ? 7 : 8}px monospace`;
+    ctx.fillText('SPORT+ MODE', modX + 8, scrY + 24);
+    ctx.fillText('21.0°C  AC', modX + 8, scrY + scrH - 7);
+
+    const eqX = modX + modW * 0.46;
+    const eqW = modW * 0.49;
+    const bars = isMobile ? 9 : 13;
     const barW = Math.max(2, (eqW / bars) - 2);
     const tNow = Date.now() * 0.008;
     const energy = isMuted ? 0.1 : (0.3 + (speed / maxSpd) * 0.7);
 
     for (let b = 0; b < bars; b++) {
         const wave = Math.abs(Math.sin(tNow + b * 0.7) * Math.cos(tNow * 0.6 - b * 0.35));
-        const bh = Math.max(2, (radioH - 8) * wave * energy);
+        const bh = Math.max(2, (scrH - 12) * wave * energy);
         const bx = eqX + b * (barW + 2);
-        const by = radioY + radioH - 4 - bh;
-        ctx.fillStyle = b > bars * 0.75 ? '#ff5544' : (b > bars * 0.45 ? '#ffcc44' : '#44ee88');
+        const by = scrY + scrH - 6 - bh;
+        ctx.fillStyle = b > bars * 0.75 ? '#ff5544' : (b > bars * 0.45 ? '#ffcc66' : '#55ee99');
         ctx.fillRect(bx, by, barW, bh);
     }
 
-    // В) Нижний ярус: отдельный блок климат-контроля с крутилками и кнопками
-    const climY = radioY + radioH + 8;
-    const climH = isMobile ? 28 : 34;
-    ctx.fillStyle = '#12151d';
+    const consY = scrY + scrH + 6;
+    const consH = isMobile ? 26 : 32;
+    ctx.fillStyle = '#11141c';
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(modX, climY, modW, climH, 5);
-    else ctx.rect(modX, climY, modW, climH);
+    if (ctx.roundRect) ctx.roundRect(modX, consY, modW, consH, 6);
+    else ctx.rect(modX, consY, modW, consH);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.stroke();
 
-    // Левая и правая шайбы регулировки климата
-    const knobR = isMobile ? 6 : 8;
-    [modX + 14, modX + modW - 14].forEach(kx => {
-        ctx.beginPath();
-        ctx.arc(kx, climY + climH / 2, knobR, 0, Math.PI * 2);
-        ctx.fillStyle = '#1e222d';
-        ctx.fill();
-        ctx.strokeStyle = '#66b2ff';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-    });
-
-    // Экранчик температуры и ряд кнопок между крутилками
-    ctx.fillStyle = '#55ccff';
-    ctx.font = `bold ${isMobile ? 8 : 10}px monospace`;
-    ctx.textAlign = 'center';
-    ctx.fillText('21.5°C AUTO', modX + modW / 2, climY + 12);
+    ctx.beginPath();
+    ctx.arc(modX + 16, consY + consH / 2, isMobile ? 6 : 8, 0, Math.PI * 2);
+    ctx.fillStyle = '#1e222e';
+    ctx.fill();
+    ctx.strokeStyle = '#ffcc66';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
 
     const btnCols = [
-        (Math.floor(Date.now() / 300) % 2 === 0 && (policeActive || bodyHP < 35)) ? '#ff2222' : '#772222',
-        '#ffaa22',
+        (Math.floor(Date.now() / 300) % 2 === 0 && (policeActive || bodyHP < 35)) ? '#ff2222' : '#662222',
+        '#ffcc66',
         isNitroActive ? '#00eeff' : '#2a5566',
-        '#44aa66'
+        '#44bb77'
     ];
-    const btnW = isMobile ? 11 : 15;
-    const startBtnX = modX + modW / 2 - ((btnCols.length * (btnW + 4) - 4) / 2);
+    const btnW = isMobile ? 12 : 16;
     btnCols.forEach((col, bi) => {
         ctx.fillStyle = col;
-        ctx.fillRect(startBtnX + bi * (btnW + 4), climY + climH - 11, btnW, 6);
+        ctx.fillRect(modX + 34 + bi * (btnW + 5), consY + consH / 2 - 3, btnW, 6);
     });
 
-    // 9. Полноразмерный спортивный руль (крупный, как в реальном авто)
-    const wheelR = isMobile ? Math.min(W * 0.25, H * 0.19) : Math.min(138, Math.min(W, H) * 0.215);
-    const wheelY = H - wheelR * 0.18;
+    // 8. Спортивный руль с подрулевыми лепестками
+    const wheelR = isMobile ? Math.min(W * 0.24, H * 0.18) : Math.min(132, Math.min(W, H) * 0.205);
+    const wheelY = H - wheelR * 0.16;
 
-    ctx.fillStyle = '#0d0e13';
-    ctx.fillRect(wheelX - 24, wheelY, 48, H - wheelY);
+    ctx.fillStyle = '#0b0c11';
+    ctx.fillRect(wheelX - 22, wheelY, 44, H - wheelY);
 
     ctx.save();
     ctx.translate(wheelX, wheelY);
     ctx.rotate(wheelAngle * 1.15);
 
-    // Тень обода
+    ctx.fillStyle = '#252936';
+    ctx.strokeStyle = 'rgba(255, 204, 102, 0.4)';
+    ctx.lineWidth = 1;
+    if (ctx.roundRect) {
+        ctx.beginPath();
+        ctx.roundRect(-wheelR * 0.78, -wheelR * 0.42, 14, 34, 4);
+        ctx.roundRect(wheelR * 0.78 - 14, -wheelR * 0.42, 14, 34, 4);
+        ctx.fill();
+        ctx.stroke();
+    }
+
     ctx.beginPath();
     ctx.arc(0, 4, wheelR, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
-    ctx.lineWidth = isMobile ? 19 : 25;
-    ctx.stroke();
-
-    // Внешний толстый кожаный обод
-    ctx.beginPath();
-    ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
-    ctx.strokeStyle = '#15161d';
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
     ctx.lineWidth = isMobile ? 18 : 24;
     ctx.stroke();
 
-    // Внутренняя вставка обода
     ctx.beginPath();
     ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
-    ctx.strokeStyle = '#292b36';
-    ctx.lineWidth = isMobile ? 12 : 16;
+    ctx.strokeStyle = '#14161e';
+    ctx.lineWidth = isMobile ? 17 : 22;
     ctx.stroke();
 
-    // Нулевая метка сверху руля
     ctx.beginPath();
-ctx.arc(0, 0, wheelR, -Math.PI / 2 - 0.14, -Math.PI / 2 + 0.14);
-ctx.strokeStyle = carDef.color;
-ctx.lineWidth = isMobile ? 14 : 18;
-ctx.stroke();
-// Спицы руля
-ctx.strokeStyle = '#1f212b';
-ctx.lineWidth = isMobile ? 13 : 17;
-ctx.lineCap = 'round';
-ctx.beginPath();
-ctx.moveTo(-wheelR + 9, 4); ctx.lineTo(wheelR - 9, 4);
-ctx.moveTo(0, 10); ctx.lineTo(0, wheelR - 9);
-ctx.stroke();
-// Подушка безопасности с эмблемой V
-ctx.beginPath();
-ctx.arc(0, 4, wheelR * 0.34, 0, Math.PI * 2);
-ctx.fillStyle = '#13141b';
-ctx.fill();
-ctx.strokeStyle = 'rgba(255,204,102,0.45)';
-ctx.lineWidth = 2;
-ctx.stroke();
-ctx.fillStyle = '#ffcc66';
-ctx.font = '900 16px sans-serif';
-ctx.textAlign = 'center';
-ctx.fillText('V', 0, 10);
-ctx.restore();
-ctx.restore();
+    ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
+    ctx.strokeStyle = '#262936';
+    ctx.lineWidth = isMobile ? 11 : 15;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, wheelR, -Math.PI / 2 - 0.14, -Math.PI / 2 + 0.14);
+    ctx.strokeStyle = carDef.color;
+    ctx.lineWidth = isMobile ? 13 : 17;
+    ctx.stroke();
+
+    ctx.strokeStyle = '#222532';
+    ctx.lineWidth = isMobile ? 12 : 16;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-wheelR + 9, 4);
+    ctx.lineTo(wheelR - 9, 4);
+    ctx.moveTo(0, 10);
+    ctx.lineTo(0, wheelR - 9);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 4, wheelR * 0.34, 0, Math.PI * 2);
+    ctx.fillStyle = '#11131a';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 204, 102, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffcc66';
+    ctx.font = '900 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('V', 0, 10);
+
+    ctx.restore();
+    ctx.restore();
 }
+
 
 // ============ POLICE ============
 // Логика:
