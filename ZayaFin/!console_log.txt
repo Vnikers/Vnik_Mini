@@ -1,0 +1,186 @@
+﻿=== COMBAT_STICK_LINES ===
+        return;
+      }
+      reloadWeaponId = w.id;
+      reloadDuration = WEAPON_SPECS[w.id].reloadTime;
+      reloadTimer = reloadDuration;
+      playReloadSound(w.id);
+      if (window.GAME_UI_API) {
+        const label = w.id === 'shotgun' ? 'Перезарядка дробовика...' : (w.id === 'rifle' ? 'Передёргивание затвора...' : 'Смена обоймы пистолета...');
+        window.GAME_UI_API.showToast(label);
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyR' && !window.__GAME_PAUSED && !window.__UI_MODAL_OPEN) {
+        startReload();
+      }
+    });
+    const raycaster = new THREE.Raycaster();
+    const bulletMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+    const impactMat = new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.9 });
+
+    function spawnFlyingBullet(startPos, targetPos, dmg, hitObj) {
+      const dir = targetPos.clone().sub(startPos);
+      const totalDist = dir.length();
+      if (totalDist < 0.1) return;
+      dir.normalize();
+      const geo = new THREE.CylinderGeometry(0.022, 0.012, 0.75, 6);
+      geo.rotateX(Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, bulletMat);
+      mesh.position.copy(startPos); mesh.lookAt(targetPos); scene.add(mesh);
+      bullets.push({ mesh, dir, speed: 120.0, traveled: 0, maxDist: totalDist, dmg, hitObj, hitPoint: targetPos.clone() });
+    }
+
+    function spawnImpact(pos) {
+      const spark = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), impactMat);
+      spark.position.copy(pos); scene.add(spark);
+      impacts.push({ mesh: spark, life: 0.16 });
+    }
+
+    function spawnMuzzleFlash(pos, weaponId) {
+      const baseScale = (weaponId === 'shotgun' ? 0.12 : 0.08) * (0.75 + Math.random() * 0.55);
+      const col = Math.random() > 0.45 ? 0xfef08a : 0xfb923c;
+      const s1 = new THREE.Mesh(new THREE.OctahedronGeometry(baseScale, 0), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.92, depthWrite: false }));
+      s1.position.copy(pos); s1.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3); s1.scale.set(0.8, 0.8, 1.8);
+      scene.add(s1); setTimeout(() => scene.remove(s1), 38);
+    }
+
+    function getAimWorldPoint(spreadAmount) {
+      const targets = damageables.filter(d => d.alive && d.mesh).map(d => d.mesh);
+      if (window.FIXED_ISLAND) targets.push(window.FIXED_ISLAND);
+      raycaster.setFromCamera(new THREE.Vector2((Math.random() - 0.5) * spreadAmount, (Math.random() - 0.5) * spreadAmount), camera);
+      raycaster.far = 120;
+      const hits = raycaster.intersectObjects(targets, true);
+      if (hits.length > 0) return { point: hits[0].point, object: hits[0].object };
+      return { point: raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, 95), object: null };
+    }
+
+=== COMBAT_ANIM_LINES ===
+        document.getElementById('chRight').style.transform = `translateX(${spreadBloom}px)`;
+      }
+      if (mouseDown && hasGun && !window.__GAME_PAUSED && !window.__UI_MODAL_OPEN) {
+        const w = st.weaponSlots[st.activeSlot];
+        if (WEAPON_SPECS[w.id] && WEAPON_SPECS[w.id].auto && fireTimer <= 0) performAttack();
+      }
+
+      // Обработка таймера перезарядки на R и пополнение магазина по завершении
+      if (reloadTimer > 0) {
+        reloadTimer = Math.max(0, reloadTimer - dt);
+        if (reloadTimer === 0 && reloadWeaponId && WEAPON_SPECS[reloadWeaponId]) {
+          const maxM = WEAPON_SPECS[reloadWeaponId].mag;
+          const curM = magAmmoMap[reloadWeaponId] || 0;
+          const need = maxM - curM;
+          const avail = (st.ammo && st.ammo[reloadWeaponId]) ? st.ammo[reloadWeaponId] : 0;
+          const take = Math.min(need, avail);
+          magAmmoMap[reloadWeaponId] = curM + take;
+          if (st.ammo) st.ammo[reloadWeaponId] = avail - take;
+          if (window.GAME_UI_API) window.GAME_UI_API.refreshHotbar();
+          magPropMesh.visible = false;
+          if (window.GAME_UI_API) window.GAME_UI_API.showToast(`Боезапас: ${magAmmoMap[reloadWeaponId]}/${WEAPON_SPECS[reloadWeaponId].mag}`);
+          reloadWeaponId = null;
+        }
+      }
+
+            if (stickSwingTimer > 0) { window.__MELEE_SWING_BUSY = true; if (window.syncWeaponHandSide) window.syncWeaponHandSide();
+        stickSwingTimer = Math.max(0, stickSwingTimer - dt);
+        const t = 1.0 - (stickSwingTimer / 0.30);
+        const side = (window.__SHOULDER_SIDE || 1) > 0 ? 1 : -1;
+        const arm = side > 0 ? player.armLPivot : player.armRPivot;
+        const forearm = side > 0 ? player.forearmLPivot : player.forearmRPivot;
+        const dirSign = stickCombo === 0 ? 1 : -1;
+
+        if (t < 0.32) {
+          // Фаза 1: быстрый замах со сгибанием локтя назад-вверх
+          const w = t / 0.32;
+          if (arm) {
+            arm.rotation.x = -0.35 - w * 1.45;
+            arm.rotation.y = side * dirSign * (0.45 * w);
+            arm.rotation.z = side * dirSign * (0.35 * w);
+          }
+          if (forearm) forearm.rotation.x = -0.25 - w * 1.35;
+          if (player.torsoPivot) {
+            player.torsoPivot.rotation.y = side * dirSign * (0.32 * w);
+            player.torsoPivot.rotation.x = -0.08 * w;
+          }
+        } else {
+          // Фаза 2: резкий хлёсткий выпад и распрямление руки вперёд
+          const s = (t - 0.32) / 0.68;
+          const snap = 1.0 - Math.pow(1.0 - s, 3);
+          if (arm) {
+            arm.rotation.x = -1.80 + snap * 1.05;
+            arm.rotation.y = side * dirSign * (0.45 - snap * 1.15);
+            arm.rotation.z = side * dirSign * (0.35 - snap * 0.55);
+          }
+          if (forearm) forearm.rotation.x = -1.60 + snap * 1.48;
+          if (player.torsoPivot) {
+            player.torsoPivot.rotation.y = side * dirSign * (0.32 - snap * 0.68);
+            player.torsoPivot.rotation.x = -0.08 + snap * 0.22;
+          }
+        }
+      }
+            for (let i = stickTrails.length - 1; i >= 0; i--) {
+        const tr = stickTrails[i]; tr.life -= dt;
+        tr.mesh.scale.addScalar(dt * 2.6);
+        tr.mat.opacity = Math.max(0, (tr.life / 0.18) * 0.72);
+        if (tr.life <= 0) { scene.remove(tr.mesh); tr.mat.dispose(); stickTrails.splice(i, 1); }
+      }
+      if (hasGun) {
+        const wObj = st.weaponSlots[st.activeSlot];
+        const wId = wObj ? wObj.id : 'pistol';
+
+=== HTML_AIM_RMB ===
+
+  ZayaBrenny.html:297:    window.addEventListener('keyup', e => keys[e.code] = false);
+  ZayaBrenny.html:298:
+> ZayaBrenny.html:299:    window.__IS_AIMING = false;
+  ZayaBrenny.html:300:    let _shoulderSide = 1;
+  ZayaBrenny.html:301:    Object.defineProperty(window, '__SHOULDER_SIDE', {
+  ZayaBrenny.html:302:      get() { return _shoulderSide; },
+  ZayaBrenny.html:303:      set(v) { if (v === 1 || v === -1) _shoulderSide = v; }
+  ZayaBrenny.html:304:    });
+  ZayaBrenny.html:315:      if (window.__UI_MODAL_OPEN || window.__GAME_PAUSED) return;
+  ZayaBrenny.html:316:      lockGameCursor();
+> ZayaBrenny.html:317:      if (e.button === 2) window.__IS_AIMING = true;
+  ZayaBrenny.html:318:    });
+> ZayaBrenny.html:319:    window.addEventListener('mouseup', e => { if (e.button === 2) window.__IS_
+AIMING = false; });
+  ZayaBrenny.html:320:
+  ZayaBrenny.html:321:    window.addEventListener('mousemove', e => {
+  ZayaBrenny.html:322:      if (window.__UI_MODAL_OPEN || window.__GAME_PAUSED) return;
+  ZayaBrenny.html:323:      if (document.pointerLockElement === renderer.domElement) {
+  ZayaBrenny.html:324:        camYaw -= (e.movementX || 0) * 0.0025;
+  ZayaBrenny.html:485:
+  ZayaBrenny.html:486:        const moving = (inputX !== 0 || inputZ !== 0);
+> ZayaBrenny.html:487:        const isFiringOrAiming = !!window.__IS_FIRING_SLOW || !!window.__IS_AI
+MING;
+  ZayaBrenny.html:488:        const sprinting = moving && !isFiringOrAiming && (keys['ShiftLeft'] ||
+ keys['ShiftRight']);
+> ZayaBrenny.html:489:        const speedMult = window.__IS_FIRING_SLOW ? 0.48 : (window.__IS_AIMING
+ ? 0.62 : 1.0);
+  ZayaBrenny.html:490:        const targetSpeed = moving ? ((sprinting ? 9.5 : 5.0) * speedMult) : 0
+;
+  ZayaBrenny.html:491:
+  ZayaBrenny.html:492:        if (moving) {
+  ZayaBrenny.html:493:          const len = Math.hypot(inputX, inputZ);
+  ZayaBrenny.html:494:          inputX /= len; inputZ /= len;
+  ZayaBrenny.html:516:            player.root.position.z = nz;
+  ZayaBrenny.html:517:          }
+> ZayaBrenny.html:518:          if (moving && !window.__IS_AIMING && !window.__IS_FIRING_SLOW) {
+  ZayaBrenny.html:519:            let diff = Math.atan2(inputX, inputZ) - player.root.rotation.y;
+  ZayaBrenny.html:520:            while (diff > Math.PI) diff -= Math.PI * 2;
+  ZayaBrenny.html:521:            while (diff < -Math.PI) diff += Math.PI * 2;
+  ZayaBrenny.html:522:            player.root.rotation.y += diff * Math.min(1, 14 * dt);
+  ZayaBrenny.html:523:          }
+  ZayaBrenny.html:687:      const stCheck = window.GAME_STATE;
+  ZayaBrenny.html:688:      const hasGunEquipped = stCheck && stCheck.activeSlot >= 0 && !!stCheck.w
+eaponSlots[stCheck.activeSlot];
+> ZayaBrenny.html:689:      const aiming = !!window.__IS_AIMING && hasGunEquipped && !window.__UI_MO
+DAL_OPEN && !window.__GAME_PAUSED;
+  ZayaBrenny.html:690:      const targetFov = aiming ? 46 : 58;
+  ZayaBrenny.html:691:      if (Math.abs(camera.fov - targetFov) > 0.02) {
+  ZayaBrenny.html:692:        camera.fov += (targetFov - camera.fov) * Math.min(1, 6.2 * dt);
+  ZayaBrenny.html:693:        camera.updateProjectionMatrix();
+  ZayaBrenny.html:694:      }
+
+
