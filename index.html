@@ -362,206 +362,109 @@
     border-color: #ffa500 !important;
   }
 
-  /* === 3D ПРЕВЬЮ ДЛЯ ZAYABRENNY === */
-  .p-zayabrenny {
-    background: linear-gradient(180deg, #0d162c 0%, #1c2444 42%, #0b1120 100%);
-    perspective: 240px;
+  /* === ПРЕВЬЮ ДЛЯ ZAYAFIN (ОСТРОВ, ДЕРЕВНЯ, КОСТЁР, МЕЧ ВИКИНГОВ И ЧЁРТ) === */
+  .p-zayafin {
+    background: linear-gradient(180deg, #0b192c 0%, #16324f 45%, #143622 65%, #374151 100%);
+    overflow: hidden;
   }
-  .zb-skyline {
-    position: absolute; top: 10px; left: 0; right: 0; height: 34px; z-index: 1;
-    background:
-      linear-gradient(180deg, #1e293b, #0f172a) 12px 10px / 18px 24px no-repeat,
-      linear-gradient(180deg, #27354f, #0f172a) 34px 2px / 22px 32px no-repeat,
-      linear-gradient(180deg, #1e293b, #0f172a) 62px 14px / 16px 20px no-repeat,
-      linear-gradient(180deg, #293855, #0f172a) right 16px top 4px / 24px 30px no-repeat,
-      linear-gradient(180deg, #1e293b, #0f172a) right 46px top 12px / 18px 22px no-repeat;
-    border-bottom: 1px solid rgba(56, 189, 248, 0.35);
-    box-shadow: 0 4px 12px rgba(56, 189, 248, 0.15);
+  .zf-sun {
+    position: absolute; top: 10px; right: 20px; width: 18px; height: 18px; border-radius: 50%;
+    background: radial-gradient(circle, #fef08a 20%, #f59e0b 90%);
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.85); z-index: 1;
   }
-  .zb-ground-3d {
-    position: absolute; bottom: -22px; left: -15%; width: 130%; height: 112px;
-    transform: rotateX(62deg);
-    transform-origin: bottom center;
-    background:
-      linear-gradient(90deg, transparent 36%, rgba(30, 41, 59, 0.65) 38%, rgba(30, 41, 59, 0.65) 62%, transparent 64%),
-      repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.12) 0px, rgba(148, 163, 184, 0.12) 1px, transparent 1px, transparent 16px),
-      repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.12) 0px, rgba(148, 163, 184, 0.12) 1px, transparent 1px, transparent 18px),
-      #0a101d;
-    z-index: 2;
+  .zf-mountain {
+    position: absolute; bottom: 44px; left: -8px; width: 0; height: 0;
+    border-left: 44px solid transparent; border-right: 48px solid transparent;
+    border-bottom: 42px solid #263142; z-index: 1;
   }
-
-  /* Большая чёрная машина, приезжающая издали и уезжающая с дымком */
-  .zb-car {
-    position: absolute; width: 54px; height: 22px; z-index: 4;
-    background: linear-gradient(180deg, #27272a 0%, #09090b 65%, #000000 100%);
-    border: 1px solid #3f3f46; border-radius: 6px 11px 3px 3px;
-    box-shadow: 0 8px 14px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-    animation: zbCarArriveLeave 7s cubic-bezier(.25, .8, .25, 1) infinite;
+  .zf-mountain::after {
+    content: ""; position: absolute; top: 0; left: -14px; width: 0; height: 0;
+    border-left: 14px solid transparent; border-right: 15px solid transparent;
+    border-bottom: 14px solid #e2e8f0;
   }
-  .zb-car::before {
-    content: ""; position: absolute; top: -6px; left: 8px; width: 28px; height: 7px;
-    background: linear-gradient(180deg, #18181b, #09090b);
-    border-radius: 4px 6px 0 0; border: 1px solid #52525b;
-    box-shadow: inset 2px 1px 0 rgba(125, 211, 252, 0.35);
+  .zf-plaza {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 46px;
+    background: radial-gradient(ellipse at 50% 45%, #9ca3af 0%, #6b7280 65%, #166534 100%);
+    border-top: 1px solid rgba(255,255,255,0.22); z-index: 2;
   }
-  .zb-car::after {
-    content: ""; position: absolute; bottom: -3px; left: 7px; width: 9px; height: 9px;
-    background: #09090b; border: 1.5px solid #71717a; border-radius: 50%;
-    box-shadow: 29px 0 0 -1.5px #09090b, 29px 0 0 0 #71717a;
+  .zf-house {
+    position: absolute; bottom: 40px; width: 34px; height: 22px;
+    background: #927758; border: 1px solid #1e293b; z-index: 3;
   }
-  .zb-headlight {
-    position: absolute; bottom: 5px; right: -2px; width: 4px; height: 4px;
+  .zf-house::before {
+    content: ""; position: absolute; top: -11px; left: -3px; width: 0; height: 0;
+    border-left: 20px solid transparent; border-right: 20px solid transparent;
+    border-bottom: 11px solid #991b1b;
+  }
+  .zf-house.h1 { left: 16px; }
+  .zf-house.h2 { right: 18px; }
+  .zf-tent {
+    position: absolute; bottom: 32px; left: 56px; width: 26px; height: 14px;
+    background: #525866; border: 1px solid #1f2937; z-index: 3;
+  }
+  .zf-tent::before {
+    content: ""; position: absolute; top: -9px; left: -1px; width: 0; height: 0;
+    border-left: 14px solid transparent; border-right: 14px solid transparent;
+    border-bottom: 9px solid #6b7280;
+  }
+  .zf-fire {
+    position: absolute; bottom: 26px; left: 48%; width: 12px; height: 14px;
+    background: #f97316; border-radius: 50% 50% 30% 30%;
+    box-shadow: 0 0 12px #f97316, 0 0 20px #ef4444;
+    animation: zfFireFlick 0.45s ease-in-out infinite alternate; z-index: 4;
+  }
+  .zf-fire::after {
+    content: ""; position: absolute; bottom: 2px; left: 3px; width: 6px; height: 8px;
     background: #fef08a; border-radius: 50%;
-    box-shadow: 0 0 8px #fef08a, 8px 0 14px rgba(254, 240, 138, 0.65);
   }
-
-  /* Дымок при торможении и отъезде машины */
-  .zb-exhaust {
-    position: absolute; bottom: 3px; left: -6px; width: 10px; height: 10px;
-    border-radius: 50%; background: rgba(203, 213, 225, 0.75);
-    filter: blur(2px); opacity: 0; pointer-events: none;
+  .zf-hero {
+    position: absolute; bottom: 16px; left: 36%; width: 14px; height: 22px;
+    background: linear-gradient(180deg, #38bdf8, #1d4ed8); border: 1px solid #090d16;
+    border-radius: 5px 5px 2px 2px; z-index: 6;
+    animation: zfHeroDash 3.6s ease-in-out infinite;
   }
-  .zb-exhaust.s1 { animation: zbSmokePuff 7s ease-out infinite; }
-  .zb-exhaust.s2 { animation: zbSmokePuff2 7s ease-out infinite; }
-
-  /* Два бандита, выходящих из чёрной машины */
-  .zb-bandit {
-    position: absolute; width: 12px; height: 17px;
-    background: linear-gradient(180deg, #3f3f46, #18181b);
-    border: 1px solid #090d16; border-radius: 4px 4px 2px 2px;
-    box-shadow: 0 3px 6px rgba(0, 0, 0, .75); z-index: 5; opacity: 0;
-  }
-  .zb-bandit::before {
-    content: ""; position: absolute; top: -6px; left: 2px; width: 6px; height: 6px;
-    background: #fca5a5; border-radius: 50%;
-  }
-  .zb-bandit.b1 { animation: zbBanditOne 7s ease-in-out infinite; }
-  .zb-bandit.b2 { animation: zbBanditTwo 7s ease-in-out infinite; }
-
-  /* Герой 3-го лица */
-  .zb-player {
-    position: absolute; bottom: 22px; left: 32%; transform: translateX(-50%);
-    width: 17px; height: 25px; z-index: 6;
-    background: linear-gradient(180deg, #38bdf8 0%, #1d4ed8 100%);
-    border: 1px solid #090d16; border-radius: 6px 6px 3px 3px;
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.8), 0 0 12px rgba(56, 189, 248, 0.5);
-    animation: zbPlayerFight 7s ease-in-out infinite;
-  }
-  .zb-player::before {
-    content: ""; position: absolute; top: -8px; left: 3px; width: 9px; height: 9px;
+  .zf-hero::before {
+    content: ""; position: absolute; top: -7px; left: 2.5px; width: 7px; height: 7px;
     background: #fde68a; border-radius: 50%; border: 1px solid #090d16;
   }
-  .zb-player::after {
-    content: ""; position: absolute; top: -15px; left: 4px; width: 2.5px; height: 8px;
-    background: #e0f2fe; border-radius: 2px; box-shadow: 4.5px 0 0 #e0f2fe;
+  .zf-sword {
+    position: absolute; top: 6px; right: -16px; width: 18px; height: 3px;
+    background: linear-gradient(90deg, #f59e0b 0%, #f59e0b 22%, #f8fafc 24%, #bae6fd 100%);
+    border-radius: 1px; box-shadow: 0 0 8px rgba(224, 242, 254, 0.9);
+    transform-origin: left center;
+    animation: zfSwordPierce 3.6s ease-in-out infinite;
   }
-
-  /* Бита и взмах */
-  .zb-bat {
-    position: absolute; top: 6px; right: -12px; width: 15px; height: 3.5px;
-    background: linear-gradient(90deg, #f59e0b, #fde047);
-    border-radius: 2px; transform-origin: left center;
-    box-shadow: 0 0 8px rgba(250, 204, 21, 0.8);
-    animation: zbBatHit 7s ease-in-out infinite;
+  .zf-demon {
+    position: absolute; bottom: 16px; right: 26%; width: 15px; height: 21px;
+    background: radial-gradient(circle at 40% 30%, #dc2626, #7f1d1d);
+    border: 1px solid #1c1917; border-radius: 7px 7px 3px 3px; z-index: 5;
+    animation: zfDemonLunge 3.6s ease-in-out infinite;
   }
-  .zb-slash {
-    position: absolute; bottom: 24px; left: calc(32% + 8px); width: 26px; height: 22px;
-    border-right: 3px solid #fef08a; border-top: 2px solid rgba(254, 240, 138, 0.65);
-    border-radius: 50%; opacity: 0; z-index: 7;
-    filter: drop-shadow(0 0 6px #facc15);
-    animation: zbSlashFx 7s ease-out infinite;
+  .zf-demon::before {
+    content: ""; position: absolute; top: -5px; left: 1px; width: 3px; height: 6px;
+    background: #1c1917; clip-path: polygon(50% 0, 0 100%, 100% 100%);
+    box-shadow: 8px 0 0 #1c1917;
   }
-
-  /* Пистолет, вспышка и пуля */
-  .zb-gun {
-    position: absolute; top: 8px; right: -8px; width: 9px; height: 4px;
-    background: #cbd5e1; border-radius: 1px; opacity: 0;
-    animation: zbGunDraw 7s linear infinite;
+  .zf-demon::after {
+    content: ""; position: absolute; top: 4px; left: 3px; width: 2.5px; height: 2.5px;
+    background: #facc15; border-radius: 50%; box-shadow: 5px 0 0 #facc15;
   }
-  .zb-muzzle {
-    position: absolute; bottom: 34px; left: calc(32% + 16px); width: 8px; height: 8px;
-    background: radial-gradient(circle, #ffffff 20%, #fde047 65%, transparent 100%);
-    border-radius: 50%; opacity: 0; z-index: 7;
-    animation: zbMuzzleFx 7s linear infinite;
+  @keyframes zfFireFlick { 0% { transform: scale(0.92); } 100% { transform: scale(1.08); } }
+  @keyframes zfHeroDash {
+    0%, 25% { transform: translateX(0); }
+    42%, 58% { transform: translateX(34px); }
+    75%, 100% { transform: translateX(0); }
   }
-  .zb-bullet {
-    position: absolute; bottom: 37px; left: calc(32% + 18px); width: 13px; height: 2px;
-    background: #fef08a; box-shadow: 0 0 8px #facc15; border-radius: 2px;
-    opacity: 0; z-index: 7;
-    animation: zbBulletShot 7s linear infinite;
+  @keyframes zfSwordPierce {
+    0%, 25% { transform: rotate(-18deg) scaleX(1); }
+    42%, 58% { transform: rotate(0deg) scaleX(1.22); }
+    75%, 100% { transform: rotate(-18deg) scaleX(1); }
   }
-
-  @keyframes zbCarArriveLeave {
-    0%   { bottom: 72px; left: 48%; transform: scale(0.28); opacity: 0; }
-    10%  { opacity: 1; }
-    24%  { bottom: 34px; left: 56%; transform: scale(1.02); opacity: 1; }
-    27%  { bottom: 33px; left: 57%; transform: scale(1.03) rotate(-2deg); }
-    30%, 72% { bottom: 34px; left: 56%; transform: scale(1.02) rotate(0deg); opacity: 1; }
-    88%  { bottom: 26px; left: 112%; transform: scale(1.15); opacity: 1; }
-    92%, 100% { bottom: 26px; left: 115%; transform: scale(1.15); opacity: 0; }
-  }
-  @keyframes zbSmokePuff {
-    0%, 22%  { opacity: 0; transform: translate(0, 0) scale(0.5); }
-    26%      { opacity: 0.85; transform: translate(-10px, -4px) scale(1.3); }
-    34%      { opacity: 0; transform: translate(-22px, -12px) scale(2.1); }
-    70%      { opacity: 0; transform: translate(0, 0) scale(0.6); }
-    75%      { opacity: 0.9; transform: translate(-12px, -3px) scale(1.5); }
-    85%      { opacity: 0; transform: translate(-28px, -14px) scale(2.4); }
-    100%     { opacity: 0; }
-  }
-  @keyframes zbSmokePuff2 {
-    0%, 72%  { opacity: 0; transform: translate(0, 0) scale(0.5); }
-    78%      { opacity: 0.8; transform: translate(-8px, -5px) scale(1.4); }
-    88%      { opacity: 0; transform: translate(-24px, -16px) scale(2.3); }
-    100%     { opacity: 0; }
-  }
-  @keyframes zbBanditOne {
-    0%, 30%  { opacity: 0; bottom: 36px; left: 62%; transform: scale(0.85); }
-    35%      { opacity: 1; bottom: 30px; left: 58%; transform: scale(1); }
-    45%      { opacity: 1; bottom: 24px; left: 43%; transform: scale(1); }
-    50%      { opacity: 1; bottom: 28px; left: 50%; transform: rotate(65deg); }
-    56%, 100%{ opacity: 0; bottom: 22px; left: 54%; transform: rotate(85deg); }
-  }
-  @keyframes zbBanditTwo {
-    0%, 33%  { opacity: 0; bottom: 38px; left: 66%; transform: scale(0.85); }
-    39%      { opacity: 1; bottom: 32px; left: 65%; transform: scale(1); }
-    58%      { opacity: 1; bottom: 27px; left: 58%; transform: scale(1); }
-    64%      { opacity: 1; bottom: 29px; left: 63%; transform: rotate(55deg); }
-    70%, 100%{ opacity: 0; bottom: 23px; left: 66%; transform: rotate(85deg); }
-  }
-  @keyframes zbPlayerFight {
-    0%, 38%  { transform: translateX(-50%) translateY(0); }
-    46%      { transform: translateX(-35%) translateY(-2px); }
-    52%      { transform: translateX(-50%) translateY(0); }
-    60%      { transform: translateX(-54%) translateY(-1px); }
-    66%, 100%{ transform: translateX(-50%) translateY(0); }
-  }
-  @keyframes zbBatHit {
-    0%, 40%  { opacity: 1; transform: rotate(-45deg); }
-    47%      { opacity: 1; transform: rotate(65deg) scaleX(1.25); }
-    53%      { opacity: 1; transform: rotate(-20deg); }
-    55%, 92% { opacity: 0; }
-    96%, 100%{ opacity: 1; transform: rotate(-45deg); }
-  }
-  @keyframes zbSlashFx {
-    0%, 44%  { opacity: 0; transform: scale(0.6) rotate(-15deg); }
-    48%      { opacity: 1; transform: scale(1.15) rotate(5deg); }
-    54%, 100%{ opacity: 0; transform: scale(1.3) rotate(20deg); }
-  }
-  @keyframes zbGunDraw {
-    0%, 54%  { opacity: 0; }
-    56%, 82% { opacity: 1; }
-    85%, 100%{ opacity: 0; }
-  }
-  @keyframes zbMuzzleFx {
-    0%, 59%  { opacity: 0; transform: scale(0.5); }
-    61%      { opacity: 1; transform: scale(1.35); }
-    64%, 100%{ opacity: 0; }
-  }
-  @keyframes zbBulletShot {
-    0%, 59%  { opacity: 0; transform: translateX(0); }
-    61%      { opacity: 1; transform: translateX(4px); }
-    66%, 100%{ opacity: 0; transform: translateX(62px); }
+  @keyframes zfDemonLunge {
+    0%, 35% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+    48% { transform: translate(12px, -4px) rotate(35deg); opacity: 1; }
+    62%, 78% { transform: translate(18px, 6px) rotate(85deg); opacity: 0; }
+    85%, 100% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
   }
 
   /* === ПРЕВЬЮ ДЛЯ Battle's Next === */
@@ -887,28 +790,21 @@
 
 <main>
   <div class="grid">
-    <!-- КАРТОЧКА ZAYABRENNY -->
+    <!-- КАРТОЧКА ZAYAFIN -->
     <article>
-      <div class="game-preview p-zayabrenny">
-        <div class="zb-skyline"></div>
-        <div class="zb-ground-3d"></div>
-        <div class="zb-car">
-          <div class="zb-headlight"></div>
-          <div class="zb-exhaust s1"></div>
-          <div class="zb-exhaust s2"></div>
-        </div>
-        <div class="zb-bandit b1"></div>
-        <div class="zb-bandit b2"></div>
-        <div class="zb-player">
-          <div class="zb-bat"></div>
-          <div class="zb-gun"></div>
-        </div>
-        <div class="zb-slash"></div>
-        <div class="zb-muzzle"></div>
-        <div class="zb-bullet"></div>
+      <div class="game-preview p-zayafin">
+        <div class="zf-sun"></div>
+        <div class="zf-mountain"></div>
+        <div class="zf-plaza"></div>
+        <div class="zf-house h1"></div>
+        <div class="zf-house h2"></div>
+        <div class="zf-tent"></div>
+        <div class="zf-fire"></div>
+        <div class="zf-hero"><div class="zf-sword"></div></div>
+        <div class="zf-demon"></div>
       </div>
-      <div><h3>ZayaBrenny</h3><div class="genre">3D открытый мир и уличный экшен</div></div>
-      <a href="ZayaBrenny.html">Играть</a>
+      <div><h3>ZayaFin</h3><div class="genre">3D остров, деревня, черти и меч викингов</div></div>
+      <a href="ZayaFin/ZayaFin.html">Играть</a>
     </article>
 
     <!-- КАРТОЧКА Battle's Next -->
@@ -1221,3 +1117,4 @@ if (dWrap) {
 </script>
 </body>
 </html>
+
