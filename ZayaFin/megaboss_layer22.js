@@ -1,1 +1,0 @@
-window.initMegaBossLayer=function(){return null;};
